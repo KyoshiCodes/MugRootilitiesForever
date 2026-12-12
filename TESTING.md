@@ -1,5 +1,13 @@
 # Test Mug Rootilities Forever (MRF)
 
+### MRF 0.7.0 in-game checks
+
+1. Confirm /mrf check shows 0.7.0. In /mrf home → All tools, right-click Farm routes and check Favorites after /reload. Check both themes and a disabled module. Confirm the overview updates XP and bag space.
+2. Run /mrf builds. Compare Outstanding against your book and /mrf talentcheck. The Hunter level 40 milestone is Bestial Wrath, Warlock gets Wrack and Paladin gets Unsealed Wrath. If you want to replace Guide, confirm Copy twice. Compare /mrf tree and /mrf talents. Solo, Group, PvP and live ranks must stay unchanged.
+3. Preview /mrf alerts and Shift-drag the strip. Enable supplies and increase a threshold to trigger a warning. Right-click to snooze and resume in settings. Verify combat suppression. Check PvP count, priority and harmful effects separately.
+4. With PvP alerts enabled, observe a hostile player in combat. After combat open /mrf pvp → Nemeses, right-click their name, enter a note and press Enter. Check Encounters and Zones, then verify the note after /reload. Repeated samples in one fight count once.
+5. Start /mrf meter, loot identifiable enemies for five minutes and save. Track a shortage for a received item. In /mrf routes compare XP and Fieldbook, inspect a stop, right-click for drops and test navigation out of combat. Check an older zone-only session and confirm another guide’s active route stays intact.
+
 ### MRF 0.6.0 in-game checks
 
 1. Run /mrf check. Open /mrf tree, compare your ranks with the native book, then switch trees. Add two target ranks, undo one, open List view and check the remaining target. Verify independent PvP and Solo targets after reloading. Report unknown live ranks with /mrf talentcheck.

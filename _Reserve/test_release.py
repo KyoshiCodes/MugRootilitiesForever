@@ -281,3 +281,84 @@ click("Matches");match("5010 damage")
 click("Fights");match("Combat ended")
 """)
 print("0.6.0 tree and undo, weaker ring, priority, optional index, Fieldbook, fight timeline and match verification passed.")
+# 0.7.0 integration checks
+ui7 = """
+local cmd=SlashCmdList.MUGROOTILITIESFOREVER
+local function tap(label,mouse)
+ for i=#frames,1,-1 do
+  local b=frames[i]
+  if b:IsVisible() and rawget(b,"text") and (label~="PvP" or b.text==label) and b.text:find(label,1,true) then
+    if not b.scripts.OnClick then b=b.parent end
+    if b.scripts and b.scripts.OnClick then b.scripts.OnClick(b,mouse or "LeftButton");return end
+  end
+ end
+ error("Missing control "..label)
+end
+"""
+for token in ("HUNTER","WARLOCK","PALADIN"):
+    guide=boot('class="'+token+'"')
+    guide.execute(ui7+"""
+    local d=M.scanTalents()
+    local steps,plan=M.levelSteps(d)
+    assert(steps,tostring(plan)); assert(#steps==51,#steps)
+    local ranks=M.targetRanks(d,{})
+    for i,s in ipairs(steps) do
+      local t=s.talent
+      assert(not M.requirements(d,ranks,t),t.name)
+      assert(s.rank==ranks[t.reference]+1 and s.rank<=t.max)
+      ranks[t.reference]=s.rank
+    end
+    cmd("home");tap("All tools");tap("|t Leveling builds","RightButton")
+    assert(MRFCharacter.favorites.builds)
+    tap("Favorites");tap("* |rLeveling builds")
+    assert(MRFPanelBuilds:IsShown())
+    tap("Level 40");tap("Overview");tap("Copy all 51")
+    assert(not next(MRFCharacter.plans.Guide))
+    tap("Confirm replacement")
+    local _,_,total=M.targetRanks(d,MRFCharacter.plans.Guide)
+    assert(total==51 and not next(MRFCharacter.plans.Solo) and MRFPanelTree:IsShown())
+    """)
+l.execute(ui7+"""
+local d=MRFCharacter
+local rival=d.pvp.rivals["Player-2"]
+assert(rival.recent[1].blows==1 and rival.recent[1].ending=="Died")
+tap("Nemeses");tap("Rival","RightButton")
+for _,b in ipairs(frames) do
+ if b.kind=="EditBox" and b.parent==MRFPanelRival then b:SetText("  Test|note "); b.scripts.OnEnterPressed(b) end
+end
+assert(rival.note=="Testnote")
+tap("Encounters");tap("Zones");MRFPanelRival:Hide()
+cmd("alerts");tap("PvP");tap("Visible opponents");tap("Nemesis priority")
+assert(d.hudAlerts.pressure==2 and not MRFPvPWarning.shown)
+tap("Supplies");tap("Supply strip")
+d.hudAlerts.ammo=800
+for _,fn in ipairs(ticks) do fn() end
+assert(MRFSupplyWarning.shown)
+MRFSupplyWarning.scripts.OnMouseUp(nil,"RightButton")
+assert(not MRFSupplyWarning.shown)
+MRFPanelAlerts:Hide()
+d.fieldbook.goals[100]=5
+local a=M.farms(1)[1]
+assert(a.value==2 and a.rate==60 and a.stops[1].r.x==.508)
+assert(M.farms(2)[1].rate==7500 and M.farms(3)[1].rate==27)
+M.route=function(map,x,y) assert(map==1411 and x==.508 and y==.135); routed=true;return true end
+cmd("routes");tap("Durotar");tap("Boar");assert(routed)
+d.fieldbook.goals[100]=3
+assert(#M.farms(1)==0)
+local mob=a.stops[1].r
+mob.map,mob.x,mob.y,mob.at=nil,nil,nil,nil
+assert(#M.farms(4)==1)
+routed=false;tap("XP");tap("Durotar");tap("Boar");assert(not routed)
+local function fightEvent(e)
+ for _,f in ipairs(frames) do if f.events.PLAYER_PVP_KILLS_CHANGED then f.scripts.OnEvent(f,e) end end
+end
+for i=1,14 do
+ fightEvent("PLAYER_REGEN_DISABLED");M.refreshPvP();M.refreshPvP();fightEvent("PLAYER_REGEN_ENABLED")
+end
+assert(#rival.recent==12 and rival.focus==14 and rival.recent[1].focus)
+assert(rival.blows==1 and rival.recent[1].blows==0)
+""")
+off.execute(ui7+"""cmd("home");tap("All tools");cmd("alerts");tap("PvP")""")
+minimal=boot('class="MAGE"; MRFCharacter={enabled={home=false,alerts=false}}')
+minimal.execute(ui7+"""assert(not M.active.home and not MRFSupplyWarning);cmd("builds");assert(MRFPanelBuilds:IsShown())""")
+print("0.7.0 passed 153 leveling steps, plan isolation, favorites, profiles, HUD, goal caps and routing.")

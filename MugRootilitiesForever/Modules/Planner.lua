@@ -5,8 +5,9 @@ M.file("plan",function()
   local badge=M.classBadge(id,name or id or "Class")
   local db=MRFCharacter
   db.plans=db.plans or {Solo={},Group={},PvP={}}
+  db.plans.Guide=db.plans.Guide or {}
   local mode,tree,view=1,1
-  local modes={"Solo","Group","PvP"}
+  local modes={"Solo","Group","PvP","Guide"}
   local function add(list,icon,title,note,click)
     list[#list+1]={M.icon(icon)..title,note,click}
   end
@@ -113,6 +114,14 @@ M.file("plan",function()
   end
   local function nextRank(data)
     local plan=db.plans[modes[mode]]
+    if modes[mode]=="Guide" and M.levelPath then
+      local ranks=M.targetRanks(data,{})
+      for _,s in ipairs(M.levelSteps(data) or {}) do
+        local t=s.talent
+        if (plan[t.key] or 0)>=s.rank and t.rank and s.rank==t.rank+1 and not M.requirements(data,ranks,t) then return t end
+      end
+      return
+    end
     for _,t in ipairs(data.rows) do
       local wanted=plan[t.key] or plan[t.previous]
       if wanted and t.rank and wanted>t.rank then
@@ -147,7 +156,7 @@ M.file("plan",function()
       local nextT=nextRank(cached)
       local pointLabel=points and (cached.estimate and "~" or "")..points.." unspent talent points" or "Plan talents"
       local hint=nextT and (modes[mode].." target   •   "..nextT.name.." rank "..(nextT.rank+1).."   •   Review requirements") or
-        "Separate Solo, Group and PvP targets"
+        "Review Solo, Group, PvP and Guide targets"
       add(list,nextT and nextT.icon or 134939,pointLabel,hint,function()
         if nextT then tree=nextT.tab end
         v.select(2)
@@ -160,6 +169,7 @@ M.file("plan",function()
           v.page=math.floor((pos-1)/7)+1; v.refresh()
         end
       end)
+      if M.levelPath then add(list,134939,M.levelPath.title,"Review level milestones and compare ranks.",function() v.frame:Hide(); M.buildOpen() end) end
       if id=="HUNTER" then
         local _,n,wrong=read(M.hunter.ammo and M.hunter.ammo.slot)
         add(list,132161,wrong and "Check ammunition" or "Ammunition   •   "..(n or "?"),
@@ -179,7 +189,7 @@ M.file("plan",function()
         view.frame:Hide()
         if view.tab==3 then M.gearOpen() else M.showTree(tree,mode) end
       end)
-      view.mode=M.btn(view.frame,271,489,77,"Solo",function() mode=mode%3+1; view.refresh() end)
+      view.mode=M.btn(view.frame,271,489,77,"Solo",function() mode=mode%#modes+1; view.refresh() end)
       view.tree=M.btn(view.frame,352,489,143,"Tree",function() tree=tree%4+1; view.select(2) end)
       M.btn(view.frame,499,489,92,"Refresh",function() cached=nil; view.refresh() end)
       local pending=false

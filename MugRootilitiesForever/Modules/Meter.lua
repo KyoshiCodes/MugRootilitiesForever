@@ -105,7 +105,19 @@ M.file("meter",function()
     current.items[key]=item
     item.n=item.n+n; current.count=current.count+n
     local src=sources[id]; sources[id]=nil
-    if src and src.expires>=GetTime() and (not src.qty or src.qty==n) then add(mob(src.id).drops,id,n) end
+    if src and src.expires>=GetTime() and (not src.qty or src.qty==n) then
+      local r=mob(src.id)
+      add(r.drops,id,n)
+      -- First available receipt location for each creature and zone.
+      if not r.map and C_Map then
+        local map=R(C_Map.GetBestMapForUnit,"player")
+        local p=map and R(C_Map.GetPlayerMapPosition,map,"player")
+        local x,y=R(function() return p:GetXY() end)
+        if map and x and y and x>=0 and y>=0 and x<=1 and y<=1 and x+y>0 then
+          r.map,r.x,r.y,r.at=map,x,y,seconds(current)
+        end
+      end
+    end
   end
   local function reputation(msg)
     local faction,n=msg:match(gain)
@@ -164,7 +176,7 @@ M.file("meter",function()
     v.save:SetEnabled(current~=nil)
     v.show:SetText(db.show and "Hide" or "Show")
     local rename=v.tab==1 and current and not selected
-    v.name:SetShown(not not rename); v.rename:SetShown(not not rename)
+    v.name:SetShown(not not rename); v.routes:SetShown(v.tab==1); v.rename:SetShown(not not rename)
     if rename then foot="Name your run before saving. Press Enter or click Rename." end
     if v.tab==5 then
       top="Saved runs   •   "..#db.saved.." / 20    •    Left-click to inspect, right-click to compare"
@@ -254,6 +266,7 @@ M.file("meter",function()
         view.frame:Hide()
         if enemy and view.tab==3 then M.dropOpen(enemy.id,enemy.name) else M.dropOpen() end
       end)
+      view.routes=M.btn(view.frame,470,447,118,"Farm routes",function() view.frame:Hide(); M.routesOpen() end)
       view.run=M.btn(view.frame,275,489,98,"Start",function()
         if start then pause() else begin(); db.show=true end
         selected=nil; enemy=nil; view.select(1); refresh()

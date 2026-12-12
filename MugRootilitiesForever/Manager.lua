@@ -106,10 +106,10 @@ local function build()
   icon(header,M.logo,17,13,43)
   font(header,"GameFontNormalLarge",74,14,302,"Mug Rootilities Forever (MRF)")
   summary=font(header,"GameFontHighlightSmall",75,39,300,"")
-  if M.active.class then
-    M.btn(header,380,23,120,"Companion",function()
+  if M.active.home or M.active.class then
+    M.btn(header,380,23,120,M.active.home and "Dashboard" or "Companion",function()
       if apply:IsEnabled() then M.say("Apply or revert pending settings first."); return end
-      window:Hide(); M.action("class")
+      window:Hide(); M.action(M.active.home and "home" or "class")
     end)
   end
   pages=button(header,506,23,126,"More tools",function()

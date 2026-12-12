@@ -2,6 +2,8 @@
 
 ## Checkpoint
 
+0.7.0 is ready for [client testing](../TESTING.md). Start at /mrf home. Dashboard.lua registers home and alerts. Builds.lua uses the plan switch and adds a separate Guide target table. Routes.lua reads saved meter runs with optional mob map, x, y and at fields. PvP.lua bounds each local rival to 12 recent encounters and records per-fight focus only with alerts enabled. Existing saved records need no reset. Automated Lua tests cover all 153 steps, isolated import, favorites, repeated focus, note editing, route ranking, unmapped stops, snooze and disabled paths. Confirm visual layout, real talent data, PvP visibility and provider behavior on Forever. No real gameplay simulated by the client yet for this milestone.
+
 The player confirmed 0.5.0 loads but reported missing talent data. Version 0.5.1 adds active trait, specialization and legacy readers and an attributed planning catalog. Confirm /mrf talentcheck in the client. Unknowns are marked and the plan never spends points. Start with [the checklist](../TESTING.md). Record client build, role, active modules, UI scale, observed behavior and any exact Lua error. Preserve character data. Never replace an existing local GuildSnapshot.lua with a packaged template during an update.
 
 Version 0.6.0 builds on 0.5.1. Automated checks cover all nine talent layouts, grid/list plan sharing, undo, weaker-ring comparison, session naming, drop indexing and cancellation, combat pauses, goal creation, fight timelines and repeated scoreboard updates. In-game confirmation remains outstanding.
@@ -30,9 +32,9 @@ Keep OneForAll for unrelated utilities, GearQuest for its hunt data and equipmen
 
 1. Verify the ten-second meter threshold and the live event signatures in open world, grouped loot and a battleground. Compare a known stack, copper transaction, kill and turn-in to the UI. Track missing data explicitly. Do not infer killers or attach unidentified loot to the current target.
 2. Test real departure cycles at Durotar and Booty Bay. Verify time drift and map boundaries before considering automatic nearby mode by default.
-3. Verify talent ranks, GearQuest score deltas and hunter care at multiple levels. Extend planning with prerequisite validation and per-level paths. Expand non-hunter utilities one class at a time.
+3. Verify talent ranks, GearQuest score deltas and hunter care at multiple levels. Check the three paths in game before extending them. Expand non-hunter utilities one class at a time.
 4. Verify PvP personal scoreboard fields, repeated result updates and fight timelines against real client events. Improve evidence-based rival attribution, opt-in audio and class cooldown priorities. Full DoT classification and enemy cooldown prediction remain future work.
-5. Add session export, retention controls and a gear-independent farm comparison view. Check multilingual reputation templates, area loot and XP rollover. Check memory and coverage for the optional QuestieDB index on the actual client.
+5. Add session export, retention controls and confidence estimates for farm comparisons. Check multilingual reputation templates, area loot and XP rollover. Check memory and coverage for the optional QuestieDB index on the actual client.
 6. Evaluate a separate Discord companion only after owner approval for a specific guild and permissions. See [Discord notes](DISCORD.md).
 
 ## Working agreement

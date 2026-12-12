@@ -22,7 +22,7 @@ M.file("plan",function()
     if #parts>0 then return table.concat(parts,"   •   ") end
   end
   local f,tab,mode,notify,data,selected,summary,detail,queue,cycle,undo
-  local modes={"Solo","Group","PvP"}
+  local modes={"Solo","Group","PvP","Guide"}
   local buttons,cells,history={},{},{}
   -- Native WoW texture stems, including the original names of renamed trees.
   local className,class=UnitClass("player")
@@ -153,18 +153,19 @@ M.file("plan",function()
       for i=1,3 do
         buttons[i]=M.btn(f,15+(i-1)*154,52,151,"",function() tab=i; selected=nil; draw() end)
       end
-      cycle=M.btn(f,478,52,116,"",function() mode=mode%3+1; draw() end)
+      cycle=M.btn(f,478,52,116,"",function() mode=mode%#modes+1; draw() end)
       summary=M.flat(f,19,92,570,"GameFontNormal")
       for i=1,7 do M.flat(f,14,137+(i-1)*63,24,"GameFontHighlightSmall"):SetText((i-1)*5) end
       for _,t in ipairs(data.rows) do if t.col and t.tier then node(t) end end
       detail=M.label(f,369,128,218,""); detail:SetHeight(217); detail:SetJustifyV("TOP")
       queue=M.label(f,369,365,218,""); queue:SetHeight(157); queue:SetJustifyV("TOP")
-      undo=M.btn(f,18,558,100,"Undo",function()
+      undo=M.btn(f,18,558,72,"Undo",function()
         local h=table.remove(history)
         if h then h.plan[h.key]=h.old; tab,mode=h.tab,h.mode; selected=nil; draw() end
       end)
-      M.btn(f,125,558,108,"Refresh",refresh)
-      M.btn(f,240,558,106,"List view",function() f:Hide(); notify(tab,mode,true) end)
+      M.btn(f,94,558,80,"Refresh",refresh)
+      M.btn(f,178,558,85,"List view",function() f:Hide(); notify(tab,mode,true) end)
+      if M.levelPath then M.btn(f,267,558,88,"Builds",function() f:Hide(); M.buildOpen() end) end
       M.label(f,368,550,220,"Orange needs earlier ranks. Cyan shows targets. ? means unknown.","GameFontHighlightSmall")
       for _,ev in ipairs({"PLAYER_TALENT_UPDATE","TRAIT_CONFIG_UPDATED","ACTIVE_TALENT_GROUP_CHANGED","PLAYER_LEVEL_UP"}) do pcall(f.RegisterEvent,f,ev) end
       f:SetScript("OnEvent",function() if f:IsShown() then C_Timer.After(.3,refresh) end end)

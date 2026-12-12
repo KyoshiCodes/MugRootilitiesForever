@@ -51,6 +51,11 @@ module("pvp","PvP Watch","MRF","Local encounters, threats and personal rivals.",
 module("meter","Session Meter","MRF","Start a run, track receipts, compare saved sessions.",
   "INV_Misc_Coin_01",true,nil,nil,"Open")
 
+module("home","Dashboard","MRF","Character overview, favorite tools and shortcuts. /mrf home",
+  "INV_Misc_Book_11",true,nil,nil,"Open")
+module("alerts","HUD Alerts","MRF","Personal thresholds and a movable warning strip. /mrf alerts",
+  "INV_Misc_PocketWatch_01",true,nil,nil,"Open")
+
 function M.file(id,fn)
   local files=M.byID[id].files
   files[#files+1]=fn

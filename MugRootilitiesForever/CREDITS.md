@@ -35,6 +35,8 @@ Media/MRF.tga was converted from the project owner’s supplied Mug Root Beer Fo
 * HeadHunter by Vati and Overlord informed local opponent tracking and the separation of honorable kills from final blows. Their code, bounty records and networks are excluded. OneForAll’s run tracker informed the event choices for the Session Meter.
 * Class Planner reuses the embedded hunter care routines. GearQuestForever remains optional for tracked hunts and gear weights. Session Meter reads optional LibQuestieDB drop matches at runtime. No QuestieDB catalog is bundled.
 
+The 0.7.0 solo talent sequences are original MRF suggestions checked against the existing attributed Forever catalog. Farming recommendations use this character’s saved observations and optional Fieldbook goals. Navigation uses the installed Shortest Path provider.
+
 ## Feature selection
 
 The [WoW Forever community discussion](https://www.reddit.com/r/wowforever/comments/1xjj541/top_10_addons/) highlights quest, auction and map conveniences. [WowUp’s downloaded addons](https://wowup.io/addons) includes Better Vendor Price. The [Leatrix Plus listing](https://www.curseforge.com/wow/addons/leatrix-plus) describes a popular modular toolkit and lists All Rights Reserved. Its code is not part of MRF. These are discovery signals across different audiences, not a ranking of Forever-only users.
