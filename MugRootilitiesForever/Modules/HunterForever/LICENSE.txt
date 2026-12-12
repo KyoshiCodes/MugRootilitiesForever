@@ -1,0 +1,23 @@
+Hunter Forever - a hunter's companion addon for World of Warcraft: Forever
+Copyright (C) 2026 Memarised
+
+This addon is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 (GPL-3.0). The full text of the GPL is in COPYING.txt.
+
+This addon is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The files in Data/ come from ForeverDB.net under GPL-3.0 with an attribution
+term (GPL-3.0 section 7(b)). That term travels with the data: if you copy,
+modify or convey those files or data taken from them, keep the line that starts
+"-- Data: ForeverDB.net (https://foreverdb.net)" in each file, and show this
+attribution, with the link, where your work lists its credits and sources:
+
+    Data from ForeverDB.net (https://foreverdb.net)
+
+See NOTICE.txt for where each part comes from.
+
+World of Warcraft is a trademark of Blizzard Entertainment, Inc. Hunter Forever
+is not affiliated with or endorsed by Blizzard Entertainment or ForeverDB.net.

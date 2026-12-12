@@ -1,0 +1,66 @@
+## Interface: 16001
+## Title: Mug Rootilities Forever (MRF)
+## Notes: Type /mrf to choose your modules and open their tools.
+## Author: Mug Rootilities project
+## Version: 0.5.0
+## X-License: GPL-3.0-only
+## X-Credits: Hunter Forever by Memarised. Data from ForeverDB.net (https://foreverdb.net). Recipe index from OneForAll by Smoergi.
+## IconTexture: Interface\Icons\INV_Drink_05
+## AddonCompartmentFunc: MugRootilitiesForever_Open
+## OptionalDeps: HunterForever, Fieldbook, BetterVendorPrice, OneForAll, GearQuestForever, Mastercraft, Auctionator, TomTom, HawkTimer, QuestieDB, ElvUI, ElvUI_MerathilisUI, OpenXP, ShortestPathForever, LFGForever
+## SavedVariables: MRFAccount
+## SavedVariablesPerCharacter: MRFCharacter
+
+Registry.lua
+Windows.lua
+Manager.lua
+Modules\Shared.lua
+Modules\Utilities.lua
+Modules\Companion.lua
+Modules\Travel.lua
+Modules\Appearance.lua
+Modules\Guild.lua
+Modules\Dock.lua
+Modules\Layout.lua
+Modules\Quests.lua
+Modules\Planner.lua
+Modules\Timetable.lua
+Modules\Transit.lua
+Modules\PvP.lua
+Modules\Meter.lua
+GuildSnapshot.lua
+Modules\HunterForever\Data\Pets.lua
+Modules\HunterForever\Data\Ammo.lua
+Modules\HunterForever\Locales\deDE.lua
+Modules\HunterForever\Locales\frFR.lua
+Modules\HunterForever\Locales\esES.lua
+Modules\HunterForever\Locales\esMX.lua
+Modules\HunterForever\Locales\ptBR.lua
+Modules\HunterForever\Locales\itIT.lua
+Modules\HunterForever\Locales\ruRU.lua
+Modules\HunterForever\Locales\koKR.lua
+Modules\HunterForever\Locales\zhCN.lua
+Modules\HunterForever\Locales\zhTW.lua
+Modules\HunterForever\Core.lua
+Modules\HunterForever\UI.lua
+Modules\HunterForever\PetData.lua
+Modules\HunterForever\Questie.lua
+Modules\HunterForever\PagePet.lua
+Modules\HunterForever\PageBeasts.lua
+Modules\HunterForever\Map.lua
+Modules\HunterForever\Ammo.lua
+Modules\HunterForever\Timers.lua
+Modules\HunterForever\Threat.lua
+Modules\HunterForever\Hud.lua
+Modules\HunterForever\Care.lua
+Modules\HunterForever\Weave.lua
+Modules\HunterForever\PageWeave.lua
+Modules\HunterForever\Extras.lua
+Modules\HunterForever\FieldBar.lua
+Modules\Fieldbook\Recipes.lua
+Modules\Fieldbook\Goals.lua
+Modules\Fieldbook\Journal.lua
+Modules\Fieldbook\Panel.lua
+Modules\Fieldbook\Core.lua
+
+Start.lua

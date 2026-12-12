@@ -1,0 +1,104 @@
+# Mug Rootilities Forever (MRF)
+
+**0.5.0 · WoW Forever · interface 16001**
+
+### New in 0.5.0
+
+Open **More tools** then **New tools** under /mrf. Four tools also open from the expanded Field Dock. Each has an independent character checkbox. The planner requires Class Companion. Choose /mrf style for the ElvUI palette with optional MerathilisUI stripes or the classic red-and-gold MRF theme. The classic option uses native WoW fonts and custom panels. Class colors come from the client.
+
+| Command | First use |
+|---|---|
+| /mrf plan | Open Leveling for character-specific checks. Under Talents, cycle Solo, Group and PvP and choose a tree. Click to raise a target or right-click to lower it. Targets stay within learned and maximum ranks. The game still controls prerequisites and spending. |
+| /mrf transit | Select All routes, right-click to favorite and click for directions to the dock. Nearby is off initially. It shows up to two departures within roughly one percent of the zone map around a dock, outside combat. Times are estimates, including the displayed uncertainty. |
+| /mrf pvp | Watch local combat windows and honorable kill changes. Select an opposing player and click their row to star them. Enable Alerts to show visible players targeting you and a harmful effect. Shift-drag the warning while visible. Review Buffs, Debuffs and Cooldowns for details. |
+| /mrf meter | Click Start, then minimize the floating meter with the minus button. Shift-drag its header. Pause excludes time and changes while paused. Save run ends recording. In Saved right-click a reference and left-click another run to compare hourly rates. |
+
+**Class Planner.** Equipment puts tracked GearQuest hunts first and shows a weighted point difference when both links can be scored for a compatible slot. Check GearQuest’s selected spec, unique items, weapon combinations and set bonuses manually. The remaining equipment list prioritizes repairs, empty slots and low item levels. Pet care shows health, level, last happiness, Growl status and compatible food where available. The planner follows the actual character even when previewing another class.
+
+**Transit.** OneForAll’s MapLandmarks dockTimer draws the existing nearby countdown. Its default is on. Shortest Path Forever can issue separate arrival notices. If you prefer MRF nearby times, switch off OneForAll’s dock timer first. No other addon setting changes automatically.
+
+**PvP Watch.** Counts combat windows when a hostile player is your target, or a visible opponent targets you during an enabled alert scan. A sighting does not prove damage. Deaths in those windows are unassigned. Final blows require an explicit player-to-player kill event credited to you. HK deltas use the client counter and may arrive late. Up to 100 rivals are retained locally per character, favoring stars. Cooldowns cover direct spell buttons in the first 120 action slots. Auras and targeting depend on visibility. The module never casts or shares player names.
+
+**Session Meter.** Tracks elapsed time, XP, incoming gold, net gold, personal loot quantities, group creature kills and supported reputation messages. Gold includes purchases, sales, trades and mail. Item resale value is excluded. Rates appear after ten active seconds. The floating bars compare against the reference rate when selected. The newest 20 saved sessions persist per character. Reloading pauses an unfinished run. Resume manually.
+
+Items are grouped by item and area. Group kills require visible creature identifiers. Only unambiguous sources matched to a personal loot receipt count as observed drops. Choose Enemies and click a row, or select a creature and open Target for local history across runs and possible drops matching Fieldbook goals through QuestieDB. Unknown sources and unavailable data stay unassigned. Localized chat templates, bonus reputation, group loot and hidden client values need in-game checks. No claim of complete loot tables or exact profit.
+
+### Quest Desk
+
+Right-click the Field Dock, choose **Quest Desk** in Class Companion or type /mrf quests. Search quest titles, IDs and objective text. **In zone** uses the client’s current map ID, so a subzone on a different map may not match. Expand collapsed quest log headers if entries are missing. Hover a row for all objectives and any available coordinates.
+
+* **Pin** shows one quest in the folded strip. Expand the dock for bag space and durability. Your Fieldbook selection stays separate. **Clear pin** restores the usual strip. Turning in the pinned quest clears it automatically.
+* **Route** needs Guide & Travel, Shortest Path Forever and a valid client map point. A completed quest favors a destination marker. The client may only supply a waypoint. Check the tooltip first. MRF never accepts or turns in quests.
+* Session totals include elapsed time, observed XP gained and quests turned in since login, UI reload or **Reset session**. Hourly rate and time to level are estimates after one minute, including idle time. Hover the dock header to check them without opening a panel.
+* Disable Quest Desk independently under **More tools** in /mrf.
+
+### Field Dock and ElvUI layout
+
+* Click the upper-left **MRF +** strip or use `/mrf hud` to expand it. Shift-drag to reposition. Use the hud subcommands **hide**, **show** and **reset** to manage visibility and position. The dock folds in combat and remembers its state per character.
+* The strip shows level progress, free general bag slots and lowest equipped durability. Orange means three or fewer free slots or durability at 30% or below. Expand for XP remaining, rested XP and guide progress. Hover for full details. Use **<** and **>** to pin an item or quest. **Auto focus** follows Fieldbook’s first entry. Use **Refresh** after other addons change.
+* **RestedXP**, **Questie** and **GearQuest** call the respective addon’s tracker controls. RestedXP toggles all its enabled frames. These buttons are optional. Their settings follow each addon’s own persistence rules.
+* Open **Layout** or type /mrf bars outside combat. Check **Preview rows** before **Apply layout**. The preset targets the 1920-wide MerathilisUI arrangement with a single 12-button Bar 5 and a pet row. The outlines omit backdrop padding. The ElvUI profile can be shared across characters. **Restore rows** returns the two anchors and Bar 5 dimensions and spacing to their previous values, including after reload. Restore before resetting MRFAccount or removing MRF.
+* **ElvUI movers** opens manual positioning. The preset leaves action assignments, keybinds, paging, visibility, other bars, unit frames and cast bar alone. Neither ElvUI nor MerathilisUI is required for Field Dock. Choose **MRF classic** in /mrf style to stop following ElvUI colors, font and the optional installed MerathilisUI stripe texture.
+* Both new modules can be turned off on the second page of /mrf.
+
+### Changes in 0.2.1
+
+* Class Companion shows the active tracking spell and the number of other minimap filters. Hover over Tracking to see the full list. Ammo and guide progress occupy separate areas.
+* Open `/mrf recipes` and select **Planned** to see only your Fieldbook crafts. Use **All** to browse or enter a name and press Enter or **Find** to search. The recipe name and **+** add a craft. **−** subtracts one. **Remove** clears that recipe’s entire quantity. **Undo** restores the last removed quantity during this session.
+* Material goals update automatically. A material can still appear if another recipe, personal goal or imported list needs it. Hover over the goal to see its sources. Removing a local plan never edits a different addon’s list.
+
+## Start here
+
+Run `/mrf check` after login. The hunter line identifies the active owner of `/hf`. Fieldbook reports available goals, verifies the Copper Bar recipe and counts recorded locations without adding any entries. Zero goals or locations is normal on an empty character.
+
+Open `/mrf` for the module list. The **Companion** button opens class tools. **More tools** and **New tools** cycle through all three pages. Apply and Revert work across pages.
+
+| Tool | What it does |
+|---|---|
+| `/mrf class` | Follows the logged-in class. Choose another of the nine classes to preview its own preparation lists or **My class** to follow the character again. Select Leveling, Quests, PvP, Dungeons, Raids or Talents. Preparation checkmarks persist separately by class and activity. Refresh updates level, bag space, durability, guide progress and hunter tracking. Only the actual hunter loads MRF Hunter. |
+| `/mrf travel` | Opens the OpenXP guide picker and settings and reads saved progress. Route Step requires a version exposing OpenXP.API.GetStep. On 2.0.16 use the OpenXP arrow. Selecting a Fieldbook sighting or hunter vendor requests a Shortest Path Forever route. A busy route from another owner is preserved. Without Shortest Path, existing waypoint fallbacks still apply. |
+| `/mrf style` | Reads the current ElvUI font, background and accent when available, including the profile edited by MerathilisUI. Choose a scale or enter a six-digit color such as E4A667. MRF Classic returns to the built-in styling. The settings affect MRF menus and Fieldbook, leaving the upstream hunter window and ElvUI profile intact. |
+| `/mrf guild` | Enable Guild Discord first, under More tools. Save a Discord invite, event or channel URL and a short personal reminder per character. Select the link and use Ctrl+C to copy. Optionally load the public widget snapshot described below. |
+
+The nine classes have preparation lists and shared utilities. Only Hunter includes a full class toolkit so far. Gear, instance and party shortcuts use GearQuestForever, OneForAll and LFGForever when installed. Talent targets work independently. Previewing another class does not change the character selected by those addons.
+
+### Optional Discord snapshot
+
+The separate desktop helper `discord_snapshot.py` accepts a numeric Discord server ID and the full installed MRF directory as arguments. Run it manually with Python 3 while the game is closed, only for a server whose public widget is enabled and which you have permission to query. Use an existing public widget configured without an invite channel if you want to avoid invite creation. Discord documents that a widget request can create an invite when an invite channel is configured. See [Discord's Guild Widget documentation](https://docs.discord.com/developers/resources/guild#get-guild-widget).
+
+```powershell
+python .\discord_snapshot.py YOUR_NUMERIC_SERVER_ID "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\MugRootilitiesForever"
+```
+
+It writes the server ID, online count, UTC timestamp and up to 50 public channel names, IDs and visible member counts to GuildSnapshot.lua. Voice snapshot lets you select a channel link for copying. Member identities are excluded. The data is static until the next manual refresh. No bot credential, private chat, webhook, background process or message posting is involved. Replacing the addon folder resets the optional snapshot. Local links and notes remain in character settings.
+
+Extract the single `MugRootilitiesForever` folder into the Forever client’s `Interface\AddOns` folder with WoW closed. The file immediately inside should be `MugRootilitiesForever.toc`. Keep a backup of your WTF folder and old addon folders. Restart the client completely after installation.
+
+## First login and migration
+
+* For fresh settings, disable the standalone HunterForever and Fieldbook addons before first login.
+* To keep existing settings, enable those standalone addons alongside MRF **on your first login**. The bundled counterparts will pause. MRF copies available HunterForever settings once per account and Fieldbook progress once per character into its own tables. The standalone settings stay unchanged. Loot recording starts off. Log out to save, disable the standalone copies for that character, and log back in. Repeat the Fieldbook step for each character whose progress you want to copy.
+* Disable HunterGod and HunterAmmoForever if replacing their displays. Automatic buying, Broker output and precise distance estimates are outside the scope of this bar. To go back, disable MRF and enable your old addons.
+* Type `/mrf`, check the desired modules, then choose **Apply & Reload** outside combat. **Revert** discards pending edits. Closing the manager also discards pending edits. Module choices are per character. Hunter Forever’s own settings stay account-wide.
+* A paused module requires its parent, a hunter, or a competing standalone addon to be disabled. The manager only switches MRF components. It never toggles other installed addons. All Lua files are parsed in a single addon. Disabled module factories are discarded without starting their event handlers, timers or catalogs.
+
+## Modules and controls
+
+| Module | How to use it |
+|---|---|
+| MRF Hunter | `/hf` opens hunter tools adapted from Hunter Forever. The class panel also offers a shortcut to the first matching vendor for equipped ammo, sorted by the bundled hunter catalog. |
+| Hunter Field Bar | `/hf bar on`, `ammo`, `range` or `off`. Use `/hf move` twice to reposition and lock. Preview shows sample icons for eight seconds. Live icons use equipped textures when available. Matching quivers or pouches share one free-slot count. |
+| Fieldbook | `/fieldbook` opens Goals. Try `/fieldbook add 2770 8` for copper ore. `/fieldbook session` resets the net inventory baseline. `/fieldbook imports off` hides optional addon goals. `/fieldbook quests off` hides watched quests. |
+| Recipe Planner | `/fieldbook find copper` searches English names. Click a row to add one craft. `/fieldbook recipe 2657 10` sets ten Copper Bar crafts. `/fieldbook unplan 2657` removes that plan. Materials use the highest target across trackers to avoid duplicate shopping lists. |
+| Loot Journal | `/fieldbook mark 2770` records your position. `/fieldbook history` opens the list. Click a row for coordinates and a temporary TomTom waypoint if installed. `/fieldbook unpin` removes that pin. |
+| Vendor Lens | Off by default. Hover over a sellable item for single and maximum-stack values. Pauses if BetterVendorPrice is loaded. No selling or purchases. |
+| Trail Coordinates | Off by default. Shows current zone and coordinates. Shift-drag to move, or use Center in the manager. |
+
+The Recipe Planner and Loot Journal need Fieldbook. The Hunter Field Bar needs Hunter Forever. Use `/mrf status` for effective module states, `/mrf credits` for attribution, and `/hf errors` for hunter diagnostics.
+
+## Local storage
+
+MRFAccount holds Hunter Forever settings and its learned records. MRFCharacter holds module choices, Fieldbook data and display position. The optional journal records one last location and sighting count per item, capped at 200 items per character. A sighting is an item visible in the loot window, which may never reach your bags. A manual mark replaces its location. Use `/fieldbook record off` to stop, `/fieldbook forget 2770` for one record, or `/fieldbook forget all confirm` to clear the journal. No telemetry or uploads.
+
+See [credits and sources](CREDITS.md). Data from ForeverDB.net (https://foreverdb.net).
+

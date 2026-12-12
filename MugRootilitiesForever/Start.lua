@@ -1,0 +1,61 @@
+local addon,M=...
+local frame=CreateFrame("Frame")
+local function copy(t,seen)
+  if type(t)~="table" then return t end
+  seen=seen or {}
+  if seen[t] then return seen[t] end
+  local dest={}
+  seen[t]=dest
+  for k,v in pairs(t) do dest[k]=copy(v,seen) end
+  return dest
+end
+function M.recording() return MRFCharacter.fieldbook.record==true end
+local function command(msg)
+  local arg=msg:lower():match("^%s*(.-)%s*$")
+  if arg=="" or arg=="modules" then M.toggle(); return end
+  if arg=="check" then M.check(); return end
+  if arg:match("^hud ") and M.active.hud then M.dock(arg:sub(5)); return end
+  if arg=="credits" then
+    M.say("Hunter Forever 1.8.15 by Memarised. Data from ForeverDB.net (https://foreverdb.net)")
+    M.say("Recipes and docks from OneForAll by Smoergi. Timing data from Azeroth Tripview by Cloverdev. See CREDITS.md for sources and licenses.")
+  elseif arg=="status" then
+    for _,row in ipairs(M.list) do
+      M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
+    end
+  elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
+  else M.say("/mrf • status • check • hud • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+end
+function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
+frame:RegisterEvent("ADDON_LOADED")
+frame:SetScript("OnEvent",function(self,event,name)
+  if name~=addon then return end
+  self:UnregisterEvent(event)
+  MRFCharacter=MRFCharacter or {}
+  MRFAccount=MRFAccount or {}
+  local db=MRFCharacter
+  db.enabled=db.enabled or {}
+  for _,row in ipairs(M.list) do
+    if db.enabled[row.id]==nil then db.enabled[row.id]=row.default end
+  end
+  -- OptionalDeps ensures an enabled standalone addon has its own settings first.
+  if not MRFAccount.hunter and M.loaded("HunterForever") and type(HunterForeverDB)=="table" then
+    MRFAccount.hunter=copy(HunterForeverDB)
+    M.say("Copied Hunter Forever settings. Disable the standalone addon and reload to use the MRF version.")
+  end
+  if not db.fieldbook and M.loaded("Fieldbook") and type(FieldbookDB)=="table" then
+    db.fieldbook=copy(FieldbookDB)
+    db.fieldbook.record=false
+    M.say("Copied Fieldbook settings. Disable the standalone addon and reload to use the MRF version.")
+  end
+  db.fieldbook=db.fieldbook or {}
+  SLASH_MUGROOTILITIESFOREVER1="/mrf"
+  SlashCmdList.MUGROOTILITIESFOREVER=command
+  M.run()
+  if M.loaded("HunterForever") and db.enabled.hunter then
+    M.say("Standalone HunterForever is active. Disable that copy to use MRF Hunter and its icons.")
+  end
+  if not db.welcomed then
+    M.say("Type |cffffdc88/mrf|r to choose your modules.")
+    db.welcomed=true
+  end
+end)

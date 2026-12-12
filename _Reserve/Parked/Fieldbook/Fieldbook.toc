@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: Fieldbook
+## Notes: Shared goals, recipes and local loot sightings. /fieldbook
+## Author: Fieldbook project
+## Version: 0.1.0
+## X-License: GPL-3.0-or-later
+## OptionalDeps: OneForAll, GearQuestForever, Mastercraft, Auctionator, TomTom
+## SavedVariablesPerCharacter: FieldbookDB
+
+Recipes.lua
+Goals.lua
+Journal.lua
+Panel.lua
+Core.lua

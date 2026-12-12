@@ -1,0 +1,203 @@
+local _,M=...
+M.file("pvp",function()
+  local R=M.read
+  local db=MRFCharacter.pvp or {rivals={},world={},bg={}}
+  MRFCharacter.pvp=db
+  local view,fight,baseline
+  local warning=M.strip("MRFPvPWarning",db,354,50,0,136)
+  local who=M.flat(warning,9,8,336,"GameFontNormal")
+  local effect=M.flat(warning,9,28,336,"GameFontHighlightSmall")
+  local function area()
+    local _,kind=R(IsInInstance)
+    return kind=="pvp" or kind=="arena"
+  end
+  local function add(t,k,n) t[k]=(t[k] or 0)+(n or 1) end
+  local function hostile(u)
+    return R(UnitIsPlayer,u) and R(UnitCanAttack,"player",u)
+  end
+  local function rival(u)
+    if not hostile(u) then return end
+    local guid=R(UnitGUID,u)
+    if not guid then return end
+    local name,realm=R(UnitFullName,u)
+    local _,class=R(UnitClass,u)
+    return guid,{name=(name or R(UnitName,u) or "Unknown")..(realm and realm~="" and "-"..realm or ""),class=class}
+  end
+  local function save(guid,entry)
+    if not db.rivals[guid] then
+      local n,old=0,nil
+      for k,r in pairs(db.rivals) do
+        n=n+1
+        if not r.star and (not old or r.time<db.rivals[old].time) then old=k end
+      end
+      if n>=100 then if old then db.rivals[old]=nil else return end end
+      db.rivals[guid]=entry
+    end
+    local r=db.rivals[guid]
+    r.time=R(GetServerTime) or GetTime()
+    r.zone=R(GetZoneText) or "Unknown area"
+    return r
+  end
+  local function notice(unit)
+    if not fight then return end
+    local guid,r=rival(unit)
+    if not guid or fight.seen[guid] then return end
+    fight.seen[guid]=true
+    if not fight.active then fight.active=true; add(fight.stats,"fights") end
+    local record=save(guid,r)
+    if record then add(record,"seen") end
+  end
+  local function remaining(t)
+    if not t or t==0 then return "" end
+    return "   "..math.ceil(math.max(0,t-GetTime())).."s"
+  end
+  local function advice(kind)
+    local _,class=UnitClass("player")
+    local spells={
+      DRUID={Curse="Remove Curse",Poison="Cure Poison"},
+      MAGE={Curse="Remove Lesser Curse"},
+      PRIEST={Magic="Dispel Magic",Disease="Cure Disease"},
+      PALADIN={Magic="Cleanse",Disease="Purify",Poison="Purify"},
+      SHAMAN={Disease="Cure Disease",Poison="Cure Poison"}}
+    local skill=spells[class] and spells[class][kind]
+    if skill then return "Check "..skill.." if learned and ready." end
+    if kind then return "Check for a friendly "..kind:lower().." dispel." end
+    return "Check the effect tooltip before using a defensive."
+  end
+  local function auras(filter,rows)
+    for i=1,40 do
+      local a=R(C_UnitAuras and C_UnitAuras.GetAuraDataByIndex,"player",i,filter)
+      if not a then break end
+      local function field(k) return R(function() return a[k] end) end
+      local name=field("name")
+      if name then
+        local kind=field("dispelName")
+        local label=M.icon(field("icon"))..name..remaining(field("expirationTime"))
+        if kind then label=label.."   •   "..kind end
+        if not rows then return label end
+        local stacks=field("applications") or 0
+        rows[#rows+1]={label,(stacks>1 and stacks.." stacks    •    " or "")..(filter=="HARMFUL" and advice(kind) or "Active buff")}
+      end
+    end
+  end
+  local function check()
+    if not db.alerts then warning:Hide(); return end
+    local n,star=0,nil
+    local units={"target","focus"}
+    for i=1,40 do units[#units+1]="nameplate"..i end
+    local seen={}
+    for _,u in ipairs(units) do
+      if hostile(u) and R(UnitIsUnit,u.."target","player") then
+        local g=R(UnitGUID,u)
+        if g and not seen[g] then
+          seen[g]=true; n=n+1; notice(u)
+          if db.rivals[g] and db.rivals[g].star then star=db.rivals[g].name end
+        end
+      end
+    end
+    local debuff=(area() or n>0 or (fight and fight.active)) and auras("HARMFUL")
+    warning:SetShown(n>0 or not not debuff)
+    who:SetText(n>0 and ("|cffff9265Targeting you   •   "..n.." visible opponents|r") or "Harmful effect")
+    if star then who:SetText("|cffff875cNemesis targeting you   •   "..star.."|r") end
+    effect:SetText(debuff or "Check positioning and defensive cooldowns.")
+  end
+  local function readiness(rows)
+    local seen={}
+    for i=1,120 do
+      local kind,id=R(GetActionInfo,i)
+      if kind=="spell" and id and not seen[id] then
+        seen[id]=true
+        local start,duration=R(GetActionCooldown,i)
+        local label=R(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id)
+        if label and start and duration and duration>1.6 and start+duration>GetTime() then
+          rows[#rows+1]={M.icon(R(GetActionTexture,i))..label..remaining(start+duration),"Action slot "..i.."   •   on cooldown"}
+        end
+      end
+    end
+    if #rows==0 then rows[1]={"No visible long cooldowns","Checks direct spell buttons in slots 1–120. Macros and hidden data are omitted."} end
+  end
+  local function build(v)
+    local rows={}
+    local top="PvP Watch   •   "..(area() and "Battleground / arena" or "World")
+    local foot="Local observations only. No chat broadcasts, bounty sharing or inferred killers."
+    v.alert:SetText(db.alerts and "Alerts on" or "Alerts off")
+    if v.tab==1 then
+      local guid,r=rival("target")
+      if guid then
+        local saved=db.rivals[guid]
+        rows[#rows+1]={r.class and M.classBadge(r.class,r.name) or r.name,saved and saved.star and "Click to unmark rival" or "Click to mark this rival",function()
+          local item=save(guid,r); if item then item.star=not item.star end
+        end}
+      end
+      for _,k in ipairs({"world","bg"}) do
+        local s=db[k]
+        rows[#rows+1]={(k=="world" and "World" or "Battlegrounds and arenas").."    •    "..(s.fights or 0).." encounters    •    "..math.floor(s.seconds or 0).."s",
+          ("%d HK    •    %d confirmed final blows    •    %d deaths during encounters"):format(s.hk or 0,s.blows or 0,s.deaths or 0)}
+      end
+      local _,cls=UnitClass("player")
+      local tips={HUNTER="Check pet control, ammo and your active aspect.",PRIEST="Check dispel access and defensive cooldowns.",
+        ROGUE="Check poisons and escape cooldowns.",MAGE="Check armor, barriers and interrupt readiness.",
+        SHAMAN="Review shield, imbues and grounding options.",WARLOCK="Check demon, healthstone and control options.",
+        DRUID="Review form bindings and escape cooldowns.",PALADIN="Check blessing, aura and cleanse access.",
+        WARRIOR="Check stance bindings and mobility cooldowns."}
+      rows[#rows+1]={M.classBadge(cls,"Before engaging"),tips[cls] or "Review your defensive cooldowns."}
+      local session=R(GetPVPSessionStats)
+      rows[#rows+1]={"Client session    •    "..(session or "?").." HK","Lifetime honorable kills    "..(R(GetPVPLifetimeStats) or "?")}
+      if M.active.plan then rows[#rows+1]={"Equipment review","Check durability, empty slots and low item levels before queuing.",function() v.frame:Hide(); M.planOpen(3) end} end
+      rows[#rows+1]={"How encounters count","Combat with a visible hostile player as your target or seen targeting you. Hover for scope.",nil,
+        "A visible opponent is evidence of proximity, not proof of damage. Deaths and time belong to combat windows. Confirmed final blows require both player GUIDs."}
+    elseif v.tab==2 then
+      local sorted={}
+      for _,r in pairs(db.rivals) do sorted[#sorted+1]=r end
+      table.sort(sorted,function(a,b) if (not not a.star)~=(not not b.star) then return a.star end return a.time>b.time end)
+      for _,r in ipairs(sorted) do
+        rows[#rows+1]={(r.star and "|cffffd166* |r" or "")..(r.class and M.classBadge(r.class,r.name) or r.name),
+          ("%d sightings in combat    •    %d final blows against    •    %s"):format(r.seen or 0,r.blows or 0,r.zone),function() r.star=not r.star end}
+      end
+      foot="Click to mark or unmark a nemesis. Up to 100 rivals per character. Marked entries stay first."
+    elseif v.tab==3 then readiness(rows)
+    else auras(v.tab==4 and "HARMFUL" or "HELPFUL",rows) end
+    if #rows==0 then rows[1]={"No visible entries","Only data exposed by the client appears here."} end
+    return rows,top,foot
+  end
+  M.actions.pvp=function()
+    if not view then
+      view=M.sheet("PvP","MRF   /   PvP Watch",{"Overview","Nemeses","Cooldowns","Debuffs","Buffs"},build)
+      view.alert=M.btn(view.frame,282,489,140,"Alerts off",function() db.alerts=not db.alerts; check(); view.refresh() end)
+      M.btn(view.frame,430,489,159,"Refresh",view.refresh)
+    end
+    view.open()
+  end
+  local function hk()
+    local n=R(GetPVPLifetimeStats or GetPVPSessionStats)
+    if not n then return end
+    if baseline and n>baseline then add(area() and db.bg or db.world,"hk",n-baseline) end
+    baseline=n
+  end
+  local function finish()
+    if fight and fight.active then add(fight.stats,"seconds",math.max(0,GetTime()-fight.start)) end
+    fight=nil
+  end
+  local f=CreateFrame("Frame")
+  for _,ev in ipairs({"PLAYER_LOGIN","PLAYER_PVP_KILLS_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_DEAD","PARTY_KILL","PLAYER_TARGET_CHANGED","PLAYER_ENTERING_WORLD"}) do pcall(f.RegisterEvent,f,ev) end
+  f:SetScript("OnEvent",function(_,ev,a,b)
+    if ev=="PLAYER_LOGIN" or ev=="PLAYER_PVP_KILLS_CHANGED" then hk()
+    elseif ev=="PLAYER_REGEN_DISABLED" then
+      fight={seen={},stats=area() and db.bg or db.world,start=GetTime()}; notice("target")
+    elseif ev=="PLAYER_TARGET_CHANGED" then notice("target")
+    elseif ev=="PLAYER_DEAD" then
+      if fight and fight.active then add(fight.stats,"deaths") end
+      finish()
+    elseif ev=="PARTY_KILL" then
+      if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return end
+      if a and a==R(UnitGUID,"player") and type(b)=="string" and b:match("^Player%-") then
+        add(area() and db.bg or db.world,"blows")
+        local r=db.rivals[b]; if r then add(r,"blows") end
+      end
+    else finish() end
+  end)
+  C_Timer.NewTicker(1,function()
+    if db.alerts then check() end
+    if view and view.frame:IsShown() then view.refresh() end
+  end)
+end)

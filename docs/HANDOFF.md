@@ -1,0 +1,34 @@
+# MRF handoff · 2026-12-12 · Codex
+
+## Checkpoint
+
+The player confirmed 0.4.0 in game. Version 0.5.0 passes Lua 5.1 simulations and needs in-game verification. Start with [the checklist](../TESTING.md). Record client build, role, active modules, UI scale, observed behavior and any exact Lua error. Preserve character data. Never replace an existing local GuildSnapshot.lua with a packaged template during an update.
+
+## History
+
+* 0.1 brought Hunter Forever and Fieldbook into one registry with independent character switches. The hunter bar gained ammo and quiver imagery. The goal tools merge recipes and inventory needs.
+* 0.2 added class and activity previews, guide progress, route handoff, appearance, Discord links and local widget count. 0.2.1 fixed crowded tracking text and added recipe search, quantity, removal and undo.
+* 0.3 added Field Dock and the reversible ElvUI utility and pet bar layout. Preserve the gap for the cast bar. Applying a layout requires the player to click Apply.
+* 0.4 added Quest Desk with filters, pinning, map routes and session leveling estimates.
+* 0.5 adds Class Planner, Transit Board, PvP Watch and Session Meter. Three pages now use the same staging and reload flow. Voice snapshots list public channels with aggregate visible counts. See the [feature guide](../MugRootilitiesForever/README.md) for controls and limitations.
+
+## Ownership and dependencies
+
+Registry.lua defines module order, conflicts, parents and dispatch. Start.lua initializes missing per-character defaults, handles migration and installs slash commands. Windows.lua, Manager.lua and Modules/Shared.lua supply reusable controls. Appearance.lua follows installed ElvUI media or MRF’s classic palette. The separately adapted hunter window retains its original appearance. Do not reparent protected action bars or automatically mutate ElvUI profiles.
+
+MRFAccount holds hunter data and ElvUI layout recovery by profile. MRFCharacter holds settings, Fieldbook, talent targets, PvP history, pending and archived meter runs. No external storage is required. Data flow stays local. Quest Desk XP starts at login. Session Meter starts only on request and counts active intervals. Keep both semantics distinct.
+
+Keep OneForAll for unrelated utilities, GearQuest for its hunt data and equipment weights, Questie for its map and drop index, Shortest Path Forever for routes and OpenXP for guide content. Keep Overlord and HeadHunter for their social systems. Do not disable any standalone addon simply because MRF includes a subset. OneForAll MapLandmarks.lua dockTimer is the likely original popup. Its default and an observed saved position support this. ShortestPathForever UI/Alert.lua also issues arrival alerts. Avoid duplicate popups by testing one at a time.
+
+## Work queue
+
+1. Verify the ten-second meter threshold and the live event signatures in open world, grouped loot and a battleground. Compare a known stack, copper transaction, kill and turn-in to the UI. Track missing data explicitly. Do not infer killers or attach unidentified loot to the current target.
+2. Test real departure cycles at Durotar and Booty Bay. Verify time drift and map boundaries before considering automatic nearby mode by default.
+3. Verify talent ranks, GearQuest score deltas and hunter care at multiple levels. Extend planning with prerequisite validation and per-level paths. Expand non-hunter utilities one class at a time.
+4. Extend PvP with verified scoreboard results, fight timelines, evidence-based rival attribution, opt-in audio and class cooldown priorities. Current totals describe combat windows, observed opponents and explicit events. Damage, healing, wins, full DoT classification and enemy cooldown prediction remain unimplemented.
+5. Add session naming, export, retention controls and a gear-independent farm comparison view. Check multilingual reputation templates, area loot and XP rollover. Target drop results are observations and tracked goal matches, not a full database.
+6. Evaluate a separate Discord companion only after owner approval for a specific guild and permissions. See [Discord notes](DISCORD.md).
+
+## Working agreement
+
+Use an isolated checkout. Only the addon and needed source inputs belong here. Back up the live addon and preserve user files before any install while the client is closed. Keep release assets and local backups separate. Update these notes, tests and the master vault at each checkpoint. Never commit account paths, saved variables, personal screenshots or server identifiers.

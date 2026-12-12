@@ -1,0 +1,113 @@
+from test_mrf import boot
+l=boot("""
+time=50
+function GetTime() return time end
+function GetServerTime() return 1800000000 end
+function GetRealZoneText() return "Durotar" end
+function GetZoneText() return "Durotar" end
+function GetNumTalentTabs() return 3 end
+function GetNumTalents() return 2 end
+function GetTalentTabInfo() return "Tree" end
+function GetTalentInfo(t,i) return "Talent "..i,123,1,1,1,5 end
+function GetUnspentTalentPoints() return 2 end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetMoney() return money end
+function GetPVPLifetimeStats() return hk end
+function UnitIsPlayer(u) return enemy and u=="target" end
+function UnitCanAttack(_,u) return enemy and u=="target" end
+function UnitIsUnit(u,t) return enemy and u=="targettarget" end
+function UnitName(u) return enemy and "Rival" or "Boar" end
+local mob="Creature-0-1-2-3-400-111"
+function UnitGUID(u)
+ if u=="player" then return "Player-1" end
+ if u=="target" then return enemy and "Player-2" or mob end
+end
+function GetNumLootItems() return 1 end
+function GetLootSlotLink() return "|Hitem:100|h[Drop]|h" end
+function GetLootSourceInfo() return mob,3 end
+xp,money,hk=200,12345,20
+RAID_CLASS_COLORS={HUNTER={r=.6,g=.9,b=.3}}
+C_Map={GetBestMapForUnit=function() return 1411 end,GetPlayerMapPosition=function() return {GetXY=function() return .508,.135 end} end}
+ticks={}
+C_Timer.NewTicker=function(_,fn) ticks[#ticks+1]=fn; return {Cancel=function() end} end
+""")
+l.execute("""
+fire("PLAYER_LOGIN")
+for _,k in ipairs({"plan","meter","transit","pvp"}) do assert(M.active[k],k..table.concat(logs,"/")) end
+local function find(s)
+ for i=#frames,1,-1 do
+  local b=frames[i]
+  if rawget(b,"text") and b.text:find(s,1,true) and b:IsVisible() then return b end
+ end
+ error("Not found: "..s)
+end
+local function click(s,mouse)
+ local b=find(s)
+ if not b.scripts.OnClick then b=b.parent end
+ assert(b.enabled~=false,s)
+ b.scripts.OnClick(b,mouse or "LeftButton")
+end
+local cmd=SlashCmdList.MUGROOTILITIESFOREVER
+cmd("plan")
+click("Talents");click("Talent 1")
+assert(MRFCharacter.plans.Solo["1-1-Talent 1"]==2)
+click("Talent 1","RightButton");assert(MRFCharacter.plans.Solo["1-1-Talent 1"]==1)
+click("Equipment");click("Pet care");find("No active pet")
+MRFPanelPlanner:Hide()
+cmd("transit");find("Undercity")
+assert(M.depart("1411:Undercity",55).wait==0)
+for k in pairs(M.times.at) do
+ local d=M.depart(k,1800000000)
+ assert(d and d.leave>=d.wait and d.wait>=0)
+end
+click("Nearby off")
+MRFPanelTransit:Hide()
+cmd("meter");click("Start")
+local function meter(ev,a,b)
+ for _,f in ipairs(frames) do if f.events[ev] and f.events.PARTY_KILL and f.events.CHAT_MSG_LOOT then f.scripts.OnEvent(f,ev,a,b) end end
+end
+meter("PARTY_KILL","Player-1",UnitGUID("target"));meter("PARTY_KILL","Player-1",UnitGUID("target"))
+meter("LOOT_OPENED")
+meter("CHAT_MSG_LOOT","Someone receives loot: |Hitem:100|h[Drop]|hx5.")
+meter("CHAT_MSG_LOOT","You receive loot: |Hitem:100|h[Drop]|hx3.")
+meter("CHAT_MSG_COMBAT_FACTION_CHANGE","Reputation with Org increased by 20.")
+time,xp,money=110,450,22345
+meter("PLAYER_MONEY")
+money=21345;meter("PLAYER_MONEY")
+click("Pause")
+local s=MRFCharacter.meter.pending
+assert(s.count==3 and s.rep==20 and s.net==9000 and s.income==10000 and s.kills==1 and s.xp==250)
+assert(s.mobs["400@Durotar"].drops[100]==3)
+time,xp,money=210,600,32345
+click("Resume");time=270;click("Save run")
+assert(s.elapsed==120 and s.xp==250 and s.net==9000)
+click("Durotar","RightButton");click("Durotar");find("Reference")
+click("Enemies");click("Boar");find("Confirmed receipt")
+click("Target");find("Observed across")
+MRFPanelMeter:Hide()
+enemy=true
+cmd("pvp");click("Alerts off")
+local function pvp(ev,a,b)
+ for _,f in ipairs(frames) do if f.events[ev] and f.events.PLAYER_PVP_KILLS_CHANGED then f.scripts.OnEvent(f,ev,a,b) end end
+end
+pvp("PLAYER_REGEN_DISABLED")
+pvp("PARTY_KILL","Player-1","Player-2");hk=21;pvp("PLAYER_PVP_KILLS_CHANGED")
+time=280;pvp("PLAYER_DEAD")
+local w=MRFCharacter.pvp.world
+assert(w.hk==1 and w.blows==1 and w.deaths==1 and w.seconds==10)
+click("Nemeses");click("Rival");assert(MRFCharacter.pvp.rivals["Player-2"].star)
+click("Cooldowns");click("Debuffs");click("Buffs")
+for _,fn in ipairs(ticks) do fn() end
+assert(MRFPvPWarning.shown and MRFTransitStrip.shown)
+""")
+off=boot("MRFCharacter={enabled={class=false,pvp=false,meter=false,transit=false}}")
+off.execute('assert(not M.active.plan and not M.times and not MRFRunMeter and not MRFPvPWarning)')
+print('MRF 0.5.0 planner, departures, meter receipts, pause/resume, comparison, enemy history, PvP and disabled paths passed.')
+
+from test_mrf import render, sid
+code=render(sid,dict(id=sid,presence_count=6,channels=[dict(id=sid,name='Guild "room" |T123')],members=[dict(username="private",channel_id=sid)]))
+assert "private" not in code
+l.compile(code)("MRF", l.globals().M)
+l.execute('assert(M.snapshot.channels[1].online==1 and not M.snapshot.channels[1].name:find("|",1,true))')
+print("Offline widget channel encoding and member redaction passed.")

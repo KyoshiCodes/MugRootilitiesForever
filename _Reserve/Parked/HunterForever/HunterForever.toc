@@ -1,0 +1,40 @@
+## Interface: 16001
+## Title: Hunter Forever
+## Notes: The hunter's all-in-one for WoW Forever: reminders (pet hungry, missing or dead, Growl, aspect, ammo) with one-click feeding, a bestiary of every tameable beast in 3D with map pins and the abilities it comes with, ammo advice, hawk timers, threat, melee weaving cues.
+## Author: Memarised
+## Version: 1.8.15
+## X-License: GPL-3.0-only
+## X-Credits: Data from ForeverDB.net (https://foreverdb.net)
+## IconTexture: Interface\Icons\Ability_Hunter_BeastCall
+## AddonCompartmentFunc: HunterForever_OnCompartmentClick
+## OptionalDeps: TomTom, HawkTimer, QuestieDB
+## SavedVariables: HunterForeverDB
+
+Data\Pets.lua
+Data\Ammo.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Locales\esMX.lua
+Locales\ptBR.lua
+Locales\itIT.lua
+Locales\ruRU.lua
+Locales\koKR.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+Core.lua
+UI.lua
+PetData.lua
+Questie.lua
+PagePet.lua
+PageBeasts.lua
+Map.lua
+Ammo.lua
+Timers.lua
+Threat.lua
+Hud.lua
+Care.lua
+Weave.lua
+PageWeave.lua
+Extras.lua
+FieldBar.lua

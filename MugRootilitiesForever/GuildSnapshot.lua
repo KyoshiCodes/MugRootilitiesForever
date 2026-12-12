@@ -1,0 +1,3 @@
+-- Optional numeric snapshot from the desktop helper. No network calls in WoW.
+local _,M=...
+M.snapshot=nil

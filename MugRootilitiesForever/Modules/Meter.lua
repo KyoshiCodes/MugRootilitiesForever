@@ -1,0 +1,279 @@
+local _,M=...
+M.file("meter",function()
+  local R=M.read
+  local db=MRFCharacter.meter or {saved={}}
+  MRFCharacter.meter=db
+  local current=db.pending
+  local start,last,cap,level,money,view,selected,compare,enemy
+  local sources,names,dead={},{},{}
+  local function zone() return R(GetRealZoneText) or R(GetZoneText) or "Unknown area" end
+  local function add(t,k,n) t[k]=(t[k] or 0)+(n or 1) end
+  local function seconds(s)
+    return s.elapsed+((s==current and start) and math.max(0,GetTime()-start) or 0)
+  end
+  local function rate(s,n)
+    local dt=seconds(s)
+    if dt<10 then return "--" end
+    return ("%.1f"):format(n*3600/dt)
+  end
+  local function duration(s)
+    local t=seconds(s)
+    return ("%02d:%02d:%02d"):format(math.floor(t/3600),math.floor(t/60)%60,math.floor(t)%60)
+  end
+  local function baseline()
+    last,cap,level,money=R(UnitXP,"player"),R(UnitXPMax,"player"),UnitLevel("player"),R(GetMoney)
+  end
+  local function sample()
+    if not start then return end
+    local x,m,l,g=R(UnitXP,"player"),R(UnitXPMax,"player"),UnitLevel("player"),R(GetMoney)
+    if g and money then
+      current.net=current.net+g-money
+      current.income=current.income+math.max(0,g-money)
+    end
+    money=g or money
+    if x and last and l==level+1 and cap then current.xp=current.xp+math.max(0,cap-last)+x
+    elseif x and last and l==level and x>=last then current.xp=current.xp+x-last
+    elseif x and last and l==level and x<last then return end
+    if x and m then last,cap,level=x,m,l end
+  end
+  local function pause()
+    if start then sample(); current.elapsed=seconds(current); start=nil end
+    sources,names,dead={},{},{}
+  end
+  local function begin()
+    if not current then
+      current={title=zone().."    "..(R(date,"%m/%d %H:%M") or ""),elapsed=0,xp=0,income=0,net=0,rep=0,
+        kills=0,count=0,items={},mobs={},factions={}}
+      db.pending=current
+    end
+    baseline(); start=GetTime(); selected=nil
+  end
+  local function npc(guid)
+    return type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
+  end
+  local function target(unit)
+    local g=R(UnitGUID,unit)
+    local id=npc(g)
+    if id then
+      names[id]=R(UnitName,unit) or names[id]
+      if current and names[id] then
+        local record=current.mobs[id.."@"..zone()]
+        if record then record.name=names[id] end
+      end
+    end
+    return id
+  end
+  local function mob(id)
+    local key=id.."@"..zone()
+    local row=current.mobs[key] or {id=id,zone=zone(),n=0,drops={}}
+    current.mobs[key]=row
+    row.name=names[id] or row.name or ("NPC #"..id)
+    return row
+  end
+  -- A loot window establishes provenance only. A personal receipt is required for quantity.
+  local function capture()
+    sources={}
+    target("target")
+    for i=1,R(GetNumLootItems) or 0 do
+      local link=R(GetLootSlotLink,i)
+      local id=link and tonumber(link:match("item:(%d+)"))
+      if id then
+        local g,qty,extra=R(GetLootSourceInfo,i)
+        local n=npc(g)
+        if sources[id]~=nil or extra or not n then sources[id]=false
+        else sources[id]={id=n,qty=qty,expires=GetTime()+20} end
+      end
+    end
+  end
+  local function pattern(fmt)
+    return "^"..fmt:gsub("%%[%d%$]*s","\001"):gsub("%%[%d%$]*d","\002")
+      :gsub("([%(%)%.%+%-%*%?%[%]%^%$%%])","%%%1"):gsub("\001","(.+)"):gsub("\002","(%%d+)").."$"
+  end
+  local single=pattern(LOOT_ITEM_SELF or "You receive loot: %s.")
+  local multi=pattern(LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d.")
+  local gain=pattern(FACTION_STANDING_INCREASED or "Reputation with %s increased by %d.")
+  local loss=pattern(FACTION_STANDING_DECREASED or "Reputation with %s decreased by %d.")
+  local function receive(msg)
+    local link,n=msg:match(multi)
+    if not link then link=msg:match(single); n=1 end
+    if tonumber(link) then link,n=n,link end
+    local id=link and tonumber(link:match("item:(%d+)"))
+    n=tonumber(n)
+    if not id or not n or n<=0 then return end
+    local key=id.."@"..zone()
+    local item=current.items[key] or {id=id,n=0,zone=zone()}
+    current.items[key]=item
+    item.n=item.n+n; current.count=current.count+n
+    local src=sources[id]; sources[id]=nil
+    if src and src.expires>=GetTime() and (not src.qty or src.qty==n) then add(mob(src.id).drops,id,n) end
+  end
+  local function reputation(msg)
+    local faction,n=msg:match(gain)
+    local sign=1
+    if not faction then faction,n=msg:match(loss); sign=-1 end
+    if tonumber(faction) then faction,n=n,faction end
+    if faction and tonumber(n) then add(current.factions,faction,n*sign); current.rep=current.rep+n*sign end
+  end
+  local function itemName(id)
+    local name,_,_,_,_,_,_,_,_,tex=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+    return M.icon(tex)..(name or "Item #"..id)
+  end
+  local function metrics(s)
+    return {{"XP",s.xp,134939},{"Net gold",s.net/10000,133784},{"Incoming gold",s.income/10000,133786},
+      {"Items",s.count,133633},{"Group kills",s.kills,132155},{"Reputation",s.rep,134328}}
+  end
+  local function short(s)
+    return duration(s).."   •   "..rate(s,s.xp).." XP/h   •   "..rate(s,s.net/10000).." net g/h"
+  end
+  local f=M.strip("MRFRunMeter",db,286,141,425,-200)
+  local header=M.flat(f,8,8,210,"GameFontNormal")
+  local bars={}
+  for i=1,5 do
+    local y=29+(i-1)*22
+    local bar=f:CreateTexture(nil,"BORDER"); bar:SetPoint("TOPLEFT",6,-y)
+    local colors={{.25,.6,1},{1,.7,.2},{.3,.8,.5},{.88,.4,.32},{.72,.54,1}}
+    local c=colors[i]; bar:SetColorTexture(c[1],c[2],c[3],.33)
+    bars[i]={bar,M.flat(f,11,y+3,260,"GameFontHighlightSmall")}
+  end
+  local function render()
+    f:SetShown(not not (current and db.show))
+    if not current or not db.show then return end
+    f:SetHeight(db.fold and 27 or 141)
+    header:SetText((start and "Run    " or "Paused    ")..duration(current))
+    local values=metrics(current)
+    for i,k in ipairs({1,2,4,5,6}) do
+      local row,metric=bars[i],values[k]
+      row[1]:SetShown(not db.fold); row[2]:SetShown(not db.fold)
+      if not db.fold then
+        local ref=compare and metrics(compare)[k][2]
+        local ratio=1
+        if ref and ref~=0 and seconds(current)>0 then ratio=math.min(1,math.abs(metric[2]*seconds(compare)/(ref*seconds(current)))) end
+        row[1]:SetSize(math.max(1,274*ratio),20)
+        row[2]:SetText(M.icon(metric[3],14)..metric[1].."    "..metric[2].."    •    "..rate(current,metric[2]).."/h")
+      end
+    end
+  end
+  M.btn(f,211,1,32,"−",function() db.fold=not db.fold; render() end)
+  M.btn(f,245,1,38,"List",function() M.action("meter") end)
+  local function build(v)
+    local s=selected or current
+    local list={}
+    local top=s and s.title.."   •   "..duration(s) or "Start a run to record this character. Saved runs remain local."
+    local foot="Rates start after 10 seconds. Paused time is excluded. Shift-drag the floating meter."
+    v.run:SetText(start and "Pause" or current and "Resume" or "Start")
+    v.save:SetEnabled(current~=nil)
+    v.show:SetText(db.show and "Hide" or "Show")
+    if v.tab==5 then
+      top="Saved runs   •   "..#db.saved.." / 20    •    Left-click to inspect, right-click to compare"
+      foot="Newest 20 retained. Select a reference first, then open another run to compare rates."
+      if current then list[1]={"Current run",short(current),function() selected=nil; v.select(1) end} end
+      for _,run in ipairs(db.saved) do
+        list[#list+1]={(compare==run and "|cff55daffReference|r    " or "")..run.title,short(run),function(button)
+          if button=="RightButton" then if compare==run then compare=nil else compare=run end
+          else selected=run; enemy=nil; v.select(1) end
+        end}
+      end
+    elseif s and v.tab==1 then
+      local ref=compare and metrics(compare)
+      for i,m in ipairs(metrics(s)) do
+        list[#list+1]={M.icon(m[3])..m[1].."    "..m[2].."    |cff45daff"..rate(s,m[2]).."/h|r",
+          ref and ("Reference    "..rate(compare,ref[i][2]).."/h    •    "..compare.title) or "Choose a reference by right-clicking a saved run."}
+      end
+      if selected then foot="Viewing saved data. Start, Pause and Save always control the live run." end
+    elseif s and v.tab==2 then
+      for _,item in pairs(s.items) do list[#list+1]={itemName(item.id).."   ×"..item.n,item.zone.."    •    "..rate(s,item.n).."/h",nil,nil,item.n} end
+    elseif v.tab==6 then
+      local id=target("target")
+      if id then
+        top=(names[id] or "NPC #"..id).."   •   Local drop history and matching Fieldbook goals"
+        local totals={}
+        local function scan(run)
+          for _,r in pairs(run.mobs) do
+            if r.id==id then for item,n in pairs(r.drops) do add(totals,item,n) end end
+          end
+        end
+        if current then scan(current) end
+        for _,run in ipairs(db.saved) do scan(run) end
+        for item,n in pairs(totals) do list[#list+1]={itemName(item).."   ×"..n,"Observed across current and saved sessions",nil,nil,n} end
+        local source=LibQuestieDB and LibQuestieDB.Item and LibQuestieDB.Item.npcDrops
+        if source and M.active.goals then
+          for _,goal in ipairs(R(M.goals.collect) or {}) do
+            if goal.id then
+              for _,mobID in ipairs(R(source,goal.id) or {}) do
+                if mobID==id then
+                  list[#list+1]={itemName(goal.id).."    "..goal.amount,"QuestieDB • tracked goal, possible drop",nil,nil,0}
+                  break
+                end
+              end
+            end
+          end
+        end
+        if #list==0 then list[1]={"No matches yet","No observed drops or matching QuestieDB goal found for this creature."} end
+      else list[1]={"Target a creature","Select a visible creature to look up its drops."} end
+      foot="Local history plus tracked QuestieDB items. This is not a complete drop table."
+    elseif s and v.tab==3 then
+      if enemy then
+        list[1]={"<  Back to enemies",enemy.name.."    •    "..enemy.zone,function() enemy=nil; v.page=1 end,nil,math.huge}
+        for id,n in pairs(enemy.drops) do list[#list+1]={itemName(id).."   ×"..n,"Confirmed receipt with a single loot source",nil,nil,n} end
+        if #list==1 then list[1][2]="No attributable drops recorded for "..enemy.name end
+      else
+        for _,r in pairs(s.mobs) do
+          list[#list+1]={M.icon(132155)..r.name.."    ×"..r.n,r.zone.."    •    Click for observed drops",function() enemy=r; v.page=1 end,nil,r.n}
+        end
+      end
+      foot="Group kills with visible creature IDs. Unknown and multi-source loot stays in Items."
+    elseif s then
+      for k,n in pairs(s.factions) do list[#list+1]={M.icon(134328)..k.."   "..n,rate(s,n).."/h",nil,nil,n} end
+    end
+    if #list==0 then list[1]={"No records yet","Use Start to begin or Saved to review a run."} end
+    if list[1][5] then table.sort(list,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end) end
+    return list,top,foot
+  end
+  local function refresh()
+    render()
+    if view and view.frame:IsShown() then view.refresh() end
+  end
+  M.actions.meter=function()
+    if not view then
+      view=M.sheet("Meter","MRF   /   Session Meter",{"Totals","Items","Enemies","Reputation","Saved","Target"},build)
+      view.run=M.btn(view.frame,275,489,98,"Start",function()
+        if start then pause() else begin(); db.show=true end
+        selected=nil; enemy=nil; view.select(1); refresh()
+      end)
+      view.save=M.btn(view.frame,379,489,100,"Save run",function()
+        if not current then return end
+        pause()
+        table.insert(db.saved,1,current)
+        if #db.saved>20 then local old=table.remove(db.saved); if old==compare then compare=nil end end
+        selected=current; current=nil; db.pending=nil; enemy=nil; view.select(5); refresh()
+      end)
+      view.show=M.btn(view.frame,484,489,105,"Show",function() db.show=not db.show; refresh() end)
+    end
+    enemy=nil; view.open(1)
+  end
+  local events=CreateFrame("Frame")
+  for _,ev in ipairs({"PLAYER_LOGOUT","PLAYER_MONEY","PLAYER_TARGET_CHANGED","LOOT_OPENED","CHAT_MSG_LOOT","CHAT_MSG_COMBAT_FACTION_CHANGE","PARTY_KILL"}) do pcall(events.RegisterEvent,events,ev) end
+  events:SetScript("OnEvent",function(_,ev,a,b)
+    if ev=="PLAYER_TARGET_CHANGED" and view and view.frame:IsShown() and view.tab==6 then view.refresh() end
+    if not start then return end
+    if ev=="PLAYER_LOGOUT" then pause()
+    elseif ev=="PLAYER_MONEY" then sample()
+    elseif ev=="PLAYER_TARGET_CHANGED" then target("target")
+    elseif ev=="LOOT_OPENED" then capture()
+    elseif ev=="PARTY_KILL" then
+      if issecretvalue and issecretvalue(b) then return end
+      local id=npc(b)
+      if id and not dead[b] then
+        target("target"); dead[b]=true; add(current,"kills"); add(mob(id),"n")
+      end
+    elseif type(a)=="string" and not (issecretvalue and issecretvalue(a)) then
+      if ev=="CHAT_MSG_LOOT" then receive(a) else reputation(a) end
+    end
+  end)
+  C_Timer.NewTicker(1,function()
+    if start then sample(); render()
+      if view and view.frame:IsShown() and view.tab~=6 then view.refresh() end
+    end
+  end)
+  render()
+end)

@@ -1,0 +1,100 @@
+local _,M=...
+-- Client data can be missing, especially while loading or in combat.
+function M.read(fn,...)
+  if type(fn)=="function" then
+    local ok,a,b,c,d,e,f,g,h,i,j,k=pcall(fn,...)
+    if ok then
+      local function value(x) if not issecretvalue or not issecretvalue(x) then return x end end
+      return value(a),value(b),value(c),value(d),value(e),value(f),value(g),value(h),value(i),value(j),value(k)
+    end
+  end
+  return nil
+end
+function M.icon(texture,size)
+  return "|T"..(texture or 134400)..":"..(size or 16).."|t "
+end
+function M.classBadge(id,name)
+  if not id then return name end
+  local c=RAID_CLASS_COLORS and RAID_CLASS_COLORS[id]
+  local hex=c and ("%02x%02x%02x"):format(c.r*255+.5,c.g*255+.5,c.b*255+.5) or "ffffff"
+  return M.icon("Interface\\Icons\\ClassIcon_"..id,18).."|cff"..hex..name.."|r"
+end
+function M.flat(parent,x,y,width,style)
+  local t=M.label(parent,x,y,width,"",style)
+  t:SetWordWrap(false)
+  if t.SetMaxLines then t:SetMaxLines(1) end
+  return t
+end
+function M.drag(frame,saved,x,y)
+  local function place()
+    frame:ClearAllPoints()
+    frame:SetPoint("CENTER",UIParent,"CENTER",saved.x or x,saved.y or y)
+  end
+  place()
+  frame:SetClampedToScreen(true); frame:SetMovable(true); frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart",function(self) if IsShiftKeyDown() then self:StartMoving() end end)
+  frame:SetScript("OnDragStop",function(self)
+    self:StopMovingOrSizing()
+    local px,py=self:GetCenter()
+    local cx,cy=UIParent:GetCenter()
+    local factor=UIParent:GetEffectiveScale()/self:GetEffectiveScale()
+    saved.x,saved.y=px-cx*factor,py-cy*factor
+    place()
+  end)
+end
+function M.strip(name,saved,w,h,x,y)
+  local f=CreateFrame("Frame",name,UIParent)
+  f:SetSize(w,h); M.drag(f,saved,x,y); M.styleFrame(f)
+  local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); M.paint(bg,.06,.06,.07,.94)
+  local line=f:CreateTexture(nil,"ARTWORK"); line:SetPoint("TOPLEFT"); line:SetSize(w,2); M.paint(line,.9,.65,.25,1)
+  f:Hide()
+  return f
+end
+-- Bounded, paged list. Rows contain title, detail, optional click and tooltip.
+function M.sheet(id,title,tabs,build)
+  local f=M.panel(id,title,554)
+  local v={frame=f,page=1,tab=1}
+  local buttons,rows={},{}
+  local summary=M.flat(f,20,90,570,"GameFontNormal")
+  local footer=M.flat(f,20,532,570,"GameFontHighlightSmall")
+  local page=M.flat(f,110,498,72)
+  local prev=M.btn(f,16,489,86,"Back",function() v.page=math.max(1,v.page-1); v.refresh() end)
+  local nextB=M.btn(f,180,489,86,"Next",function() v.page=v.page+1; v.refresh() end)
+  function v.select(i) v.tab=i; v.page=1; v.refresh() end
+  local width=math.floor(580/#tabs)
+  for i,label in ipairs(tabs) do
+    buttons[i]=M.btn(f,16+(i-1)*width,52,width-4,label,function() v.select(i) end)
+  end
+  for i=1,7 do
+    local b=M.control(f); b:SetSize(578,50); b:SetPoint("TOPLEFT",16,-115-(i-1)*53)
+    local row={button=b,title=M.flat(b,10,8,555),note=M.flat(b,10,29,555,"GameFontHighlightSmall")}
+    rows[i]=row
+    b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    b:SetScript("OnClick",function(_,mouse)
+      if row.data and row.data[3] then row.data[3](mouse); v.refresh() end
+    end)
+    b:SetScript("OnEnter",function()
+      if not row.data then return end
+      GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
+      GameTooltip:SetText(row.data[1])
+      GameTooltip:AddLine(row.data[4] or row.data[2] or "",1,1,1,true); GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  end
+  function v.refresh()
+    local list,top,bottom=build(v)
+    local n=math.max(1,math.ceil(#list/7))
+    v.page=math.min(v.page,n)
+    for i,b in ipairs(buttons) do b:SetEnabled(i~=v.tab) end
+    page:SetText(v.page.." / "..n); prev:SetEnabled(v.page>1); nextB:SetEnabled(v.page<n)
+    summary:SetText(top or ""); footer:SetText(bottom or "")
+    for i,row in ipairs(rows) do
+      local r=list[7*(v.page-1)+i]
+      row.data=r; row.button:SetShown(r~=nil)
+      if r then row.title:SetText(r[1]); row.note:SetText(r[2] or "") end
+    end
+  end
+  function v.open(tab) f:Show(); v.select(tab or v.tab) end
+  return v
+end

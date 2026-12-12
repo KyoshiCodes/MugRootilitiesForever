@@ -1,0 +1,14 @@
+# Mug Rootilities Forever
+
+MRF combines 18 independently selectable tools for World of Warcraft Forever, interface 16001. Version 0.5.0 expands Class Companion, adds local PvP observations, transport estimates and session comparisons, and extends the optional offline Discord widget reader.
+
+Install only the **MugRootilitiesForever** directory under the client’s Interface/AddOns folder. Its .toc must be directly inside the directory. Keep the development files and parked copies outside the client. Open /mrf after login. Do not enable standalone HunterForever or Fieldbook alongside their MRF equivalents.
+
+* [Player guide and controls](MugRootilitiesForever/README.md)
+* [Handoff and roadmap](docs/HANDOFF.md)
+* [Build, release and recovery](docs/DEVELOPMENT.md)
+* [Discord feasibility](docs/DISCORD.md)
+* [In-game test plan](TESTING.md)
+* [Credits and upstream terms](MugRootilitiesForever/CREDITS.md)
+
+GPL-3.0-only. Data from ForeverDB.net (https://foreverdb.net). Retain the attribution and bundled notices with distributions. No user profiles, game saves, credentials or private guild snapshots belong in version control.

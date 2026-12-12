@@ -1,0 +1,31 @@
+# Mug Rootilities Forever · credits and sources
+
+MRF 0.5.0 · 12 December 2026 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
+
+The MRF Hunter name identifies the adapted Hunter Forever toolkit. Field Dock, ElvUI Layout, Class Companion, Guide & Travel, Appearance and Guild Discord are MRF additions. [HunterGod](https://www.curseforge.com/wow/addons/huntergod) inspired the tracking status and vendor shortcut. ElvUI, MerathilisUI, OpenXP, Shortest Path Forever and LFGForever are optional integrations. Their code, guide text and player profiles are not distributed in this package.
+
+Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path Forever quest destination logic informed compatibility checks for legacy log entries and map points. No guide content or quest database is bundled with Quest Desk.
+
+**Data from ForeverDB.net (https://foreverdb.net)**
+
+| Module | Source | What changed |
+|---|---|---|
+| Hunter Forever | Memarised, Hunter Forever 1.8.15, copyright 2026, GPL-3.0-only | Included the Lua modules, localized strings and data. Adapted initialization, saved settings and slash dispatch to the MRF registry. See [LICENSE](Modules/HunterForever/LICENSE.txt) and [NOTICE](Modules/HunterForever/NOTICE.txt), including ForeverDB and CMaNGOS credits. |
+| Hunter Field Bar | MRF project, using Hunter Forever’s HUD, inventory and range functions | Adds the combined display, equipped textures and bag recognition. HunterAmmoForever and HunterGod informed the feature selection. |
+| Fieldbook | MRF project | Goals, solo inventory deltas, watched quests and optional links to other installed addons. |
+| Recipe Planner | Smoergi, OneForAll 6.14.0, GPL-3.0-or-later | Rebuilt the eight Data/Professions catalogs and Data/Smelting.lua into 2,191 compact rows of names, yields, IDs and quantities. The original catalog sources include the Forever client data and ProfessionDB / LibProfessionDB by Pimptasty. Included [license](Modules/Fieldbook/LICENSE.txt) and [upstream notices](Modules/Fieldbook/THIRD_PARTY_LICENSES.txt). Those notices also cover upstream features omitted here. |
+| Loot Journal | MRF project | Local loot-window observations, manual marks and optional TomTom handoff. |
+| Vendor Lens and Trail Coordinates | MRF project | Original implementations using client APIs. Better Vendor Price and Leatrix tools inspired these use cases. |
+
+OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
+
+## 0.5.0 additions
+
+* Transit Board uses the loop values from Azeroth Tripview 1.16.3 by Cloverdev, copyright 2026, GPL-3.0, via Smoergi’s OneForAll 6.14.0. Timetable.lua adapts OneForAll Data/TransportTimes.lua and the transport subset of Data/MapLandmarks.lua. See the [Azeroth Tripview attribution](Modules/Fieldbook/THIRD_PARTY_LICENSES.txt) and [GPL](Modules/Fieldbook/LICENSE.txt). The board and strip are MRF implementations.
+* HeadHunter by Vati and Overlord informed local opponent tracking and the separation of honorable kills from final blows. Their code, bounty records and networks are excluded. OneForAll’s run tracker informed the event choices for the Session Meter.
+* Class Planner reuses the embedded hunter care routines. GearQuestForever remains optional for tracked hunts and gear weights. Session Meter reads optional LibQuestieDB drop matches at runtime. No QuestieDB catalog is bundled.
+
+## Feature selection
+
+The [WoW Forever community discussion](https://www.reddit.com/r/wowforever/comments/1xjj541/top_10_addons/) highlights quest, auction and map conveniences. [WowUp’s downloaded addons](https://wowup.io/addons) includes Better Vendor Price. The [Leatrix Plus listing](https://www.curseforge.com/wow/addons/leatrix-plus) describes a popular modular toolkit and lists All Rights Reserved. Its code is not part of MRF. These are discovery signals across different audiences, not a ranking of Forever-only users.
+

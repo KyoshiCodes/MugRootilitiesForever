@@ -1,0 +1,116 @@
+# Test Mug Rootilities Forever (MRF)
+
+### MRF 0.5.0 in-game checks
+
+1. Run /mrf check and verify 0.5.0. Open /mrf and cycle More tools, New tools and Main tools. Switch themes in /mrf style. Verify the dock fits at your UI scale.
+2. Open /mrf plan. Adjust one Solo talent target and switch to PvP. Verify independence and persistence after reload. Inspect equipment with GearQuest hunts and compare pet food and Growl to the pet bar.
+3. At the Durotar tower compare /mrf transit to a real docking cycle. Enable Nearby, test Favorites and shift-drag, then turn Nearby off. Check that OpenXP keeps an active journey.
+4. Run /mrf meter. Start a run with known XP and gold. Kill and loot a creature, check a stack quantity, test a full bag and inspect Enemies and Target. Pause, spend money, resume, earn reputation and save. Repeat, then right-click the earlier run and left-click the new run. Compare rates after ten seconds.
+5. Open /mrf pvp. Star a hostile target, enable alerts and check targeting, debuffs, cooldowns and the separate battleground counters. Verify friendly targets do not trigger the strip. Compare the HK change to the client.
+6. Optional Guild Discord test with a permitted widget only. Close WoW, run the helper, log back in and compare the timestamp and public counts. A copied link should open in Discord when pasted. MRF sends nothing.
+7. Disable all four modules and reload. Verify that the old tools still work. Re-enable from the third page.
+
+### MRF 0.4.0 in-game checks
+
+1. Confirm /mrf check reports 0.4.0. Right-click the dock to open Quest Desk. Search a visible quest by title or ID. Check In zone and Turn in, then clear filters.
+2. Pin an unfinished quest and fold the dock. Advance the objective and check the count updates. Expand and verify the original Fieldbook goal remains selected. Turn in the quest or clear its pin and check that the folded strip restores bag space and durability.
+3. Hover a quest with a map point and compare it to the map. Test Route and Stop MRF route when no guide is navigating. A missing waypoint or absent provider should disable Route.
+4. Gain XP over a minute or more. Compare the session summary to the dock tooltip. Reset session and verify the totals clear.
+
+### MRF 0.3.0 in-game checks
+
+1. Run `/mrf check`. Look for 0.3.0 and a small strip at upper left. Shift-drag it, reload, then use `/mrf hud reset`. Try hide and show. Confirm the strip stays clear of chat, the center clock and minimap.
+2. Click the strip. Compare free general bag space and lowest durability with Class Companion. Pin a recipe material or watched quest with the arrows. Check its tooltip and try removing and undoing the recipe in Fieldbook. Enter combat with the dock open and confirm it folds until combat ends.
+3. Try each available tracker toggle twice. Keep the unused RestedXP window hidden and GearQuest folded while questing. Leave Questie visible unless actively following a different guide.
+4. Outside combat, run `/mrf bars`. Preview the two cyan rows. Check both ends against chat and Bar 1 at your current UI scale. Only apply if the rows fit. Check all twelve slots, pet commands and a cast. Reload, use **Restore rows**, and compare with the original. The ElvUI profile is shared if another character selects it.
+5. Switch between ElvUI and classic under `/mrf style`. Check disabled tabs, the dark buttons, the manager and the recipe catalog. Verify that turning off Field Dock and ElvUI Layout under More tools removes their UI.
+
+### Previous 0.2.1 build
+
+1. Run `/mrf check` and verify version 0.2.1. Open `/mrf class` on the hunter with multiple minimap filters enabled. Hover the tracking summary to see all active filters. Check that ammo remains at the right and guide progress stays below it.
+2. Open `/mrf recipes`. Search for a recipe you have not planned. Click **+** twice, then **Planned**. The count should be two. Use **−** once, then **Remove**. The row should disappear. Click **Undo** and verify it returns at one. Remove the test recipe again.
+3. A material shared with a different goal should remain in Goals. Hover it to see its remaining sources. No character settings need to be reset.
+
+The [0.2.1 ZIP](_Reserve/MugRootilitiesForever-0.2.1.zip) is a spare. The previous live folder is in `_Reserve/LiveBackup-0.2.0`. For a rollback of just these fixes, close the client and replace the live MugRootilitiesForever folder with a copy of that backup named MugRootilitiesForever.
+
+### Previous 0.2.0 build
+
+The live client has already been updated. **Skip installation and migration on the character with MRF settings.** The [0.2.0 archive](_Reserve/MugRootilitiesForever-0.2.0.zip) is a spare. The previous installation and original character AddOns.txt are in `_Reserve/LiveBackup-0.1.0`. Keep this backup private.
+
+1. Start WoW Forever on the same character. Run `/mrf check`. Expect version 0.2.0, MRF Hunter, a Fieldbook goal count, the Copper Bar check and a journal status. If the check reports standalone HunterForever, verify that the character selection screen still has it disabled.
+2. Run `/hf bar on` and compare the real ammo and matching specialty bag icons with your inventory. Use `/hf test hud` to see the placeholder preview, then wait eight seconds before comparing again.
+3. Run `/mrf recipes` or `/fieldbook find copper`. Inspect results without clicking to avoid changing your plan. Run `/mrf goals` to see your actual goals. Zero rows is valid. The optional synthetic arithmetic test is below.
+4. Try `/mrf class`, select an activity and click **Ammo vendor** if you want a route. Switch class previews, then choose **My class**. Check the original toolkit with `/hf`.
+5. Use `/mrf travel` to view guide progress and open the OpenXP picker. Direct step routing needs an exposed step API. Leave existing guide arrows in place if coordinates are unavailable. Use `/mrf style` to adjust MRF colors and scale.
+6. Guild Discord is off by default. Enable it on the second page of `/mrf` for a local link and event reminder. The [optional desktop helper](_Reserve/discord_snapshot.py) has only been tested with sample data. No Discord server was contacted for widget data.
+
+**Rollback** — With WoW closed, move the live MugRootilitiesForever folder outside AddOns. Copy the backed-up MugRootilitiesForever folder back, then re-enable standalone HunterForever at character selection. The original character settings file is available if needed. Avoid overwriting newer unrelated addon preferences.
+
+### First installation on another character
+
+1. Quit WoW. Back up WTF and the old addon folders. Extract only `MugRootilitiesForever` into the Forever client's `Interface\AddOns` folder.
+2. **For a settings transfer**, leave standalone HunterForever and Fieldbook enabled on the first login. Check for the copy messages and type `/mrf status`. Their bundled counterparts should pause. Log out, disable the standalone copies at character select, and log back in. The Fieldbook transfer is per character. For new settings, start with both standalone copies disabled.
+3. Type `/mrf`. Check the seven rows, their authors and effective states. Disable Recipe Planner alone and apply. After reload, Goals should work and the Recipes tab should be unavailable. Re-enable Recipe Planner. Switch off Fieldbook, verify its two child rows pause, then click Revert.
+4. With Hunter Forever and Hunter Field Bar enabled, run `/hf bar on`. Check the equipped ammo icon against the character sheet and the matching bag icon against your quiver or pouch. If possible, switch arrow and bullet setups. The icons and counts should follow. Wait for the eight-second preview to end before checking live data.
+5. Enable Vendor Lens with BetterVendorPrice disabled and hover a sellable stackable item. Enable Trail Coordinates, Shift-drag the display and reload. Check the position persists. Both utilities start off.
+6. Try the arithmetic and journal tests below without installing separate addons. Use `/mrf status`, `/hf errors` and the first new Lua error to report issues. To roll back, disable MRF and enable the standalone versions.
+
+## Earlier standalone test build
+
+The remaining instructions describe the previous two-folder package. Skip its installation steps when testing MRF.
+
+**Use one character and change one addon at a time.** This workspace is a copy. Changing profiles here does not install anything in WoW. The [test ZIP](_Reserve/Fieldbook-Test.zip) contains only the two addon folders.
+
+## 1. Prepare a rollback
+
+1. Quit WoW completely. In Battle.net, use the Forever game’s folder option and locate the client folder containing both `Interface` and `WTF`. Back up the live HunterForever folder and your WTF folder outside the game directory. If you already have an unrelated Fieldbook folder, keep a copy and avoid overwriting it.
+2. Extract the ZIP to a temporary location. Replace just the live `Interface\AddOns\HunterForever` folder with the extracted HunterForever. Verify the path ends in `HunterForever\HunterForever.toc`, with no second HunterForever directory inside. Avoid addon manager updates during the test.
+3. At character select, enable HunterForever. Disable HunterAmmoForever and HunterGod for your test hunter. Keep unrelated settings unchanged. A full restart is necessary for newly added files.
+
+## 2. Hunter bar
+
+| Action | Expected result |
+|---|---|
+| Run `/hf test hud` | The movable HUD shows an eight-second sample. The sample shows 420 arrows and six free slots. Wait for it to expire. |
+| With a bow or gun equipped, run `/hf bar on` | The live count matches the equipped ammo. Free slots appear only if the client reports a matching quiver or pouch family. |
+| Use `/hf bar ammo`, then change the amount of ammo | The number updates. Low stock uses the existing HunterForever threshold. No second sound plays. |
+| Use `/hf bar range` and target a living hostile unit from a safe position in game | A broad range label appears when information is available. Clear the target and the label disappears. Some restrictions can leave it blank. |
+| Use `/hf bar on`, then `/hf move`, drag the yellow Field bar box, run `/hf move` again and `/reload` | The position and mode persist. |
+| Run `/hf bar off`, then `/hf errors` | The bar hides outside previews. Note the first new error. Restore with `/hf bar on`. |
+
+If the command is missing, verify the live TOC ends in `FieldBar.lua`, the addon is enabled and you restarted the correct client. On a non-hunter the bar stays hidden.
+
+## 3. Fieldbook in isolation
+
+Quit the client. Copy the extracted Fieldbook folder beside HunterForever and verify `Interface\AddOns\Fieldbook\Fieldbook.toc`. Start WoW and enable Fieldbook. Disable GatheringTracker for this solo test if you want the same layout as the project profile. Leave it available for group play.
+
+Use a fresh test character or substitute items you have no existing plans for. The add and recipe commands set the specified target. They replace previous targets with the same ID.
+
+| Action | Expected result |
+|---|---|
+| `/fieldbook imports off` and `/fieldbook quests off` | Hide imported lists and quest rows for the arithmetic test. |
+| `/fieldbook add 2770 8` | One Copper Ore goal with your current carried count out of eight. The ID may show until the item name is cached. |
+| `/fieldbook recipe 2657 10` | Ten Copper Bar crafts require ten Copper Ore. The same row now targets **10**, not 18. Hover to see both sources. |
+| `/fieldbook find copper` | Recipe search by English name. Click a recipe to add one craft. Use `/fieldbook recipes` for planned crafts and `/fieldbook unplan SPELL_ID` to remove a plan. |
+| `/fieldbook session`, then move one tracked item into or out of inventory | The Goals tab shows the net difference from the reset count. This baseline restarts after a reload. |
+| `/fieldbook mark 2770` in a mapped outdoor location, then `/fieldbook way 2770` | Coordinates appear in chat. With TomTom enabled, check for one temporary waypoint. Use `/fieldbook unpin` to clear it. |
+| Optionally use `/fieldbook record on`, open a loot window, then `/fieldbook record off` and `/fieldbook history` | A visible item with an available link and position can appear once per loot window. A sighting means the item appeared in loot, even if left behind. Auto-loot may close before the link is available. |
+| `/reload`, then `/fieldbook status` | Saved goals and locations persist. Recording should still be off. The panel starts closed. |
+
+## 4. Test integrations one at a time
+
+Run `/fieldbook imports on` and `/fieldbook quests on`. Open Goals. After each source change click **Refresh**. Individual sources can be absent.
+
+- Watch a quest in the default log and check for its title and first available objective. A private Questie-only watch list may differ.
+- Star a piece of gear in OneForAll for the current character, or add a recipe to its craft list. Confirm the wishlist item or direct materials appear.
+- Track a hunt in GearQuestForever. Check that the item appears with a Hunt source.
+- Add an item to Mastercraft’s personal tracking list. Shared-list mode is skipped. Confirm `/fieldbook status` reports any skipped source.
+- Hover a missing material with Auctionator enabled and cached prices. Check the estimate equals the missing count times the cached unit price. No auction scan is started.
+
+## 5. Clean up and report
+
+Remove the test targets with `/fieldbook unplan 2657` and `/fieldbook remove 2770`. Use `/fieldbook forget 2770` for just that marker. Undo any test goals you created in the source addons. Deleting a Fieldbook goal does not remove an imported one.
+
+For a failure, send the command, expected and actual behavior, first new Lua error including file and line, and which optional addons were enabled. Omit character identifiers. If the whole UI fails, exit the client, restore the backed-up HunterForever folder, disable Fieldbook and re-enable the previous specialists. Restore backed-up settings only if needed.
+
+The [audit](addon_audit.md) covers local profiles, data provenance and limitations.

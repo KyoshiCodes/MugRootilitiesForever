@@ -1,0 +1,273 @@
+local _,M=...
+M.file("quests",function()
+  local db=MRFCharacter
+  local q=C_QuestLog or {}
+  local function read(fn,...)
+    if type(fn)~="function" then return end
+    local ok,a,b,c=pcall(fn,...)
+    if ok and not (issecretvalue and (issecretvalue(a) or issecretvalue(b) or issecretvalue(c))) then return a,b,c end
+  end
+  local function here() return read(C_Map and C_Map.GetBestMapForUnit,"player") end
+  local function valid(m,x,y)
+    return type(m)=="number" and m>0 and type(x)=="number" and x>=0 and x<=1
+      and type(y)=="number" and y>=0 and y<=1 and x+y>0
+  end
+  local function destination(r,zone,cache)
+    if r.failed then return end
+    local map,x,y=read(q.GetNextWaypoint,r.id)
+    if not r.ready and valid(map,x,y) then return map,x,y end
+    local area=read(GetQuestUiMapID,r.id,true)
+    if not area or area<=0 then area=read(GetQuestUiMapID,r.id,false) end
+    for _,m in ipairs({area or 0,map or 0,zone or 0}) do
+      if m>0 then
+        if not cache[m] then cache[m]=read(q.GetQuestsOnMap,m) or {} end
+        for _,point in ipairs(cache[m]) do
+          if point.questID==r.id and not point.isQuestStart and valid(m,point.x,point.y) then
+            return m,point.x,point.y
+          end
+        end
+      end
+    end
+    if valid(map,x,y) then return map,x,y end
+    return area
+  end
+  local function describe(r)
+    local texts={}
+    local function add(text,done)
+      if not text or text=="" then return end
+      if not done and not r.next then r.next=text end
+      texts[#texts+1]=(done and "|cff90d470" or "|cffffffff")..text.."|r"
+    end
+    local list=read(q.GetQuestObjectives,r.id)
+    for _,o in ipairs(list or {}) do add(o.text,o.finished) end
+    if #texts==0 and r.index then
+      for j=1,read(GetNumQuestLeaderBoards,r.index) or 0 do
+        local text,_,done=read(GetQuestLogLeaderBoard,j,r.index)
+        add(text,done)
+      end
+    end
+    r.next=r.failed and "Failed" or r.ready and "Ready to turn in" or r.next or "See quest log"
+    r.details=table.concat(texts,"\n")
+    return r
+  end
+  local function entry(i)
+    local id,title,flag,level
+    if GetQuestLogTitle then
+      local t,l,_,header,_,done,_,key=GetQuestLogTitle(i)
+      if header then return end
+      id,title,flag,level=key,t,done,l
+    else
+      local info=read(q.GetInfo,i)
+      if not info or info.isHeader or info.isHidden then return end
+      id,title,flag,level=info.questID,info.title,info.isComplete,info.level
+    end
+    if not title or not id or id<=0 then return end
+    return {id=id,index=i,title=title,level=level,failed=flag==-1,
+      ready=flag==1 or flag==true or read(q.IsComplete,id)==true}
+  end
+  local function size() return read(GetNumQuestLogEntries or q.GetNumQuestLogEntries) or 0 end
+  local function lookup(id)
+    if not id then return end
+    local i=read(q.GetLogIndexForQuestID or GetQuestLogIndexByID,id)
+    local r=i and i>0 and entry(i)
+    if r and r.id==id then return r end
+    for j=1,size() do
+      r=entry(j)
+      if r and r.id==id then return r end
+    end
+    if read(q.IsOnQuest,id) then
+      return {id=id,title=read(q.GetTitleForQuestID,id) or ("Quest #"..id),ready=read(q.IsComplete,id)}
+    end
+  end
+  function M.questFocus()
+    local r=lookup(db.questPin)
+    if r then return describe(r) end
+  end
+
+  -- Sample XP after event bursts so the level and XP cap have caught up.
+  local started,last,cap,level,gained,turns
+  local function reset()
+    started,last,cap,level,gained,turns=GetTime(),read(UnitXP,"player"),read(UnitXPMax,"player"),UnitLevel("player"),0,0
+  end
+  local function sample()
+    if not started then reset(); return end
+    local now,max,l=read(UnitXP,"player"),read(UnitXPMax,"player"),UnitLevel("player")
+    if not now or not max then return end
+    if last and cap then
+      if l==level and now>=last then gained=gained+now-last
+      elseif l==level+1 then gained=gained+math.max(0,cap-last)+now end
+    end
+    last,cap,level=now,max,l
+  end
+  local function clock(seconds)
+    return ("%dh %02dm"):format(math.floor(seconds/3600),math.floor(seconds/60)%60)
+  end
+  function M.questStats()
+    if not started then reset() end
+    local elapsed=math.max(0,GetTime()-started)
+    local rate=elapsed>=60 and gained*3600/elapsed or 0
+    local eta=rate>0 and cap and last and cap>last and clock((cap-last)*3600/rate) or "--"
+    return ("%s   •   %d turned in   •   +%d XP   •   %s XP/h   •   Level in %s"):format(
+      clock(elapsed),turns,gained,rate>0 and math.floor(rate) or "--",eta)
+  end
+
+  local panel,search,summary,stats,prev,nextPage,pages,clear
+  local rows,filters={},{}
+  local page,filter,query=1,"All",""
+  local function blocked() return InCombatLockdown and InCombatLockdown() end
+  local function line(parent,x,y,w,style)
+    local t=M.label(parent,x,y,w,"",style)
+    t:SetWordWrap(false)
+    if t.SetMaxLines then t:SetMaxLines(1) end
+    return t
+  end
+  local function refresh()
+    if not panel or not panel:IsShown() then return end
+    local zone,cache=here(),{}
+    local items,ready,localCount,total={},0,0,0
+    local seen={}
+    local function include(r)
+      if not r or seen[r.id] then return end
+      seen[r.id]=true
+      total=total+1
+      describe(r)
+      r.map,r.x,r.y=destination(r,zone,cache)
+      r.near=zone and r.map==zone
+      if r.ready then ready=ready+1 end
+      if r.near then localCount=localCount+1 end
+      if filter=="In zone" and not r.near or filter=="Turn in" and not r.ready or
+        filter=="Active" and (r.ready or r.failed) then return end
+      if query~="" and not (r.title.." "..r.id.." "..r.details):lower():find(query,1,true) then return end
+      items[#items+1]=r
+    end
+    for i=1,size() do include(entry(i)) end
+    if db.questPin and not seen[db.questPin] then include(lookup(db.questPin)) end
+    table.sort(items,function(a,b)
+      local function rank(r) return (r.id==db.questPin and 0 or 4)+(r.near and 0 or 2)+(r.ready and 0 or 1) end
+      if rank(a)~=rank(b) then return rank(a)<rank(b) end
+      if a.title~=b.title then return a.title<b.title end
+      return a.id<b.id
+    end)
+    local n=math.max(1,math.ceil(#items/#rows))
+    page=math.min(page,n)
+    pages:SetText(page.." / "..n)
+    prev:SetEnabled(page>1); nextPage:SetEnabled(page<n)
+    clear:SetEnabled(db.questPin~=nil)
+    stats:SetText(M.questStats())
+    summary:SetText(#items==0 and (total==0 and "No quests visible. Expand quest log headers and refresh." or "No matches. Clear search or choose All.") or
+      ("%d visible   •   %d in zone   •   %d ready   •   %d matched"):format(total,localCount,ready,#items))
+    for k,b in pairs(filters) do b:SetEnabled(k~=filter) end
+    for i,row in ipairs(rows) do
+      local r=items[(page-1)*#rows+i]
+      row.data=r
+      row.frame:SetShown(r~=nil)
+      if r then
+        row.title:SetText((r.level and r.level>0 and ("["..r.level.."]  ") or "")..r.title)
+        row.note:SetText((r.near and "|cff39dcffHere|r   " or "")..(r.ready and "|cff99df78" or "")..r.next..(r.ready and "|r" or ""))
+        row.pin:SetText(db.questPin==r.id and "Unpin" or "Pin")
+        row.pin:SetEnabled(not not M.active.hud)
+        row.route:SetEnabled(not not (M.active.travel and r.x and ShortestPathForever and ShortestPathForever.API and ShortestPathForever.API.Navigate))
+      end
+    end
+  end
+  local function pin(id)
+    db.questPin=id
+    if id then page=1; M.dock("show") elseif M.updateDock then M.updateDock() end
+    refresh()
+  end
+  local function route(row)
+    if blocked() or not row.data or not M.route then return end
+    local r=lookup(row.data.id)
+    if r then
+      local m,x,y=destination(r,here(),{})
+      if valid(m,x,y) and M.route(m,x,y,r.title) then return end
+    end
+    M.say("No route available. Check your quest map."); refresh()
+  end
+  local function buildRow(i)
+    local row={}
+    rows[i]=row
+    local f=CreateFrame("Frame",nil,panel)
+    row.frame=f
+    f:SetPoint("TOPLEFT",16,-139-(i-1)*52); f:SetSize(578,49)
+    local bg=f:CreateTexture(nil,"BACKGROUND")
+    bg:SetAllPoints(); M.paint(bg,.14,.14,.14,i%2==0 and .65 or .95)
+    row.title=line(f,10,7,390,"GameFontNormal")
+    row.note=line(f,10,26,390,"GameFontHighlightSmall")
+    row.pin=M.btn(f,404,11,78,"Pin",function()
+      if blocked() or not row.data then return end
+      if db.questPin==row.data.id then pin(nil) else pin(row.data.id) end
+    end)
+    row.route=M.btn(f,487,11,82,"Route",function() route(row) end)
+    f:EnableMouse(true)
+    f:SetScript("OnEnter",function()
+      local r=row.data
+      if not r then return end
+      GameTooltip:SetOwner(f,"ANCHOR_RIGHT")
+      GameTooltip:SetText(r.title.."  #"..r.id)
+      GameTooltip:AddLine(r.details~="" and r.details or r.next,1,1,1,true)
+      if r.x then
+        local area=read(C_Map and C_Map.GetMapInfo,r.map)
+        GameTooltip:AddLine(("%s  %.1f, %.1f"):format(area and area.name or "Map "..r.map,r.x*100,r.y*100),.3,.85,1)
+      else GameTooltip:AddLine("No map point supplied by the client.",.9,.8,.5) end
+      GameTooltip:Show()
+    end)
+    f:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  end
+  M.actions.quests=function()
+    if not panel then
+      panel=M.panel("Quests","MRF   /   Quest Desk",586)
+      for i,k in ipairs({"All","In zone","Active","Turn in"}) do
+        filters[k]=M.btn(panel,16+(i-1)*85,52,82,k,function() filter=k; page=1; refresh() end)
+      end
+      search=M.entry(panel,368,52,155,64)
+      local function find()
+        query=search:GetText():lower():match("^%s*(.-)%s*$")
+        search:ClearFocus(); page=1; refresh()
+      end
+      search:SetScript("OnEnterPressed",find)
+      M.btn(panel,530,52,64,"Find",find)
+      summary=line(panel,21,91,478)
+      M.btn(panel,500,84,94,"Clear filters",function() search:SetText(""); filter="All"; find() end)
+      line(panel,21,116,567,"GameFontHighlightSmall"):SetText("Hover for objectives. Pin to the dock or route to a known map point.")
+      for i=1,6 do buildRow(i) end
+      prev=M.btn(panel,16,456,86,"Back",function() page=math.max(1,page-1); refresh() end)
+      pages=line(panel,113,463,51)
+      nextPage=M.btn(panel,166,456,86,"Next",function() page=page+1; refresh() end)
+      clear=M.btn(panel,260,456,105,"Clear pin",function() pin(nil) end)
+      M.btn(panel,370,456,119,"Stop MRF route",function() if M.cancelRoute and not blocked() then M.cancelRoute() end end):SetEnabled(not not M.active.travel)
+      M.btn(panel,494,456,100,"Refresh",refresh)
+      line(panel,21,505,335,"GameFontNormal"):SetText("This session")
+      M.btn(panel,474,494,120,"Reset session",function() reset(); refresh() end)
+      stats=line(panel,21,532,568)
+      line(panel,21,558,568,"GameFontHighlightSmall"):SetText("Rates start after one minute. Reloading resets session totals.")
+      panel:SetScript("OnUpdate",function(self,dt)
+        self.elapsed=(self.elapsed or 0)+dt
+        if self.elapsed>=5 then self.elapsed=0; stats:SetText(M.questStats()) end
+      end)
+      panel.elapsed=0
+    end
+    panel:Show(); refresh()
+  end
+  local events=CreateFrame("Frame")
+  local pending=false
+  for _,e in ipairs({"PLAYER_LOGIN","PLAYER_XP_UPDATE","PLAYER_LEVEL_UP","QUEST_TURNED_IN","QUEST_LOG_UPDATE","ZONE_CHANGED_NEW_AREA","PLAYER_REGEN_ENABLED"}) do events:RegisterEvent(e) end
+  events:SetScript("OnEvent",function(_,event,id)
+    if event=="PLAYER_LOGIN" then reset(); return end
+    if not started then reset() end
+    if event=="QUEST_TURNED_IN" then
+      turns=turns+1
+      if db.questPin==id then db.questPin=nil; if not blocked() and M.updateDock then M.updateDock() end end
+    end
+    if pending then return end
+    if event=="QUEST_LOG_UPDATE" and not (panel and panel:IsShown()) then return end
+    pending=true
+    C_Timer.After(.4,function()
+      pending=false; sample()
+      if not blocked() then
+        refresh()
+        if M.updateDock and event=="ZONE_CHANGED_NEW_AREA" then M.updateDock() end
+      end
+    end)
+  end)
+end)

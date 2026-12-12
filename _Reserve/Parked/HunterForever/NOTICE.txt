@@ -1,0 +1,40 @@
+Hunter Forever - where each part comes from, and under which terms
+==================================================================
+
+Data from ForeverDB.net (https://foreverdb.net)
+
+1. Hunter Forever's code
+   Every *.lua and *.toc file outside Data/. Copyright (C) 2026 Memarised.
+   GPL-3.0 (LICENSE.txt, COPYING.txt). Written for this addon; no code is taken
+   from other addons.
+
+2. Data/Pets.lua and Data/Ammo.lua
+   Converted by tools/bake.py (in the source repository, on request) from the
+   ForeverDB addon's Data/Pets.lua and Data/Supplies.lua.
+   Copyright (C) 2026 ForeverDB.net, GPL-3.0 with the attribution term quoted in
+   LICENSE.txt. Each file keeps ForeverDB's "-- Data: ForeverDB.net" line.
+   What is in them:
+   - Seen in Forever: beast and vendor spots recorded by ForeverDB players.
+   - The WoW Forever client: names, levels, family abilities and spell IDs.
+     These are Blizzard Entertainment's.
+   - Classic data: entries not yet confirmed in Forever come from CMaNGOS
+     classic-db (https://github.com/cmangos/classic-db), Copyright (C) the
+     CMaNGOS project and its contributors, GPL-3.0. The addon labels them
+     "Classic data". The spawn areas on the map (ns.spawns in Data/Pets.lua)
+     are grouped from classic-db's creature spawn positions.
+
+3. What the addon learns on your PC
+   The abilities your own freshly tamed pets knew, and the ranks shown in your
+   Beast Training window, are saved in your SavedVariables only. Nothing is
+   uploaded anywhere.
+
+4. QuestieDB (optional, not included)
+   If the QuestieDB addon is installed, Hunter Forever asks it while you play
+   (through its LibQuestieDB interface) for beast levels and places its own data
+   lacks. None of QuestieDB is shipped with this addon and nothing read from it
+   is saved.
+
+5. World of Warcraft
+   World of Warcraft, WoW Forever and their names, places and icons are
+   trademarks or property of Blizzard Entertainment, Inc. The addon ships no
+   Blizzard art: icons are shown from the game client by name.
