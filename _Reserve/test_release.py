@@ -767,3 +767,42 @@ for token in ("HUNTER","WARRIOR","MAGE","PRIEST","PALADIN","ROGUE","SHAMAN","WAR
     assert(MRFPanelCoach:IsShown())
     """)
 print("0.13.0 baseline, radar, coach, profits, milestones and Discord directory passed.")
+l=boot()
+l.execute(ui7+"""
+C_Item.GetItemInfo=function(id) return 'Item #'..id end
+local prices={[2840]=100,[3576]=200,[2841]=300,[2770]=30,[2771]=50}
+Auctionator={API={v1={GetAuctionPriceByItemID=function(_,id) return prices[id] end}}}
+assert(M.active.recipes and M.outputs[2659]==2841)
+M.goals.db.plan[2659]=4
+local q=M.craftQuote(2659,4,5)
+assert(q.units==8 and q.cost==1200 and q.profit==1080)
+prices[2840]=nil
+assert(not M.craftQuote(2659,4,5).profit)
+prices[2840]=100
+cmd("craft");tap("Bronze Bar","RightButton")
+local w=MRFCharacter.meter.watches[2841]
+assert(w and w.high and w.limit==330)
+prices[2841]=400
+local before=#logs
+M.capturePrices(); M.capturePrices()
+assert(w.hit and #logs==before+1)
+tap("Item #2841","RightButton");assert(not MRFCharacter.meter.watches[2841])
+tap("Materials");tap("Item #2840")
+assert(MRFCharacter.meter.watches[2840].limit==90)
+local history=MRFCharacter.pvp.stats.recent
+for i=1,21 do history[i]={kind=i<=10 and "k" or "d",mode=i==3 and "bg" or "world",class="MAGE",guid="Player-2",name="Test",zone="Zone",when="Today"} end
+local groups,used=M.trendGroups("class","world",10)
+assert(used==20 and groups.MAGE[1].k==9 and groups.MAGE[1].d==1 and groups.MAGE[2].d==10)
+cmd("trends");tap("Opponents");tap("Zones");tap("Defensive review");tap("Refresh")
+cmd("roadmap");tap("Next 5 levels");tap("Equipment");tap("Leveling   >");tap("Gear hunts");tap("Training")
+function GetNumAddOns() return 1 end
+function GetAddOnInfo(i) if i==1 then return "TestAddon" end end
+function GetAddOnDependencies(id) return "MissingAddon" end
+cmd("updates");tap("Dependencies")
+local seen=false
+for _,f in ipairs(frames) do if type(f.text)=="string" and f.text:find("MissingAddon") then seen=true end end
+assert(seen)
+""")
+off=boot("MRFCharacter={enabled={recipes=false,pvp=false,plan=false}}")
+off.execute(ui7+"""cmd("craft");tap("Materials");tap("Watches");assert(not M.outputs and not M.trendsOpen and not M.roadmapOpen)""")
+print("0.14.0 crafting, price crossings, matchup windows, roadmap, dependency and disabled paths passed.")

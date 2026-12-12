@@ -1,4 +1,4 @@
-# MRF Music • 0.12.0
+# MRF Music • 0.14.0
 
 Keep this folder outside WoW. On Windows with Python 3 installed, double-click **Start MRF Music.cmd**. On other systems run `python3 server.py`. The launcher opens http://127.0.0.1:18746/ in your browser. Keep its console open while using the library. Close the tab to stop playback and press Ctrl+C in the console to stop the local server.
 

@@ -44,3 +44,24 @@ with tempfile.TemporaryDirectory() as t:
     with patch("updates.fetch",side_effect=OSError):
         assert "Lookup failed" in updates.report({"Capping":{}},{},True)
 print("Offline update inventory, comparison, release filtering, Discord reads and explicit actions passed.")
+
+from companion import player_url, load_player
+assert player_url("https://youtu.be/abcdefghijk").endswith("#link=https%3A%2F%2Fyoutu.be%2Fabcdefghijk")
+try: player_url("https://example.com")
+except ValueError: pass
+else: raise AssertionError("unexpected provider")
+assert load_player().HOST==("127.0.0.1",18746)
+with tempfile.TemporaryDirectory() as t:
+    root=Path(t)
+    d=root/"Example"
+    d.mkdir()
+    (d/"Example.toc").write_text("## Dependencies: Library, Missing, Blizzard_Unit\n## OptionalDeps: Optional\n")
+    lib=root/"library"
+    lib.mkdir()
+    (lib/"library.toc").write_text("## Version: 1.0")
+    item=updates.scan(root)["Example"]
+    assert item["client"]==["Blizzard_Unit"] and item["missing"]==["Missing"] and item["absent_optional"]==["Optional"]
+    with patch("updates.fetch",return_value={"tag_name":"v2.3.1"}):
+        report=updates.report({"Capping":{"version":"v2.2.0","hash":"a"}},{"Capping":{"hash":"a","version":"v2.2.0","feed":"v2.2.1"}},True)
+        assert "Feed was v2.2.1" in report and "Newer listed" in report
+print("Companion link, dependency and release change checks passed.")

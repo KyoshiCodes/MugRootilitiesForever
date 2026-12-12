@@ -42,6 +42,7 @@ M.file("meter",function()
     local n=R(api and api.GetAuctionPriceByItemID,"MRF",id)
     return type(n)=="number" and n>0 and n or nil
   end
+  M.marketPrice=price
   local function needs()
     local list={}
     if M.active.goals then
@@ -57,6 +58,7 @@ M.file("meter",function()
     local function add(id)
       if id and not seen[id] and #ids<200 then ids[#ids+1]=id; seen[id]=true end
     end
+    M.addWatchItems(add)
     for _,g in ipairs(needs()) do add(g.id) end
     for _,s in ipairs(db.saved) do for _,item in pairs(s.items) do add(item.id) end end
     local row={when=R(date,"%m/%d %H:%M") or "Snapshot",values={},n=0}
@@ -67,6 +69,7 @@ M.file("meter",function()
     if row.n==0 then M.say("No Auctionator prices available for tracked goals or saved loot."); return end
     table.insert(db.quotes,1,row)
     if #db.quotes>20 then table.remove(db.quotes) end
+    M.checkWatches(row.values)
     return row
   end
   local basis,cut=1,5
@@ -119,6 +122,7 @@ M.file("meter",function()
       return ranked,"Farm comparison    •    "..labels[basis].." less "..cut.."% assumed sale fee","Loot and cash shown separately. Assumes priced loot sells. Hover for coverage and active time."
     end
     if v.tab==1 then
+      rows[1]={"Crafting desk","Review craft margins, buy or make comparisons and price alerts.",function() v.frame:Hide(); M.craftOpen() end}
       local total,unknown=0,0
       for _,g in ipairs(needs()) do
         local n=g.want-g.have
@@ -127,7 +131,7 @@ M.file("meter",function()
         rows[#rows+1]={g.title.."    ×"..n.."    •    "..coin(p and p*n),g.note.."    •    Unit "..coin(p),function() selected=g.id; v.select(2) end}
       end
       top="Missing materials    •    "..coin(total).." priced subtotal    •    "..unknown.." unpriced"
-      if #rows==0 then rows[1]={"No known shortages","Enable Fieldbook and add goals or recipes. Unknown bag counts are excluded."} end
+      if #rows==1 then rows[2]={"No known shortages","Enable Fieldbook and add goals or recipes. Unknown bag counts are excluded."} end
     elseif v.tab==2 then
       if selected then
         rows[1]={"< All tracked prices",name(selected).."    •    Current "..coin(price(selected)),function() selected=nil; v.page=1 end}

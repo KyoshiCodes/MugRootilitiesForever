@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.12.0 is live and file-verified with an 80-file 0.11.0 backup. Test /mrf intel, /mrf revenge and /mrf feats. Keep 0.13.0 separate pending the next upgrade.
+0.13.0 is installed with all 81 prior files backed up. Test /mrf updates, /mrf radar, /mrf profit and /mrf coach. Keep 0.14.0 separate until requested.
+
+0.14.0 adds Craft.lua, Outputs.lua and Progress.lua. Price watches live in meter.watches and trigger on captures. Trend windows filter before counting. Roadmap uses the selected leveling path and gear data. Use _Reserve/build_outputs.py --check with the original OneForAll/Data workspace files and lupa to verify 2,021 output IDs. The bundled table remains available without upstream sources. The 6.15.0 installed inputs matched 6.14.0 except a map revision comment. MRF Companion uses both sibling folders. Keep local scan results and tokens private. Test actual auction quotes, talent ranks, combat observations and playback next.
 
 0.13.0 uses Review.lua for account baselines and class recommendations. Radar shares the PvP sample loop. Economy compares repeat farms. Intel adds milestone progress and alerts. Guild stores per-character bookmarks. [Desktop tools](../MRF-Tools/README.md) run independently. Never commit generated inventories, Discord details or credentials. Reconfirm versions and update sources.json only after source review. Run python -B MRF-Tools/test_tools.py as well as existing Lua tests. Next validate live UI and optional bot permissions. API key and authenticated bot calls were simulated. No other addons were disabled.
 

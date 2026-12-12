@@ -96,6 +96,7 @@ M.file("plan",function()
     if #list==0 then list[1]={"No tracked upgrades","Track a gear hunt in GearQuest to see its source and instructions here."} end
     return list
   end
+  M.trackedGear=sources
   local function origin(id)
     local d=GearQuest and GearQuest.Data
     local entries=R(d and d.GetEntriesByItemId,d,id) or {}
@@ -173,7 +174,7 @@ M.file("plan",function()
   end
   function M.gearAdvice(tab)
     local rows,top=build({tab=tab})
-    return rows[1],top
+    return rows[1],top,rows
   end
   function M.gearOpen(tab)
     if not view then

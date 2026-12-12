@@ -1,4 +1,11 @@
-# MRF Tools · 0.13.0
+# MRF Companion · 0.14.0
+
+Extract both **MRF-Tools** and **MRF-Music** into the same parent directory outside WoW. Double-click **MRF-Tools/Start MRF Companion.cmd**. The standalone launchers still work.
+
+- **Update Watch** shows the last saved scan. Use Local scan for an offline refresh or Online scan for supported release feeds. Select a row for details, filter by Review, Dependencies or Borrowed, or open Report for all entries including removed folders. Folder names cannot establish enable state. Blizzard dependencies appear separately for client verification. Review includes tracked source changes, version mismatches and feed changes since the last successful check. Check manually when a source has no feed. Allow a scan to complete before closing.
+- **Discord Desk** embeds the existing opt-in bot controls. No account connection starts automatically.
+- **Music** opens the browser player through the same loopback address and browser library. Paste an HTTPS video or playlist link to prefill it. Confirm Load & save, then press play. Close any standalone player server before using the companion. Keep the companion running to reload the player.
+
 
 Keep this folder outside WoW. Use Python 3.12 or newer with Tk on Windows. These helpers are optional. Close the game before updating addon files. Reading manifests and using Discord Desk work while playing.
 

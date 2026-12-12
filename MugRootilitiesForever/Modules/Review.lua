@@ -23,12 +23,29 @@ local function versions(v)
   if v.tab==1 then
     for _,p in ipairs(pins) do
       local version=now[p[1]]
-      rows[#rows+1]={p[1].."    •    Embedded "..p[2],p[3].."    •    "..(version and "Installed "..version or "No separate copy detected"),
-        nil,"CurseForge reference checked 2026-12-12. An external update does not update MRF's adapted copy."}
+      local flag=version and version~=p[2] and "|cffffba69Review|r    •    " or ""
+      rows[#rows+1]={flag..p[1].."    •    Embedded "..p[2],p[3].."    •    "..(version and "Installed "..version or "No separate copy detected"),
+        nil,"These are the original source versions. Use the desktop comparison before refreshing adapted code."}
     end
     rows[3]={"Azeroth Tripview    •    1.16.3 via OneForAll","Transport intervals. Check upstream notices when refreshing OneForAll."}
     rows[4]={"ForeverDB and talentsforever.com","Review data and licenses manually when refreshing Hunter or OneForAll."}
     rows[5]={"Review addon overlaps","Check which MRF features and external providers are loaded.",function() v.frame:Hide(); M.auditOpen() end}
+  elseif v.tab==5 then
+    local api=C_AddOns or {}
+    local fn=api.GetAddOnDependencies or GetAddOnDependencies
+    if fn then
+      for id in pairs(now) do
+        local deps={R(fn,id)}
+        for _,dep in ipairs(deps) do
+          if type(dep)=="string" and dep~="" and not now[dep] and not M.loaded(dep) then
+            local found=R(api.GetAddOnInfo or GetAddOnInfo,dep)
+            if not found then rows[#rows+1]={id.."    •    "..dep,dep:lower():match("^blizzard_") and "Client module. Verify on demand." or "Required dependency not detected. Check the AddOns list."} end
+          end
+        end
+      end
+    end
+    if #rows==0 then rows[1]={fn and next(now) and "No missing requirements detected" or "Dependency information unavailable","Use the desktop report for a complete manifest scan."} end
+    foot="Client API checks up to 12 requirements per addon. Optional dependencies excluded."
   elseif v.tab==4 then
     for _,a in ipairs(M.auditChecks[1]) do
       local id=a[2]
@@ -54,7 +71,7 @@ local function versions(v)
 end
 function M.updatesOpen()
   if not updates then
-    updates=M.sheet("Updates","MRF   /   Update Watch",{"Borrowed","Installed","Changes","Overlap"},versions)
+    updates=M.sheet("Updates","MRF   /   Update Watch",{"Borrowed","Installed","Changes","Overlap","Dependencies"},versions)
     M.btn(updates.frame,274,489,164,"Save baseline",function()
       local now=inventory()
       if not next(now) then M.say("No versions available."); return end
@@ -124,6 +141,7 @@ M.file("plan",function()
   function M.coachOpen()
     if not coach then
       coach=M.sheet("Coach","MRF   /   Class coach",{"Next steps"},build)
+      M.btn(coach.frame,280,489,170,"Roadmap",function() coach.frame:Hide(); M.roadmapOpen() end)
       M.btn(coach.frame,460,489,130,"Refresh",coach.refresh)
     end
     coach.open()

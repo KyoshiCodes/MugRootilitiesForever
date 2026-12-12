@@ -49,9 +49,11 @@ M.file("pvp",function()
     end
     if #rows==0 then rows[1]={"No matching defensive buttons","Checks English spell names in action slots 1–120. Macros are excluded."} end
   end
+  M.defenseRows=defense
   local function build(v)
     local rows={}
     if v.tab==1 then
+      rows[1]={"Matchup trends","Compare results and review defensive timing.",function() v.frame:Hide(); M.trendsOpen() end}
       local cc,count=M.controls()
       for _,a in ipairs(cc) do
         rows[#rows+1]={M.icon(a.icon)..a.kind.."    •    "..a.name,a.left and ("%.1fs remaining"):format(a.left) or "Duration unavailable"}

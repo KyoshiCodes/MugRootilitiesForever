@@ -45,6 +45,10 @@ The 0.7.0 solo talent sequences are original MRF suggestions checked against the
 
 HeadHunter's ForeverDeaths.lua informed the death recap field checks. MRF uses its own result tracking and has no HeadHunter dependency. See [Forever recap data](https://wowaddons.gg/forever-api/C_DeathRecap). The optional external player uses [YouTube embeds](https://developers.google.com/youtube/player_parameters).
 
+## 0.14.0 crafting desk
+
+Outputs.lua maps 2,021 spell IDs to output item IDs from Smoergi's OneForAll 6.14.0 profession and smelting data under GPL-3.0-or-later. See the existing Recipe Planner attribution and notices. The 170 entries without a positive output ID have no sale estimate. The installed 6.15.0 source comparison found only a comment change among the 13 checked OneForAll inputs.
+
 ## Feature selection
 
 The [WoW Forever community discussion](https://www.reddit.com/r/wowforever/comments/1xjj541/top_10_addons/) highlights quest, auction and map conveniences. [WowUp’s downloaded addons](https://wowup.io/addons) includes Better Vendor Price. The [Leatrix Plus listing](https://www.curseforge.com/wow/addons/leatrix-plus) describes a popular modular toolkit and lists All Rights Reserved. Its code is not part of MRF. These are discovery signals across different audiences, not a ranking of Forever-only users.

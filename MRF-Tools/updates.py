@@ -19,7 +19,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def fetch(url,headers):
-    request=urllib.request.Request(url,headers={"User-Agent":"MRF-Review/0.13",**headers})
+    request=urllib.request.Request(url,headers={"User-Agent":"MRF-Review/0.14",**headers})
     with urllib.request.build_opener(NoRedirect()).open(request,timeout=8) as response:
         return json.loads(response.read(5000000))
 
@@ -59,7 +59,19 @@ def source_changes(root):
     return changes
 
 
-def scan(root):
+def dependencies(m,*keys):
+    return sorted({name for key in keys for name in re.split(r"[,\s]+",m.get(key,"")) if name})
+
+
+def inspect_dependencies(current):
+    names={k.casefold() for k in current}
+    for entry in current.values():
+        entry["missing"]=[name for name in entry.get("requires",[]) if name.casefold() not in names and not name.lower().startswith("blizzard_")]
+        entry["client"]=[name for name in entry.get("requires",[]) if name.lower().startswith("blizzard_")]
+        entry["absent_optional"]=[name for name in entry.get("optional",[]) if name.casefold() not in names]
+
+
+def scan(root,progress=None):
     result={}
     for d in sorted(root.iterdir(),key=lambda x:x.name.lower()):
         if not d.is_dir() or d.is_symlink() or getattr(d,"is_junction",lambda:False)():
@@ -73,13 +85,16 @@ def scan(root):
             rank=(bool(re.search(r"\b16001\b",meta.get("interface",""))),"forever" in f.stem.lower(),f.stem==d.name)
             choices.append((rank,meta))
         m=max(choices,key=lambda x:x[0])[1]
-        if root==DEFAULT: print("Scanning",ascii(d.name),flush=True)
+        if progress: progress(d.name)
+        elif root==DEFAULT: print("Scanning",ascii(d.name),flush=True)
         digest=hashlib.sha256()
         for f in sorted(d.rglob("*")):
             if f.suffix.lower() in (".lua",".toc",".xml") and f.is_file() and not f.is_symlink():
                 digest.update(f.relative_to(d).as_posix().encode()+b"\0"+hashlib.sha256(f.read_bytes()).digest())
-        result[d.name]={"version":m.get("version",""),"cf":m.get("x-curse-project-id",""),
+        result[d.name]={"requires":dependencies(m,"dependencies","requireddeps","deps"),
+                        "optional":dependencies(m,"optionaldeps"),"version":m.get("version",""),"cf":m.get("x-curse-project-id",""),
                         "hash":digest.hexdigest(),"interface":m.get("interface","")}
+    inspect_dependencies(result)
     return result
 
 
@@ -123,7 +138,25 @@ def report(current,prior,online=False,changes=None):
                 diff=changes[name]
                 usage+=(" • Review "+", ".join(diff)) if diff else " • Tracked inputs match"
             if local and local!=pin: usage+=" • installed source differs"
-        cells=[name,local or "—",change,latest or "—",status,usage,entry.get("interface","")[:80]]
+        if entry:
+            previous=(old or {}).get("feed","")
+            if source.startswith(("GitHub","CurseForge •")) and latest:
+                entry["feed"]=latest
+                entry["feedSource"]=source
+                if previous and previous!=latest and old.get("feedSource",source)==source:
+                    change+=" • Feed was "+previous
+            elif previous:
+                entry["feed"]=previous
+                entry["feedSource"]=old.get("feedSource",old.get("source",""))
+            entry["status"]=status
+            entry["reference"]=latest
+            entry["source"]=source
+            entry["change"]=change
+            entry["drift"]=(changes or {}).get(name,[])
+        missing=", ".join(entry.get("missing",[]))
+        optional=", ".join(entry.get("absent_optional",[]))
+        client=", ".join(entry.get("client",[]))
+        cells=[name,local or "—",change,latest or "—",status,usage,entry.get("interface","")[:80],missing or "—",optional or "—",client or "—"]
         link=html.escape(source)
         if url: link='<a rel="noreferrer" href="'+url+'">'+link+'</a>'
         rows.append("<tr>"+"".join("<td>"+html.escape(v)+"</td>" for v in cells)+"<td>"+link+"</td></tr>")
@@ -133,9 +166,25 @@ td,th{padding:10px;text-align:left;border-bottom:1px solid #3b494c}th{background
 tr:hover{background:#243435}td:nth-child(6){color:#ffd28b}</style>
 <h1>MRF / Update Watch</h1>"""+datetime.datetime.now().isoformat(timespec="minutes")+(" • Online checks requested" if online else " • Local scan")+"""
 <p>Changes compare Lua, TOC and XML with the previous scan. A version match does not establish compatibility.
-Missing or ambiguous versions require manual review. Tracked inputs compare against the project copy, including comments. Check Forever support and dependencies before updating. Embedded versions need separate review.</p>
+Dependency checks use folder names, not enable state. Optional absences are informational. Missing or ambiguous versions require manual review. Tracked inputs compare against the project copy, including comments. Check Forever support and dependencies before updating. Embedded versions need separate review.</p>
 <table><thead><tr><th>Addon</th><th>Installed</th><th>Local files</th><th>Reference</th><th>Comparison</th>
-<th>MRF sources</th><th>Interface</th><th>Source</th></tr></thead><tbody>"""+"".join(rows)+"</tbody></table>"
+<th>MRF sources</th><th>Interface</th><th>Missing required</th><th>Optional absent</th><th>Verify in client</th><th>Source</th></tr></thead><tbody>"""+"".join(rows)+"</tbody></table>"
+
+
+def refresh(root=DEFAULT,online=False,progress=None):
+    root=root.resolve(strict=True)
+    state=HERE/"inventory.json"
+    previous=json.loads(state.read_text("utf8")) if state.exists() else {}
+    current=scan(root,progress)
+    if not current: raise ValueError("No addon manifests found")
+    output=HERE/"Update Watch.html"
+    draft=output.with_suffix(".html.tmp")
+    draft.write_text(report(current,previous.get("addons",{}) if previous.get("root")==str(root) else {},online,source_changes(root)),"utf8")
+    temp=state.with_suffix(".tmp")
+    temp.write_text(json.dumps({"root":str(root),"addons":current}),"utf8")
+    draft.replace(output)
+    temp.replace(state)
+    return current,output
 
 
 def main():
@@ -144,16 +193,7 @@ def main():
     p.add_argument("--online",action="store_true")
     p.add_argument("--no-open",action="store_true")
     args=p.parse_args()
-    root=args.root.resolve(strict=True)
-    state=HERE/"inventory.json"
-    previous=json.loads(state.read_text("utf8")) if state.exists() else {}
-    current=scan(root)
-    if not current: p.error("No addon manifests found")
-    output=HERE/"Update Watch.html"
-    output.write_text(report(current,previous.get("addons",{}) if previous.get("root")==str(root) else {},args.online,source_changes(root)),"utf8")
-    temp=state.with_suffix(".tmp")
-    temp.write_text(json.dumps({"root":str(root),"addons":current}),"utf8")
-    temp.replace(state)
+    current,output=refresh(args.root,args.online)
     print(len(current),"addons checked.",output)
     if not args.no_open: webbrowser.open(output.as_uri())
 

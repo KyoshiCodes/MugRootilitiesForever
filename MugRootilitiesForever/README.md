@@ -1,6 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**0.13.0 · WoW Forever · interface 16001**
+**0.14.0 · WoW Forever · interface 16001**
+
+### New in 0.14.0
+
+- **/mrf trends** compares personal kill share in successive groups of 10, 20 or 30 results. Choose a mode first. Percentages are kills divided by confirmed kills plus attributed deaths. Differences appear when both samples contain at least three results for that row. Click opponents for profiles. Defensive review uses sampled fights across all modes and current action buttons.
+- **/mrf craft** uses Meter, Recipe Planner and cached Auctionator prices. Add a craft in Fieldbook. Margin is output value after the selected fee minus the full market cost of ingredients. Click for shortages and a one-step buy or make comparison. The latter rounds up to whole batches. A missing quote or output ID leaves the margin unknown. Check binding, skill, cooldowns, quantities and actual sales separately.
+- Right-click an output for a 10% rise alert or click an ingredient for a 10% drop. In Watches click to move a threshold another 5% or right-click to remove. Up to 40 watches are checked when you click Capture prices. Captures read the auction cache. They do not run an auction scan.
+- **/mrf roadmap** shows outstanding talent ranks for your current build and the next five or ten levels or the entire path. Click a rank to open its tree. Compare leveling and PvP equipment, inspect tracked GearQuest sources or refresh at your trainer.
+- **/mrf updates** adds required dependency checks and highlights installed versions differing from borrowed originals. The separate MRF Companion combines Update Watch, Discord Desk and the browser music launcher.
 
 ### New in 0.13.0
 

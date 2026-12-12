@@ -15,7 +15,7 @@ def request(token,method,path,payload=None):
     if not token or token.startswith(("Bot ","Bearer ")):
         raise ValueError("Enter a guild-approved bot token without a prefix.")
     headers={"Authorization":"Bot "+token,"Content-Type":"application/json",
-             "User-Agent":"DiscordBot (https://github.com/KyoshiCodes/MugRootilitiesForever, 0.13.0)"}
+             "User-Agent":"DiscordBot (https://github.com/KyoshiCodes/MugRootilitiesForever, 0.14.0)"}
     req=urllib.request.Request("https://discord.com/api/v10"+path,
             data=json.dumps(payload).encode() if payload else None,headers=headers,method=method)
     with urllib.request.build_opener(NoRedirect()).open(req,timeout=12) as response:
@@ -55,11 +55,7 @@ def action(token,guild,channel,op,value="",text="",emoji="",api=request):
     return []
 
 
-def main():
-    root=tk.Tk()
-    root.title("MRF   /   Discord Desk")
-    root.geometry("760x590")
-    root.minsize(730,540)
+def mount(root):
     root.configure(bg="#11191e")
     style=ttk.Style()
     style.theme_use("clam")
@@ -139,8 +135,17 @@ def main():
         finish()
     for op in ("Channels","Events","Member","Voice","Read","React"): button(d,op,lambda op=op:run(op))
     button(row(),"Review and send",lambda:run("Send"))
+    return lambda:pool.shutdown(wait=False,cancel_futures=True)
+
+
+def main():
+    root=tk.Tk()
+    root.title("MRF   /   Discord Desk")
+    root.geometry("760x590")
+    root.minsize(730,540)
+    close=mount(root)
     root.mainloop()
-    pool.shutdown(wait=False,cancel_futures=True)
+    close()
 
 
 if __name__=="__main__": main()

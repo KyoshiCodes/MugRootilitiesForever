@@ -110,6 +110,15 @@ function compact(on) {
   el("mini").setAttribute("aria-pressed",String(on));
   el("mini").textContent = on ? "Full library" : "Mini player";
 }
+// Only prefill a valid link. Require a user action before loading YouTube.
+if (location.hash.startsWith("#link=")) {
+  const params = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null,"",location.pathname);
+  try {
+    el("url").value = parse(params.get("link"),"").url;
+    message("Link from MRF Companion. Choose Load & save when ready.");
+  } catch { message("Check the pasted YouTube link in MRF Companion."); }
+}
 el("mini").onclick = ()=>compact(!document.body.classList.contains("compact"));
 document.addEventListener("keydown",event=>{
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
