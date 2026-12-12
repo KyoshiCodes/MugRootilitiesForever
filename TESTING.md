@@ -1,6 +1,14 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.15.0 development package
+### 0.16.0 development package
+
+1. Open /mrf character. Compare gear, XP and visible professions with the game. Open a tree, move and hide a row in Customize, reload and restore it. Check the fallback with Class Planner disabled.
+2. Open /mrf world. Compare two zones, hide a layer and map a location. Check the legend, pin clicks, zoom and right-click clearing. Confirm a shop visit is absent until recording is enabled. Visit twice and check for one entry.
+3. With PvP alerts enabled, inspect a rival under Patterns. Watch one recorded ability. Check repeated warnings respect the gap. Verify the sequence on the encounter tooltip after combat. Disable alerts afterward.
+4. Add Bronze Bar to a recipe plan. In /mrf workshop compare bars versus ore, vary the sale fee and check History after Capture. Confirm missing quotes stay unknown. Check Market moves after four priced samples.
+5. In Companion import two labeled /mrf runs exports. Compare XP and net gold, hover a point, save a profile and reopen. Import a changed snapshot and check the history. Forget a test character and verify removal of linked profiles.
+
+### 0.15.0 live package
 
 1. Open /mrf hud compact. Switch pages, adjust /mrf dock slots and reset one page. Use Auto, start the meter, enter combat and check the dock after combat. Check both appearance options and the return to /mrf hud full.
 2. Open /mrf battle after a scored match. Compare a row to earlier results on that map. With alerts enabled, check Abilities after a visible enemy cooldown. Review a profile with Map / spells. Test right-click pins outside combat and verify they show your result position.
@@ -8,7 +16,7 @@
 4. Run MRF Companion. Copy an all-run totals export into Sessions and check the row count, net gold and weighted XP/hour. Reimport to verify replacement. Review Inbox and acknowledge one alert. Confirm local persistence after reopening.
 5. Compare /mrf audit → Compare with the desktop checklist. Use python -B MRF-Tools/test_tools.py for the reversible folder test in a temporary directory. No live retirement is required.
 
-### 0.14.0 live package
+### 0.14.0 regression checks
 
 1. Open /mrf trends. Compare two windows against History, then change modes. Check repeated opponents, small samples, and a sampled encounter with control. Verify the defensive actions against actual spell buttons.
 2. Plan four Bronze Bar crafts in Fieldbook. In /mrf craft check eight bars against four Copper Bars and four Tin Bars. Compare fee choices and bag shortages. Check an unpriced recipe. Set a watch, refresh Auctionator, capture twice and verify one notification per threshold crossing. Remove with right-click.

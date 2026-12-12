@@ -105,3 +105,16 @@ with tempfile.TemporaryDirectory() as t:
         (root/name).rmdir()
         assert library.park(name,True)==root/name
 print("0.15.0 safe session parsing, weighted rates, notices, retirement gates and round trip passed.")
+
+import charts
+history=[]
+def fixture(seconds,net):
+    return dict(seconds=seconds,net=net,income=0,items=0,kills=0,rep=0,xp=100)
+sample=[fixture(1800,30000),fixture(5400,-10000),fixture(0,20000)]
+assert charts.rates(sample)["net"]==1 and charts.rates(sample)["xp"]==100
+assert charts.rates([fixture(0,500)])["net"] is None
+for i in range(30):
+    charts.snapshot(history,[fixture(3600,-10000*i)])
+charts.snapshot(history,[fixture(3600,-290000)])
+assert len(history)==24 and history[0]["rates"]["net"]==-6
+print("0.16.0 comparison rates, gaps, history cap and duplicate imports passed.")

@@ -21,12 +21,14 @@ M.file("meter",function()
     end
     return out
   end
+end)
+do
   function M.navigateStop(r)
     if not r.map or not M.active.travel or not M.route(r.map,r.x,r.y,r.name) then
       M.say(r.zone.."    •    "..(r.map and ("%.1f, %.1f"):format(r.x*100,r.y*100) or "Zone only").."    •    Directions need Guide & Travel and Shortest Path.")
     end
   end
-end)
+end
 -- Map drawing is shared by PvP and farming. Neither requires the other.
 do
   local R=M.read
@@ -82,7 +84,8 @@ do
             end)
             pin:SetScript("OnEnter",function(self)
               GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(self.mob.name)
-              if self.mob.pvp then
+              if self.mob.layer then GameTooltip:AddLine(self.mob.detail,1,.85,.4,true)
+              elseif self.mob.pvp then
                 GameTooltip:AddLine(self.mob.detail,1,.85,.4,true)
                 GameTooltip:AddLine("Click to inspect. Right-click to clear MRF pins.",1,1,1,true); GameTooltip:Show(); return
               elseif self.mob.heat then GameTooltip:AddLine(self.mob.heat.." loot units in this cell",1,.85,.4) end
@@ -91,14 +94,15 @@ do
             pin:SetScript("OnLeave",function() GameTooltip:Hide() end)
             pins[count]=pin
           end
-          if r.pvp then
+          if r.tint then pin.fill:SetColorTexture(unpack(r.tint))
+          elseif r.pvp then
             local t=r.heat/r.peak
             pin.fill:SetColorTexture(.12+.77*t,.51-.39*t,.31-.2*t,.97)
           elseif r.heat then
             local t=r.heat/r.peak
             pin.fill:SetColorTexture(.15+.7*t,.38-.26*t,.5-.42*t,.93)
           else pin.fill:SetColorTexture(.03,.09,.11,.96) end
-          pin.mob=r; pin.text:SetText(i); pin:ClearAllPoints(); pin:SetScale(factor)
+          pin.mob=r; pin.text:SetText(r.layer and r.layer..i or i); pin:ClearAllPoints(); pin:SetScale(factor)
           pin:SetPoint("CENTER",canvas,"TOPLEFT",a*r.x/factor,-b*r.y/factor); pin:Show()
         end
       end

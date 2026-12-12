@@ -38,6 +38,7 @@ M.file("transit",function()
     return (d.wait==0 and "|cff95e070Docked|r" or "Arrives "..clock(d.wait)).."    Leaves "..clock(d.leave).."    ±"..d.error.."s"
   end
   local function map() return M.read(C_Map and C_Map.GetBestMapForUnit,"player") end
+  M.transitStops=stops
   local function build(v)
     local rows={}
     local here,t=map(),M.read(GetServerTime)

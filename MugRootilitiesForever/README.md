@@ -1,6 +1,13 @@
 # Mug Rootilities Forever (MRF)
 
-**0.15.0 · WoW Forever · interface 16001**
+**0.16.0 · WoW Forever · interface 16001**
+
+### New in 0.16.0
+
+* **/mrf character** opens progress, equipment, talents, visible profession ranks, statistics and the atlas from the Dashboard. Customize lets you move a row up with a click or hide and restore it with a right-click. Sections use the enabled modules and the ranks your client exposes.
+* **/mrf world** combines saved farming locations, quest destinations, equipped ammo sellers and transport stops. Choose Layers and Zones, then Show map. Click a pin for directions or right-click to clear the overlay. Up to 40 pins appear at once. Right-click a location in the list to prioritize it. Optional merchant recording keeps up to 80 shop names and player positions per character. Turning recording off stops new entries.
+* **Rivals → Patterns** shows observed casts, spacing and recent encounter summaries. Enable PvP alerts, cycle the rival's spell alerts to Selected and click spells to watch. All covers all sampled spells for that rival. The local chat warning gap is shared across watched spells per opponent. Observations are incomplete and spacing is not a cooldown guarantee.
+* **/mrf workshop** prices planned crafts from Auctionator. Chain compares buying each input with up to four levels of subrecipes. Prices include whole batches, assume you can make and sell the items and give no credit for leftovers. Check recipe access, cooldowns, binding and fees. Find farms subtracts visible bag stock. History reprices today's plan with individual snapshots. Market moves flags changes of at least 10% against the median of three or more earlier quotes. A missing input leaves the estimate unknown.
 
 ### New in 0.15.0
 

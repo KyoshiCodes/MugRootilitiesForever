@@ -82,6 +82,7 @@ M.file("plan",function()
     end
     for _,r in ipairs(ranked) do add(list,r.icon,r.title,r.note) end
   end
+  M.equipmentRows=equipment
   local cached
   local function talents(list,v)
     local plan=db.plans[modes[mode]]

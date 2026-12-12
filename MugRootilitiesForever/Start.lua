@@ -13,6 +13,9 @@ function M.recording() return MRFCharacter.fieldbook.record==true end
 local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
+  if arg=="character" and M.active.home then M.characterOpen(); return end
+  if arg=="world" then M.worldOpen(); return end
+  if arg=="workshop" and M.active.meter then M.workshopOpen(); return end
   if arg=="dock" and M.active.hud then M.dockSettings(); return end
   if arg=="battle" and M.active.pvp then M.battleOpen(); return end
   if arg=="shop" and M.active.meter then M.craftOpen(4); return end
@@ -56,7 +59,7 @@ local function command(msg)
       M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
     end
   elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
-  else M.say("/mrf • home • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • economy • guide • builds • training • scout • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+  else M.say("/mrf • home • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • economy • guide • builds • training • scout • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
 end
 function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
 frame:RegisterEvent("ADDON_LOADED")

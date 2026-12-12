@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.14.0 is live with all 82 previous files backed up. Check /mrf trends, /mrf craft and /mrf roadmap. Keep 0.15.0 separate until requested.
+0.15.0 is live with all 85 previous files backed up. Check /mrf hud compact, /mrf battle and /mrf shop. Keep 0.16.0 separate until requested.
+
+0.16.0 adds Character.lua (Dashboard), World.lua (shared map renderer, opt-in merchant visits), Workshop.lua (meter, uses Fieldbook and captured quotes), PvP and Battle rival summaries and charts.py in Companion. Keep companion-local.json private. Validate real world pins, professions, actual rival cast sequences and auction quotes with TESTING.md. Build through _Reserve/build_mrf.py. The Lua tests require lupa with lua51. No new external dependencies.
 
 0.15.0 uses QuickDock.lua inside the existing Field Dock. Battle.lua consumes stored matches and Scout observations. Shopping combines Fieldbook recipes and meter.shopping targets. Routes gets a snapshot of missing items. Companion panels.py and library.py import totals, store private snapshots and acknowledgment keys, and gate optional standalone parking. Never commit local data. No live retirement performed. Run MRF-Tools/test_tools.py for temporary folder tests and the Lua suites for addon regressions. Validate appearance, shopping data, scoreboard and real casting events next.
 

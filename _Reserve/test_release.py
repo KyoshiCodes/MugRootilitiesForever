@@ -287,7 +287,7 @@ local cmd=SlashCmdList.MUGROOTILITIESFOREVER
 local function tap(label,mouse)
  for i=#frames,1,-1 do
   local b=frames[i]
-  if b:IsVisible() and type(rawget(b,"text"))=="string" and (label~="PvP" or b.text==label) and b.text:find(label,1,true) then
+  if b:IsVisible() and type(rawget(b,"text"))=="string" and ((label~="PvP" and label~="Layers") or b.text==label) and b.text:find(label,1,true) then
     if not b.scripts.OnClick then b=b.parent end
     if b.scripts and b.scripts.OnClick then b.scripts.OnClick(b,mouse or "LeftButton");return end
   end
@@ -845,3 +845,43 @@ field:SetText("200 12");tap("Save");assert(db.shopping[200]==12)
 field:SetText("200 12");tap("Remove");assert(not db.shopping[200])
 """)
 print("0.15.0 compact dock, rivals, battle reports, cast retention, shopping and route filtering passed.")
+l=boot()
+l.execute(ui7+"""
+cmd("character");tap("Gear");tap("Talents");tap("Skills");tap("Stats");tap("Customize")
+tap("Equipment","RightButton");assert(MRFCharacter.characterCards.hidden[2])
+C_Map={GetBestMapForUnit=function()return 42 end,GetPlayerMapPosition=function()return {GetXY=function()return .2,.4 end} end}
+function UnitName() return "Fixture" end
+cmd("world");tap("Layers")
+fire("MERCHANT_SHOW");assert(#MRFCharacter.atlas.vendors==0)
+tap("Record merchant visits");fire("MERCHANT_SHOW");fire("MERCHANT_SHOW")
+assert(#MRFCharacter.atlas.vendors==1)
+local count=#M.worldPoints()
+MRFCharacter.atlas.off[3]=true
+assert(#M.worldPoints()==count-1)
+tap("Locations")
+M.goals.db.plan[2659]=4
+local prices={[2840]=100,[3576]=200,[2841]=300,[2770]=30,[2771]=50}
+local q=M.chain(2659,4,prices,5)
+assert(q and q.cost==320 and q.margin==1960 and q.base[2770]==4)
+assert(not M.chain(2659,4,{[2840]=10},5))
+Auctionator={API={v1={GetAuctionPriceByItemID=function(_,id) return prices[id] end}}}
+local captured=M.capturePrices()
+assert(captured.values[2770]==30 and captured.values[2771]==50)
+cmd("workshop");tap("Bronze Bar");tap("History");tap("Market moves")
+function UnitGUID(u) if u=="target" then return "Player-2" elseif u=="player" then return "Player-1" end end
+function UnitIsPlayer(u) return UnitGUID(u)=="Player-2" end
+function UnitCanAttack() return true end
+function UnitFullName() return "Enemy" end
+local p=M.saveOpponent("Player-2",{name="Enemy",class="MAGE"})
+MRFCharacter.pvp.alerts=true
+M.rivalOpen(p);tap("Patterns");tap("Spell alerts");assert(p.alertMode=="Selected")
+p.watched[1]=true
+local a={guid="Player-2",id=1,name="Enemy",class="MAGE",spell="Spell",duration=10}
+local before=#logs
+M.observeAbility(a);M.observeAbility(a);assert(#logs==before+1)
+fire("PLAYER_REGEN_DISABLED");M.observeAbility(a);fire("PLAYER_REGEN_ENABLED")
+assert(p.recent[1].summary.n==1)
+""")
+off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
+off.execute(ui7+"""cmd("character");tap("Gear");tap("Stats");cmd("world");tap("Layers")""")
+print("0.16.0 character, map layers, opt-in merchant pins, crafting chains, rival alerts and disabled modules passed.")

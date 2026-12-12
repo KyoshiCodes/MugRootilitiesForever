@@ -1,0 +1,172 @@
+local _,M=...
+M.file("meter",function()
+  local db=MRFCharacter.meter
+  local view,chosen,fee,recipes=nil,nil,5,nil
+  local function plan() return M.active.recipes and M.goals.db.plan or {} end
+  local function price(n)
+    if n==nil then return "Unknown" end
+    return ("%.4fg"):format(n/10000)
+  end
+  local function name(id)
+    return M.read(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id
+  end
+  local function options(id)
+    if not recipes then
+      recipes={}
+      for spell,item in pairs(M.outputs or {}) do
+        recipes[item]=recipes[item] or {}
+        table.insert(recipes[item],spell)
+      end
+      for _,list in pairs(recipes) do table.sort(list) end
+    end
+    return recipes[id] or {}
+  end
+  -- Snapshot complete direct inputs before deeper alternatives consume the quote budget.
+  function M.chainInputs(plans,add)
+    local seen={}
+    local function visit(spell,depth)
+      local r=M.goals.recipes[spell]
+      if not r or (seen[spell] and seen[spell]<=depth) then return end
+      seen[spell]=depth
+      add(M.outputs[spell])
+      for j=3,#r,2 do
+        add(r[j])
+        if depth<4 then
+          for _,sub in ipairs(options(r[j])) do visit(sub,depth+1) end
+        end
+      end
+    end
+    for depth=4,0,-1 do for spell in pairs(plans) do visit(spell,depth) end end
+  end
+  function M.chain(spell,n,quotes,cut)
+    local active,cache={},{}
+    local function quote(id)
+      if not id then return end
+      if quotes then return quotes[id] end
+      if cache[id]==nil then cache[id]=M.marketPrice(id) or false end
+      return cache[id] or nil
+    end
+    local function expand(s,count,depth)
+      local r=M.goals.recipes[s]
+      if active[s] or not r or #r<4 or depth>4 then return end
+      active[s]=true
+      local sum,steps,base=0,{},{}
+      for j=3,#r,2 do
+        local id,qty=r[j],count*r[j+1]
+        local p=quote(id)
+        local best=p and p*qty or nil
+        local sub
+        if depth<4 then
+          for _,alternative in ipairs(options(id)) do
+            local recipe=M.goals.recipes[alternative]
+            if recipe then
+              local child=expand(alternative,math.ceil(qty/recipe[2]),depth+1)
+              if child and (not best or child.cost<best) then best=child.cost; sub=child end
+            end
+          end
+        end
+        if not best then active[s]=nil; return end
+        sum=sum+best
+        steps[#steps+1]={id=id,n=qty,cost=best,depth=depth,via=sub and sub.title}
+        if sub then
+          for _,line in ipairs(sub.steps) do steps[#steps+1]=line end
+          for item,total in pairs(sub.base) do base[item]=(base[item] or 0)+total end
+        else base[id]=(base[id] or 0)+qty end
+      end
+      active[s]=nil
+      return {cost=sum,steps=steps,base=base,title=r[1].." ×"..count}
+    end
+    local result=expand(spell,n,0)
+    if result then
+      local p=quote(M.outputs and M.outputs[spell])
+      if p then result.margin=p*n*M.goals.recipes[spell][2]*(100-cut)/100-result.cost end
+    end
+    return result
+  end
+  local function build(v)
+    local rows={}
+    local plans=plan()
+    local top="Planned crafts    •    "..fee.."% assumed sale fee"
+    local foot="Click to inspect sourcing. Assumes usable recipes and full sales. No credit for leftovers."
+    v.fee:SetText("Fee "..fee.."%   >")
+    if v.tab==1 then
+      for s,n in pairs(plans) do
+        local r=M.goals.recipes[s]
+        if r then
+          local q=M.chain(s,n,nil,fee)
+          local direct=M.craftQuote(s,n,fee)
+          local margin=q and q.margin
+          local diff=q and direct.cost and direct.cost-q.cost
+          rows[#rows+1]={r[1].." ×"..n.." crafts    •    "..price(margin).." margin",
+            "Inputs "..price(q and q.cost).."    •    Savings vs buying inputs "..price(diff),function() chosen=s; v.select(2) end,nil,margin or -math.huge}
+        end
+      end
+      table.sort(rows,function(a,b) return a[5]>b[5] end)
+    elseif v.tab==4 then
+      top="Market movements    •    Last capture vs earlier median"
+      foot="Items at least 10% above or below three or more earlier quotes. Cached prices are not sales."
+      local latest=db.quotes[1]
+      for id,p in pairs(latest and latest.values or {}) do
+        local past={}
+        for i=2,#db.quotes do
+          local old=db.quotes[i].values[id]
+          if old and old>0 then past[#past+1]=old end
+        end
+        local n=#past
+        if n>=3 then
+          table.sort(past)
+          local mid=(past[math.ceil(n/2)]+past[math.floor(n/2)+1])/2
+          local change=100*(p-mid)/mid
+          if math.abs(change)>=10 then
+            rows[#rows+1]={name(id)..("    •    %+.1f%%"):format(change),price(p).."    •    Prior median "..price(mid).."    •    "..n.." samples",
+              function() v.frame:Hide(); M.economyOpen(2) end,nil,math.abs(change)}
+          end
+        end
+      end
+      table.sort(rows,function(a,b) return a[5]>b[5] end)
+      if #rows==0 then rows[1]={"No qualifying price moves","Capture four or more snapshots after refreshing Auctionator."} end
+    else
+      if not chosen or not plans[chosen] then chosen=next(plans) end
+      local r=chosen and M.goals.recipes[chosen]
+      if r then
+        top=r[1].."    •    "..plans[chosen].." crafts    •    "..fee.."% fee"
+        if v.tab==2 then
+          local q=M.chain(chosen,plans[chosen],nil,fee)
+          if q then
+            for _,line in ipairs(q.steps) do
+              rows[#rows+1]={string.rep("    ",line.depth)..(line.via and "Make " or "Buy ")..name(line.id).." ×"..line.n,
+                price(line.cost).."    •    "..(line.via or "Market input")}
+            end
+            local need={}
+            for id,total in pairs(q.base) do
+              local have=M.read(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
+              if have and total>have then need[id]=total-have end
+            end
+            table.insert(rows,1,{"Find farms for base ingredients","Uses bag shortages for this chain only. Unknown bag counts excluded.",function()
+              if next(need) then v.frame:Hide(); M.routesOpen(need) else M.say("No confirmed base shortages.") end
+            end})
+          else rows[1]={"Incomplete input quotes","Check the direct inputs and subrecipes in Fieldbook."} end
+          foot="Up to four layers of subrecipes. Parent totals include children. Check skill, binding and cooldowns."
+        else
+          for _,snapshot in ipairs(db.quotes) do
+            local q=M.chain(chosen,plans[chosen],snapshot.values,fee)
+            rows[#rows+1]={snapshot.when.."    •    "..price(q and q.margin).." margin","Input cost "..price(q and q.cost)}
+          end
+          foot="Reprices the current quantity with only that snapshot. Unknown means a quote is missing."
+          if #rows==0 then rows[1]={"No price history","Capture prices after refreshing Auctionator."} end
+        end
+      end
+    end
+    if #rows==0 then rows[1]={"Plan a recipe first","Enable Fieldbook and Recipe Planner. Add a craft, then refresh."} end
+    return rows,top,foot
+  end
+  function M.workshopOpen()
+    if not view then
+      view=M.sheet("Workshop","MRF   /   Workshop",{"Margins","Chain","History","Market moves"},build)
+      view.fee=M.btn(view.frame,276,489,99,"",function() fee=fee==5 and 15 or fee==15 and 0 or 5; view.refresh() end)
+      M.btn(view.frame,380,489,100,"Capture",function() M.capturePrices(); view.refresh() end)
+      M.btn(view.frame,485,489,111,"Craft desk",function() view.frame:Hide(); M.craftOpen() end)
+    end
+    chosen=nil; view.open(1)
+  end
+end)

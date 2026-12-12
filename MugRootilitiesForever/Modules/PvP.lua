@@ -70,7 +70,10 @@ M.file("pvp",function()
   local function profile(v)
     local p=person
     local rows={}
-    if v.tab==4 then
+    if v.tab==5 then
+      v.note:Hide()
+      return M.patternRows(p,v)
+    elseif v.tab==4 then
       local tally=p.duel or {}
       rows[1]={(p.race or p.raceToken or "Unknown race").."    •    "..(p.class or "Unknown class").."    •    Level "..(p.level or "?"),p.guild or "Guild unknown"}
       rows[2]={("%d kills    •    %d deaths to this opponent"):format(tally.k or 0,tally.d or 0),"Verified personal results since 0.11.0    •    Sightings excluded"}
@@ -87,7 +90,8 @@ M.file("pvp",function()
       for _,e in ipairs(p.recent or {}) do
         if v.tab==2 then
           rows[#rows+1]={e.when.."    •    "..e.area.."    •    "..e.kind,
-            e.duration.."s    •    "..e.ending..(e.focus and "    •    Targeted you" or "").."    •    Your final blows against them  "..e.blows}
+            e.duration.."s    •    "..e.ending..(e.focus and "    •    Targeted you" or "").."    •    Your final blows against them  "..e.blows,nil,
+            e.summary and (e.summary.n.." observed casts. First observed at +"..e.summary.at.."s.\n"..table.concat(e.summary.names," → ")) or "No per-opponent cast sample."}
         else add(zones,e.area) end
       end
       for zone,n in pairs(zones) do rows[#rows+1]={zone,n.." encounters in recent history",nil,nil,n} end
@@ -107,7 +111,7 @@ M.file("pvp",function()
     if not record.guid then for guid,p in pairs(db.rivals) do if p==record then p.guid=guid; break end end end
     person=record
     if not dossier then
-      dossier=M.sheet("Rival","MRF   /   Nemesis profile",{"Profile","Encounters","Zones","Head to head"},profile)
+      dossier=M.sheet("Rival","MRF   /   Nemesis profile",{"Profile","Encounters","Zones","Head to head","Patterns"},profile)
       dossier.note=M.entry(dossier.frame,30,360,545,90)
       dossier.note:SetScript("OnEnterPressed",function(self)
         local text=self:GetText():gsub("[|%c]",""):match("^%s*(.-)%s*$")
@@ -118,6 +122,15 @@ M.file("pvp",function()
       M.btn(dossier.frame,435,489,155,"All nemeses",function() dossier.frame:Hide(); M.action("pvp"); view.select(2) end)
     end
     dossier.note:SetText(person.note or ""); dossier.open(1)
+  end
+  function M.rivalCast(a)
+    if not fight or not fight.active or not fight.seen[a.guid] then return end
+    local guid=a.guid
+    fight.byRival=fight.byRival or {}
+    local item=fight.byRival[guid] or {n=0,at=math.floor(GetTime()-fight.start),names={}}
+    item.n=item.n+1
+    if #item.names<8 then item.names[#item.names+1]=a.spell end
+    fight.byRival[guid]=item
   end
   function M.currentReport()
     if fight and fight.active then return fight.report end
@@ -424,7 +437,8 @@ M.file("pvp",function()
         if p then
           p.recent=p.recent or {}
           table.insert(p.recent,1,{when=stamp(),area=fight.area,kind=fight.stats==db.bg and "BG / arena" or "World",
-            duration=math.floor(elapsed),ending=reason or "Combat ended",focus=fight.focus[guid],blows=fight.final[guid] or 0})
+            duration=math.floor(elapsed),ending=reason or "Combat ended",focus=fight.focus[guid],blows=fight.final[guid] or 0,
+            summary=fight.byRival and fight.byRival[guid]})
           if #p.recent>12 then table.remove(p.recent) end
         end
       end

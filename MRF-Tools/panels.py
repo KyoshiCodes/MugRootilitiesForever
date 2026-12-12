@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from pathlib import Path
 import updates
-import library
+import library, charts
 
 HERE=Path(__file__).resolve().parent
 PANEL="#17252b"
@@ -66,6 +66,7 @@ class Extras:
             return f
         self.notes=tab("Inbox")
         self.characters(tab("Sessions"))
+        self.compare=charts.Compare(tab("Compare"),self)
         self.inbox()
         self.retirement(tab("Consolidate"))
 
@@ -97,7 +98,9 @@ class Extras:
             messagebox.showerror("Import",str(exc));return
         if not messagebox.askyesno("Import snapshot",f"Save {len(rows)} runs for {name} locally? This replaces any earlier snapshot for this label."):
             return
+        self.compare.record(name,rows)
         self.sessions[name]=rows
+        self.compare.refresh()
         library.store(self.path,self.state)
         self.character.configure(values=sorted(self.sessions))
         self.character.set(name)
@@ -106,8 +109,9 @@ class Extras:
 
     def forget(self):
         name=self.character.get()
-        if name in self.sessions and messagebox.askyesno("Forget character",f"Remove the local snapshot for {name}? Game data stays unchanged."):
+        if name in self.sessions and messagebox.askyesno("Forget character",f"Remove local snapshots and comparison profiles for {name}? Game data stays unchanged."):
             del self.sessions[name]
+            self.compare.remove(name)
             library.store(self.path,self.state)
             self.character.configure(values=sorted(self.sessions))
             self.character.set("")

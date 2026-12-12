@@ -15,7 +15,7 @@ function M.compactDock(parent,db)
     {"Meter","meter"},{"Shopping","meter","craftOpen",4},{"Routes","meter","routesOpen"},
     {"Craft","meter","craftOpen"},{"Prices","meter","economyOpen",2},{"Runs","meter","runsOpen"},
     {"Discord","guild"},{"Music","music"},{"Hunter","hunter"},{"Home","home"},{"Editor","editor"},
-    {"Gear","plan","gearOpen"},{"Talents","plan","showTree"},{"Recipes","recipes"}
+    {"Gear","plan","gearOpen"},{"Talents","plan","showTree"},{"Recipes","recipes"},{"World","home","worldOpen"},{"Character","home","characterOpen"},{"Workshop","meter","workshopOpen"}
   }
   db.slots=db.slots or {{},{},{}}
   local buttons,tabs,view={},{}

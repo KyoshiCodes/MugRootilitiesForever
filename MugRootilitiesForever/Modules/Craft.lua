@@ -18,6 +18,7 @@ M.file("meter",function()
   function M.addWatchItems(add)
     for id in pairs(watches) do add(id) end
     for id in pairs(db.shopping or {}) do add(id) end
+    if M.chainInputs then M.chainInputs(plan(),add) end
     for spell in pairs(plan()) do
       local recipe=M.goals.recipes[spell]
       add(M.outputs[spell])
@@ -99,6 +100,7 @@ M.file("meter",function()
     local rows={}
     local title="Auctionator cache    •    "..fee.."% sale fee"
     local foot="All inputs valued at market prices, including owned stock. Check skill, binding and demand."
+    v.workshop:SetShown(v.tab==1)
     v.route:SetShown(v.tab==4)
     if v.tab~=5 then v.entry:ClearFocus() end
     v.entry:SetShown(v.tab==5); v.save:SetShown(v.tab==5); v.remove:SetShown(v.tab==5)
@@ -204,6 +206,7 @@ M.file("meter",function()
   function M.craftOpen(tab)
     if not view then
       view=M.sheet("Craft","MRF   /   Crafting desk",{"Planned","Materials","Watches","Shopping","Targets"},build)
+      view.workshop=M.btn(view.frame,393,489,96,"Workshop",function() view.frame:Hide(); M.workshopOpen() end)
       view.entry=M.entry(view.frame,278,489,136,18)
       view.entry:SetText("")
       local function change(remove)
@@ -226,9 +229,9 @@ M.file("meter",function()
         if not next(missing) then M.say("No confirmed shortages."); return end
         view.frame:Hide(); M.routesOpen(missing)
       end)
-      view.fee=M.btn(view.frame,275,489,125,"",function() fee=fee==5 and 15 or fee==15 and 0 or 5; view.refresh() end)
+      view.fee=M.btn(view.frame,275,489,113,"",function() fee=fee==5 and 15 or fee==15 and 0 or 5; view.refresh() end)
       view.catalog=M.btn(view.frame,275,489,125,"Fieldbook",function() if M.active.recipes then view.frame:Hide(); M.action("recipes") end end)
-      view.capture=M.btn(view.frame,409,489,181,"Capture prices",function() M.capturePrices(); view.refresh() end)
+      view.capture=M.btn(view.frame,493,489,98,"Capture prices",function() M.capturePrices(); view.refresh() end)
     end
     selected=nil; view.open(tab or 1)
   end

@@ -66,6 +66,17 @@ M.file("quests",function()
       ready=flag==1 or flag==true or read(q.IsComplete,id)==true}
   end
   local function size() return read(GetNumQuestLogEntries or q.GetNumQuestLogEntries) or 0 end
+  function M.questPins()
+    local list,zone,cache={},here(),{}
+    for i=1,size() do
+      local r=entry(i)
+      if r then
+        local map,x,y=destination(r,zone,cache)
+        if valid(map,x,y) then list[#list+1]={map=map,x=x,y=y,name=r.title,detail=r.ready and "Turn in" or "Quest objective"} end
+      end
+    end
+    return list
+  end
   local function lookup(id)
     if not id then return end
     local i=read(q.GetLogIndexForQuestID or GetQuestLogIndexByID,id)

@@ -48,7 +48,7 @@ class Companion:
         self.emblem=self.brand.subsample(5)
         tk.Label(bar,image=self.emblem,bg=BG).pack(side="left",padx=(0,12))
         tk.Label(bar,text="MRF   /   Companion",fg=LIME,bg=BG,font=("Segoe UI",18,"bold")).pack(side="left")
-        tk.Label(bar,text="FOREVER     •     0.15.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
+        tk.Label(bar,text="FOREVER     •     0.16.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
         self.tabs=ttk.Notebook(root)
         self.tabs.pack(fill="both",expand=True,padx=18,pady=(0,16))
         def tab(name):
@@ -61,7 +61,7 @@ class Companion:
         self.close_desk=discord_desk.mount(discord)
         style=ttk.Style()
         style.configure("TNotebook",background=BG,borderwidth=0)
-        style.configure("TNotebook.Tab",background="#25343a",foreground=WHITE,padding=(18,9))
+        style.configure("TNotebook.Tab",background="#25343a",foreground=WHITE,padding=(10,8))
         style.map("TNotebook.Tab",background=[("selected",LIME)],foreground=[("selected",BG)])
         style.configure("Treeview",background=BG,fieldbackground=BG,foreground=WHITE,rowheight=26)
         style.configure("Treeview.Heading",background="#273d42",foreground=WHITE)

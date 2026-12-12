@@ -5,9 +5,58 @@ M.file("pvp",function()
   local view,rival,selected,zone
   local metrics={{"blows","Final blows"},{"hk","Honorable kills"},{"deaths","Deaths"},{"damage","Damage"},{"healing","Healing"}}
   -- Scout has already excluded duplicate casts, inaccessible units and short base cooldowns.
+  local mutedUntil={}
+  function M.patternRows(p,v)
+    local rows,groups={},{}
+    local fights,casts,focused=0,0,0
+    for _,f in ipairs(p.recent or {}) do
+      if f.summary then fights=fights+1; casts=casts+f.summary.n end
+      if f.focus then focused=focused+1 end
+    end
+    rows[1]={#(p.recent or {}).." retained encounters    •    "..focused.." targeting you",
+      fights.." fights with cast observations    •    "..casts.." casts    •    Hover Encounters for sequences."}
+    p.watched=p.watched or {}
+    rows[2]={"Spell alerts    •    "..(p.alertMode or "Off"),"Click to cycle Off, Selected or All for this rival. Enable PvP alerts for sampling.",function()
+      p.alertMode=p.alertMode=="Selected" and "All" or p.alertMode=="All" and "Off" or "Selected"
+    end}
+    rows[3]={"Minimum alert gap    •    "..(p.alertGap or 10).."s","Click to cycle 5, 10 and 30 seconds. Alerts appear in local chat.",function()
+      local gap=p.alertGap or 10
+      p.alertGap=gap==5 and 10 or gap==10 and 30 or 5
+    end}
+    for _,a in ipairs(db.observed) do
+      if a.guid==p.guid then
+        local g=groups[a.id] or {last=a,n=0,gaps={}}
+        g.n=g.n+1
+        if a.at and g.newer and g.newer>a.at and g.newer-a.at<=180 then g.gaps[#g.gaps+1]=g.newer-a.at end
+        g.newer=a.at; groups[a.id]=g
+      end
+    end
+    local sorted={}
+    for id,g in pairs(groups) do sorted[#sorted+1]=g end
+    table.sort(sorted,function(a,b) if a.n==b.n then return a.last.id<b.last.id end return a.n>b.n end)
+    for _,g in ipairs(sorted) do
+      local a=g.last
+      local count=#g.gaps
+      table.sort(g.gaps)
+      local detail=count>0 and ("Median observed gap %.1fs (%d)"):format((g.gaps[math.ceil(count/2)]+g.gaps[math.floor(count/2)+1])/2,count) or "No repeat within 180s"
+      rows[#rows+1]={(p.watched[a.id] and "|cffb5ed78Watching|r    " or "")..a.spell.." ×"..g.n,
+        detail.."    •    "..a.when,function() p.watched[a.id]=not p.watched[a.id] or nil end}
+    end
+    return rows,M.classBadge(p.class,p.name).."    •    Last 120 casts across opponents","Click a spell to select it. Observed intervals can miss casts and do not predict readiness."
+  end
   function M.observeAbility(a)
+    M.rivalCast(a)
+    local p=db.rivals[a.guid]
+    if db.alerts and p and (p.alertMode=="All" or p.alertMode=="Selected" and p.watched and p.watched[a.id]) then
+      local now=GetTime()
+      for guid,t in pairs(mutedUntil) do if t<=now then mutedUntil[guid]=nil end end
+      if not mutedUntil[a.guid] then
+        mutedUntil[a.guid]=now+(p.alertGap or 10)
+        M.say(M.classBadge(p.class,p.name).."    •    Observed "..a.spell)
+      end
+    end
     local log=db.observed
-    table.insert(log,1,{guid=a.guid,name=a.name,class=a.class,spell=a.spell,id=a.id,
+    table.insert(log,1,{at=M.read(GetServerTime),guid=a.guid,name=a.name,class=a.class,spell=a.spell,id=a.id,
       when=M.read(date,"%m/%d %H:%M") or "Recent",area=M.read(GetZoneText) or "?",base=a.duration})
     if #log>120 then table.remove(log) end
   end

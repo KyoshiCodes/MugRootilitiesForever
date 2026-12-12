@@ -1,4 +1,8 @@
-# MRF Companion · 0.15.0
+# MRF Companion · 0.16.0
+
+**Compare** uses the totals pasted into Sessions. Choose two character labels and an hourly metric. The chart aligns the latest runs on the right and shows gaps for untimed runs. Hover for values. The summary compares time-weighted rates across timed runs in each current import. Snapshots shows up to 24 changed aggregates per character by import time. Existing sessions start with a baseline on first use. Overlapping exports are never summed together.
+
+Enter a profile name and click Save profile to remember the selections. Choose the name and Load to restore them. Forget character removes its snapshots and associated profiles. All of this stays in companion-local.json. Keep that file private and preserve it when updating.
 
 ## New pages
 
