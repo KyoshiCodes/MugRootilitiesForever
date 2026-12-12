@@ -165,6 +165,8 @@ M.file("home",function()
       if M.levelPath then tool("plan","builds","Leveling builds",M.levelPath.title,M.buildOpen) end
       tool("pvp","scout","PvP analysis","Observed cooldowns, audio and match trends.",M.scoutOpen)
       tool("meter","runs","Run library","Compare repeat farms, protect runs and export data.",M.runsOpen)
+      tool("pvp","intel","Battlefield intelligence","Heatmaps, revenge and class matchups.",M.intelOpen)
+      tool("home","feats","Personal milestones","Leveling, farming and PvP records.",function() M.intelOpen(5) end)
       tool("pvp","stats","PvP statistics","Final blows, attributed deaths and nemesis records.",M.statsOpen)
       tool("plan","tree","Talent tree","View live ranks and plan targets.",M.showTree)
       tool("meter","routes","Farm routes","Review saved farm stops.",M.routesOpen)

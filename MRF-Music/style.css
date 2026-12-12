@@ -19,3 +19,12 @@ footer{margin-top:27px;border-top:1px solid #364040;padding-top:13px}
 @media(max-width:820px){.grid{grid-template-columns:100%}header small{letter-spacing:0}nav button{padding:8px}a{margin-left:0}}
 @media(max-width:420px){main>header small{display:none}}
 section,#screen,iframe{width:100%;min-width:0}#screen{grid-template-columns:minmax(0,1fr)}
+
+.compact main{max-width:560px;padding:10px}
+.compact form,.compact aside,.compact footer,.compact #keys{display:none}
+.compact .grid{display:block}
+.compact header{padding-bottom:6px}
+.compact #message{margin:6px 0}
+.compact h2{font-size:15px;margin:8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact button{padding:6px 9px;font-size:13px}
+.compact strong{font-size:17px}

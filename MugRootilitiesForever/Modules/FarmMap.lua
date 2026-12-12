@@ -26,13 +26,17 @@ M.file("meter",function()
       M.say(r.zone.."    •    "..(r.map and ("%.1f, %.1f"):format(r.x*100,r.y*100) or "Zone only").."    •    Directions need Guide & Travel and Shortest Path.")
     end
   end
+end)
+-- Map drawing is shared by PvP and farming. Neither requires the other.
+do
+  local R=M.read
   local pins,overlay,watch={},nil,nil
   local function clear()
     for _,b in ipairs(pins) do b:Hide(); b.mob=nil end
     overlay=nil
     if watch then watch:SetScript("OnUpdate",nil); watch:Hide() end
   end
-  function M.farmMap(stops)
+  function M.drawMap(stops)
     local w=WorldMapFrame
     local first=stops[1] and stops[1].r.map
     if not first then M.say("This run has no mapped receipts."); return end
@@ -74,17 +78,23 @@ M.file("meter",function()
             pin.text:SetPoint("CENTER"); pin.text:SetTextColor(.54,.95,1)
             pin:RegisterForClicks("LeftButtonUp","RightButtonUp")
             pin:SetScript("OnClick",function(self,button)
-              if button=="RightButton" then clear(); GameTooltip:Hide() else M.navigateStop(self.mob) end
+              if button=="RightButton" then clear(); GameTooltip:Hide() elseif self.mob.pvp then GameTooltip:Hide(); self.mob.open() else M.navigateStop(self.mob) end
             end)
             pin:SetScript("OnEnter",function(self)
               GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(self.mob.name)
-              if self.mob.heat then GameTooltip:AddLine(self.mob.heat.." loot units in this cell",1,.85,.4) end
+              if self.mob.pvp then
+                GameTooltip:AddLine(self.mob.detail,1,.85,.4,true)
+                GameTooltip:AddLine("Click to inspect. Right-click to clear MRF pins.",1,1,1,true); GameTooltip:Show(); return
+              elseif self.mob.heat then GameTooltip:AddLine(self.mob.heat.." loot units in this cell",1,.85,.4) end
               GameTooltip:AddLine("Click for directions. Right-click to clear MRF pins.",1,1,1,true); GameTooltip:Show()
             end)
             pin:SetScript("OnLeave",function() GameTooltip:Hide() end)
             pins[count]=pin
           end
-          if r.heat then
+          if r.pvp then
+            local t=r.heat/r.peak
+            pin.fill:SetColorTexture(.12+.77*t,.51-.39*t,.31-.2*t,.97)
+          elseif r.heat then
             local t=r.heat/r.peak
             pin.fill:SetColorTexture(.15+.7*t,.38-.26*t,.5-.42*t,.93)
           else pin.fill:SetColorTexture(.03,.09,.11,.96) end
@@ -97,4 +107,5 @@ M.file("meter",function()
     watch:SetScript("OnUpdate",draw); watch:Show(); draw()
     return true
   end
-end)
+end
+M.file("meter",function() M.farmMap=M.drawMap end)

@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.10.0 is live and file-verified with all 77 prior files backed up. The user reported 0.9.0 working. Check /mrf runs in game. Keep 0.11.0 separate until requested.
+0.11.0 is live and file-verified. All 78 previous addon files are backed up. Verify /mrf stats and music in game. Keep 0.12.0 separate pending the next upgrade.
+
+0.12.0 adds Intel.lua. PvPStats records numeric map positions for new results and per-rival unanswered deaths. FarmMap shares one overlay between farming and PvP. Combined fight lines retain up to 60 observations. MRFCharacter.milestones tracks first observation on login, level changes, confirmed results and run archival. The browser player keeps the iframe when toggling compact mode. Test map pins, real death recaps and playback next. No other addons have been retired.
 
 0.11.0 adds Modules/PvPStats.lua under the PvP switch. MRFCharacter.pvp.stats retains totals and a bounded history. Profiles store duel results. Only personal PARTY_KILL and fresh player recap hits count. Test actual Forever timestamps, overkill and GUID availability in both environments before considering addon retirement. Module pagination now adapts to 22 modules. Music.lua stores character links. The independent MRF-Music loopback server serves only three static files. No game access. Offline browser tests exclude real playback. See [test steps](../TESTING.md).
 

@@ -37,6 +37,7 @@ M.file("meter",function()
     s.savedAt=M.read(GetServerTime)
     confirm,group=nil,nil
     table.insert(db.saved,1,s)
+    M.checkFeats()
     if view and view.frame:IsShown() then view.refresh() end
     return true
   end

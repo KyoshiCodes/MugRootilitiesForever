@@ -82,7 +82,13 @@ M.file("pvp",function()
           rows[2]={r.casts.." visible hostile casts    •    "..r.cc.." control effects    •    "..r.used.." defensives",r.sampled and "Review timing below. Observation may cover only part of the fight." or "Detailed sampling was off or unavailable."}
           if r.cc>0 and r.used==0 then rows[#rows+1]={"Review defensive timing","No recognized defensive cast recorded. Check cooldowns and whether control prevented use."} end
         end
-        for _,line in ipairs(r and #r.events>0 and r.events or record.lines) do rows[#rows+1]={line,"Encounter timeline"} end
+        local lines=record.combined and record.lines or r and #r.events>0 and r.events or record.lines
+        for _,line in ipairs(lines) do
+          local seconds=tonumber(line:match("^%+(%d+)s")) or 0
+          local label=seconds<5 and "Opening" or seconds>=record.duration-5 and "Closing" or "Midfight"
+          rows[#rows+1]={line,label.."    •    "..seconds.."s of "..record.duration.."s"}
+        end
+        if #lines>=60 then rows[#rows+1]={"Timeline limit","Only the first 60 observations are retained."} end
       else rows[1]={"Choose a fight","Complete an encounter first."} end
     end
     return rows,"PvP Command Center    •    "..(db.alerts and "Watch on" or "Watch off"),v.tab==2 and "Cooldown state alone cannot confirm usability. English direct spell buttons only." or "Visible casts can target anyone. The last 30 fights retain up to 60 detailed events each."

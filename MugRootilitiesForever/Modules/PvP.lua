@@ -12,7 +12,7 @@ M.file("pvp",function()
   end
   local function stamp() return R(date,"%m/%d %H:%M") or "Recent" end
   local function log(text)
-    if fight and #fight.lines<24 then
+    if fight and #fight.lines<60 then
       fight.lines[#fight.lines+1]=("+%ds    %s"):format(GetTime()-fight.start,text)
     end
   end
@@ -73,6 +73,7 @@ M.file("pvp",function()
       local tally=p.duel or {}
       rows[1]={(p.race or p.raceToken or "Unknown race").."    •    "..(p.class or "Unknown class").."    •    Level "..(p.level or "?"),p.guild or "Guild unknown"}
       rows[2]={("%d kills    •    %d deaths to this opponent"):format(tally.k or 0,tally.d or 0),"Verified personal results since 0.11.0    •    Sightings excluded"}
+      rows[3]={"Revenge    •    "..(tally.revenge or 0).." returns",(tally.pending or 0)>0 and "Unanswered deaths    •    "..tally.pending.."    •    "..tally.where or "No unanswered deaths since 0.12.0."}
       for _,e in ipairs(tally.recent or {}) do rows[#rows+1]={e.title,e.info} end
     elseif v.tab==1 then
       rows[1]={p.star and "|cffffd166Marked nemesis|r" or "Unmarked opponent","Click to toggle priority. Marked entries are protected from automatic eviction.",function() p.star=not p.star end}
@@ -121,6 +122,7 @@ M.file("pvp",function()
   local function record(k,line)
     local r=M.currentReport()
     if not r then return end
+    log(line)
     r.sampled=true
     r[k]=r[k]+1
     if #r.events<60 then r.events[#r.events+1]=("+%ds    %s"):format(GetTime()-fight.start,line) end
@@ -369,7 +371,7 @@ M.file("pvp",function()
         end
       end
       push(db.history,{when=stamp(),duration=math.floor(elapsed),area=fight.area,ending=reason or "Combat ended",
-        report=fight.report,blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines})
+        combined=true,report=fight.report,blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines})
     end
     fight=nil
   end

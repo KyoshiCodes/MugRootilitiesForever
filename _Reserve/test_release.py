@@ -287,7 +287,7 @@ local cmd=SlashCmdList.MUGROOTILITIESFOREVER
 local function tap(label,mouse)
  for i=#frames,1,-1 do
   local b=frames[i]
-  if b:IsVisible() and rawget(b,"text") and (label~="PvP" or b.text==label) and b.text:find(label,1,true) then
+  if b:IsVisible() and type(rawget(b,"text"))=="string" and (label~="PvP" or b.text==label) and b.text:find(label,1,true) then
     if not b.scripts.OnClick then b=b.parent end
     if b.scripts and b.scripts.OnClick then b.scripts.OnClick(b,mouse or "LeftButton");return end
   end
@@ -662,3 +662,68 @@ tap("Test song","RightButton");assert(#MRFCharacter.music==0)
 tap("Save / rename");assert(#MRFCharacter.music==1)
 """)
 print("0.11.0 PvP events, recap retry, deduplication, timelines, scopes, name lookup and music bookmarks passed.")
+l=boot("MRFCharacter={enabled={meter=false}}")
+l.execute(ui7+"""
+local p=MRFCharacter.pvp
+local event
+for _,f in ipairs(frames) do if f.events.PARTY_KILL then event=function(...) f.scripts.OnEvent(f,...) end end end
+local t,map=100,42
+function GetTime() return t end
+function GetServerTime() return t end
+function GetZoneText() return "Basin" end
+function GetPlayerInfoByGUID() return "Mage","MAGE","Gnome","Gnome",2,"Rival","Realm" end
+C_Map={GetBestMapForUnit=function() return map end, GetPlayerMapPosition=function() return {GetXY=function() return .13,.32 end} end}
+C_Timer.After=function(_,fn) fn() end
+C_DeathRecap={GetRecapEvents=function() return {{timestamp=t,overkill=0,sourceGUID="Player-2",sourceFlags=64}} end}
+event("PLAYER_DEAD"); t=105;event("PLAYER_DEAD")
+local duel=p.rivals["Player-2"].duel
+assert(duel.pending==2 and not duel.revenge)
+t=110;event("PARTY_KILL",UnitGUID("player"),"Player-3")
+assert(duel.pending==2)
+p.alerts=true
+event("PLAYER_REGEN_DISABLED")
+event("PARTY_KILL",UnitGUID("player"),"Player-2")
+t=115;M.recordCast("casts","test","Enemy cast")
+event("PARTY_KILL",UnitGUID("player"),"Player-2")
+event("PLAYER_REGEN_ENABLED")
+assert(p.stats.revenge==1 and duel.revenge==1 and duel.pending==0)
+assert(MRFCharacter.milestones.revenge1 and MRFCharacter.milestones.level10)
+local fight=p.history[1]
+assert(fight.combined and fight.lines[1]:find("Final blow") and fight.lines[2]:find("Enemy cast"))
+M.commandOpen(fight)
+map=99;t=120;event("PARTY_KILL",UnitGUID("player"),"Player-2")
+map=nil;t=125;event("PARTY_KILL",UnitGUID("player"),"Player-2")
+local cells,n=M.pvpCells(p.stats.recent,"all")
+assert(#cells==2 and n==1 and cells[1].map==42 and cells[1].d==2 and cells[1].k==3)
+assert(#M.pvpCells(p.stats.recent,"bg")==0)
+assert(not M.farmMap)
+local canvas=CreateFrame("Frame")
+function canvas:GetSize() return 1000,800 end
+function canvas:GetEffectiveScale() return 2 end
+WorldMapFrame=CreateFrame("Frame")
+function WorldMapFrame:GetCanvas() return canvas end
+function WorldMapFrame:SetMapID(m) self.map=m end
+function WorldMapFrame:GetMapID() return self.map end
+function WorldMapFrame:GetEffectiveScale() return 1 end
+function ShowUIPanel(f) f:Show() end
+function HideUIPanel(f) f:Hide() end
+cmd("intel");tap("3 kills    •    2 deaths","RightButton")
+assert(WorldMapFrame.map==42 and not MRFPanelIntel:IsShown())
+local pin
+for _,f in ipairs(frames) do if f.parent==canvas and f.kind=="Button" then pin=f end end
+function GameTooltip:Hide() end
+pin.scripts.OnClick(pin,"LeftButton")
+assert(MRFPanelIntel:IsShown())
+tap("Rival-Realm");assert(MRFPanelPvPStats:IsShown())
+cmd("revenge");tap("Matchups");tap("Milestones");tap("Refresh")
+""")
+l=boot("MRFCharacter={enabled={pvp=false}}")
+l.execute(ui7+"""
+cmd("feats");assert(MRFPanelIntel:IsShown())
+assert(M.archiveRun({count=120,net=110000,kills=55,xp=11000}))
+local saved=MRFCharacter.milestones
+assert(saved.items100 and saved.gold10 and saved.kills50 and saved.xp10000)
+MRFCharacter.meter.saved={}; M.checkFeats(60)
+assert(saved.level60 and saved.items100)
+""")
+print("0.12.0 revenge, map isolation, pin drilldown, combined timeline, milestones and disabled providers passed.")

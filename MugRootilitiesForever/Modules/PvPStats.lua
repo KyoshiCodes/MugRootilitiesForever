@@ -22,9 +22,10 @@ M.file("pvp",function()
     local x,y
     if point then x,y=R(function() return point:GetXY() end) end
     local stamp=R(GetServerTime)
-    return {at=stamp,when=R(date,"%Y-%m-%d %H:%M:%S",stamp) or "Recent",
+    local mapped=type(map)=="number" and type(x)=="number" and type(y)=="number" and x>=0 and y>=0 and x<=1 and y<=1 and x+y>0
+    return {map=mapped and map or nil,x=mapped and x or nil,y=mapped and y or nil,at=stamp,when=R(date,"%Y-%m-%d %H:%M:%S",stamp) or "Recent",
       zone=R(GetRealZoneText) or R(GetZoneText) or "Unknown zone",sub=R(GetSubZoneText),
-      pos=x and y and x+y>0 and ("%.1f, %.1f"):format(x*100,y*100) or nil,
+      pos=mapped and ("%.1f, %.1f"):format(x*100,y*100) or nil,
       mode=bg and "bg" or "world",level=R(UnitLevel,"player"),
       seconds=fight and math.floor(GetTime()-fight.start),peak=fight and db.alerts and fight.peak}
   end
@@ -68,11 +69,20 @@ M.file("pvp",function()
     if r then
       r.duel=r.duel or {recent={}}
       add(r.duel,kind)
+      if kind=="d" then
+        r.duel.pending=(r.duel.pending or 0)+1
+        r.duel.where=e.zone
+      elseif (r.duel.pending or 0)>0 then
+        r.duel.pending=0
+        add(r.duel,"revenge"); add(stats,"revenge")
+        e.revenge=true
+      end
       e.k,e.d=r.duel.k or 0,r.duel.d or 0
       push(r.duel.recent,{title=(kind=="k" and "Kill" or "Death").."    •    "..e.when,
         info=e.zone.."    •    "..(e.spell or (kind=="k" and "Personal final blow" or "Death recap"))},12)
     end
     push(stats.recent,e,60)
+    M.checkFeats()
     if view and view.frame:IsShown() then view.refresh() end
   end
   function M.statsKill(guid,fight)
@@ -147,6 +157,7 @@ M.file("pvp",function()
       end
       rows[3]={"Streak    •    "..stats.streak.." current    •    "..stats.best.." best","All modes combined. Any player death event resets your streak."}
       rows[4]={"Unresolved deaths    •    "..stats.unresolved,"All modes. No usable final hit during a visible PvP encounter or battleground. Excluded from K/D."}
+      rows[6]={"Battlefield intelligence","Heatmaps, revenge, class matchups and personal milestones.",function() v.frame:Hide(); M.intelOpen() end}
       rows[5]={"Nemesis standings","Click for head-to-head results. Mark a rival to protect the profile.",function() v.select(7) end}
     elseif v.tab==2 then
       local e=selected or t.lastKill
@@ -156,6 +167,7 @@ M.file("pvp",function()
         rows[2]={e.zone.."    •    "..(e.sub or "").."    "..(e.pos or ""),e.when.."    •    "..(e.mode=="bg" and "BG / arena" or "World").."    •    Your level "..(e.level or "?")}
         rows[3]={"Combat elapsed    •    "..(e.seconds and e.seconds.."s" or "?"),"Peak visible opponents targeting you    •    "..(e.peak or "?")}
         rows[4]={e.kind=="k" and "Confirmed by PARTY_KILL" or e.spell or "Recap final hit",e.kind=="k" and "The final blow event does not provide your ability or damage." or "Damage "..(e.amount or "?").."    •    Overkill "..(e.overkill or "?")}
+        if e.revenge then rows[6]={"Revenge","First personal final blow against this opponent after a confirmed death to them."} end
         local p=db.rivals[e.guid]
         rows[5]={"Head to head at this result    •    "..(e.k or "?").." kills / "..(e.d or "?").." deaths",p and "Click to open this opponent's profile." or "Profile no longer retained.",function() if p then v.frame:Hide(); M.rivalOpen(p) end end}
       end
@@ -186,8 +198,8 @@ M.file("pvp",function()
     if rows[1][5] then table.sort(rows,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end) end
     return rows,top,foot
   end
-  function M.statsOpen(tab)
-    selected=nil; scope=1; filter=1
+  function M.statsOpen(tab,result)
+    selected=result; scope=1; filter=1
     if not view then
       view=M.sheet("PvPStats","MRF   /   PvP statistics",{"Summary","Details","Races","Classes","Zones","History","Nemeses"},build)
       view.scope=M.btn(view.frame,272,489,110,"All",function() selected=nil; scope=scope%#scopes+1; view.select(view.tab) end)

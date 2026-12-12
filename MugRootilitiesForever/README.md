@@ -1,6 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**0.11.0 · WoW Forever · interface 16001**
+**0.12.0 · WoW Forever · interface 16001**
+
+### New in 0.12.0
+
+- **/mrf intel** shows hotspots across your latest 60 PvP results. Click for events or right-click outside combat for up to 40 pins on that map and mode. Click a pin to review the cell. Right-click one to clear. Each cell covers 5% of each map axis. Red indicates more deaths in your sample. These are your positions when results arrived. The map cannot predict danger or track enemy locations. Earlier records lack map IDs.
+- **/mrf revenge** lists retained rivals with unanswered deaths and returns since 0.12.0. Your next personal kill of that opponent closes one streak. Mark important rivals to keep their profiles. Matchups ranks opposing classes by deaths minus kills. Kill share includes group fights and excludes assists.
+- **/mrf command** now combines sightings, observed casts, control effects and final blows in new encounter reviews. Enable PvP sampling for extra details. The first 60 observations are retained for each of 30 fights.
+- **/mrf feats** shows 11 local character milestones. Existing records count when first observed. Dates mark detection. Earned records survive removal of the source run.
+- The separate MRF Music player has a compact view. Press M on the browser page to toggle it.
 
 ### New in 0.11.0
 

@@ -104,3 +104,27 @@ el("copy").onclick = async ()=>{
   catch { el("url").value=link; el("url").select(); message("Press Ctrl+C to copy the selected link."); }
 };
 draw();
+
+function compact(on) {
+  document.body.classList.toggle("compact",on);
+  el("mini").setAttribute("aria-pressed",String(on));
+  el("mini").textContent = on ? "Full library" : "Mini player";
+}
+el("mini").onclick = ()=>compact(!document.body.classList.contains("compact"));
+document.addEventListener("keydown",event=>{
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.closest("input,textarea,[contenteditable]")) return;
+  const key=event.key.toLowerCase();
+  if (key==="/") {
+    event.preventDefault();
+    compact(false);
+    el("url").focus();
+    el("url").select();
+    return;
+  }
+  const id=({m:"mini","[":"back","]":"next",s:"stop"})[key];
+  if (id && !el(id).disabled) {
+    event.preventDefault();
+    el(id).click();
+  }
+});

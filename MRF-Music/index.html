@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MRF Music</title><link rel="stylesheet" href="style.css"><script defer src="player.js"></script></head>
 <body><main>
-<header><strong><span>▥</span> MRF <b>/</b> Music</strong><small>FOREVER &nbsp; • &nbsp; DESKTOP</small></header>
+<header><strong><span>▥</span> MRF <b>/</b> Music</strong><button id="mini" aria-pressed="false">Mini player</button></header>
 <form><input id="url" type="url" required placeholder="Paste YouTube video or playlist URL" aria-label="YouTube link" maxlength="1024">
 <input id="name" placeholder="Optional title" aria-label="Title" maxlength="42"><button class="primary">Load &amp; save</button></form>
 <p id="message" role="status">Select a saved link or paste one from /mrf music.</p>
@@ -13,5 +13,6 @@
 <nav><button id="back">Previous</button><button id="next">Next</button><button id="stop">Stop</button>
 <button id="copy">Copy link</button><a id="open" target="_blank" rel="noopener" hidden>Open on YouTube ↗</a></nav>
 </section><aside><header>Library <small id="count"></small></header><div id="list"></div></aside></div>
+<p id="keys">Page shortcuts · M mini player · [ previous · ] next · S stop · / paste field</p>
 <footer>Saved in this browser. Loading a link connects to YouTube. If embedding is blocked, choose Open on YouTube.</footer>
 </main></body></html>

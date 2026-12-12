@@ -1,6 +1,14 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.11.0 development package
+### 0.12.0 development package
+
+1. Upgrade a test copy with 0.11.0 history. Confirm totals and old encounter reviews still work. Earlier results without map IDs should have no pins.
+2. In world PvP, record a final blow and a player-attributed death. Compare /mrf intel against the player's position. Right-click a row out of combat. Click a pin, select an event and verify its details. Repeat for a battleground if coordinates are available. Check clearing and zoom, then try with Meter disabled.
+3. Check /mrf revenge after two confirmed deaths to one rival. A kill of someone else leaves two unanswered. One personal kill of the rival closes the streak. A second kill earns no further return. Compare Matchups to Classes in /mrf stats.
+4. With sampling enabled, check /mrf command after a fight. Inspect sightings and casts together. Confirm /mrf feats shows your level. Save a qualifying farm run, reload and verify earned milestones persist.
+5. Start MRF Music, load a video and press play. Focus the page outside the video and press M. Confirm continuity and try the bracket keys, S and /. Check typing in the title box.
+
+### 0.11.0 live package
 
 1. On a separate test installation, open /mrf stats. Confirm that prior fights remain in PvP Watch. Check the Statistics buttons in both PvP panels.
 2. Take a personal player final blow. Check /mrf lastkill against the target. Compare race, class, zone and world or battleground counts. An assist alone should add nothing.
@@ -8,7 +16,7 @@
 4. Reload. Check that This login clears, All persists and the saved profile remains. Compare battleground totals after a match. Verify long names and both themes.
 5. Open /mrf music. Save a video, rename, remove, restore and reload. Copy it to the optional desktop player and start playback manually. Check a playlist and Open on YouTube. Disable Music library and verify /mrf stats still works.
 
-### 0.10.0 live package
+### 0.10.0 regression checks
 
 Use expendable sessions when testing removal.
 
