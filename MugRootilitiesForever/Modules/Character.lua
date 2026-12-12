@@ -13,7 +13,7 @@ M.file("home",function()
       if not title or seen[title] or type(rank)~="number" or type(cap)~="number" or cap<=0 then return end
       seen[title]=true
       list[#list+1]={M.icon(icon)..title.."    •    "..rank.." / "..cap,
-        rank>=cap and "At current skill cap" or (cap-rank).." points to current cap"}
+        rank>=cap and "At current skill cap" or (cap-rank).." points to current cap",skill=title,rank=rank,cap=cap}
     end
     for _,id in pairs({R(GetProfessions)}) do
       if type(id)=="number" then add(R(GetProfessionInfo,id)) end
@@ -29,6 +29,7 @@ M.file("home",function()
     table.sort(list,function(a,b) return a[1]<b[1] end)
     return list
   end
+  M.professionRows=skills
   local function build(v)
     local rows={}
     local level=R(UnitLevel,"player") or "?"
@@ -97,13 +98,13 @@ M.file("home",function()
     if #rows==0 then rows[1]={v.tab==1 and "Restore rows under Customize" or "Enable Class Planner","Use Modules to manage optional features."} end
     return rows,top,foot
   end
-  function M.characterOpen()
+  function M.characterOpen(section)
     if not view then
       view=M.sheet("Character","MRF   /   Character",{"Overview","Progress","Gear","Talents","Skills","Stats","Customize"},build)
       M.btn(view.frame,277,489,100,"World",function() view.frame:Hide(); M.worldOpen() end)
-      M.btn(view.frame,384,489,101,"Home",function() view.frame:Hide(); M.action("home") end)
+      M.btn(view.frame,384,489,101,"Today",function() view.frame:Hide(); M.deskOpen(1) end)
       M.btn(view.frame,492,489,100,"Refresh",view.refresh)
     end
-    view.open(1)
+    view.open(type(section)=="number" and section or 1)
   end
 end)

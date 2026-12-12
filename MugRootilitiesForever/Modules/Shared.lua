@@ -57,7 +57,7 @@ end
 function M.sheet(id,title,tabs,build)
   local f=M.panel(id,title,554)
   local v={frame=f,page=1,tab=1}
-  local buttons,rows={},{}
+  local buttons,rows,marks={},{},{}
   local summary=M.flat(f,20,90,(id=="Planner" or id=="Meter") and 430 or 570,"GameFontNormal")
   local footer=M.flat(f,20,532,570,"GameFontHighlightSmall")
   local page=M.flat(f,110,498,72)
@@ -67,6 +67,10 @@ function M.sheet(id,title,tabs,build)
   local width=math.floor(580/#tabs)
   for i,label in ipairs(tabs) do
     buttons[i]=M.btn(f,16+(i-1)*width,52,width-4,label,function() v.select(i) end)
+    local mark=buttons[i]:CreateTexture(nil,"ARTWORK")
+    mark:SetPoint("BOTTOMLEFT",1,1); mark:SetPoint("BOTTOMRIGHT",-1,1); mark:SetHeight(2)
+    M.paint(mark,.84,.69,.32,1)
+    marks[i]=mark
   end
   for i=1,7 do
     local b=M.control(f); b:SetSize(578,50); b:SetPoint("TOPLEFT",16,-115-(i-1)*53)
@@ -88,7 +92,7 @@ function M.sheet(id,title,tabs,build)
     local list,top,bottom=build(v)
     local n=math.max(1,math.ceil(#list/7))
     v.page=math.min(v.page,n)
-    for i,b in ipairs(buttons) do b:SetEnabled(i~=v.tab) end
+    for i,b in ipairs(buttons) do b:SetEnabled(i~=v.tab); marks[i]:SetShown(i==v.tab) end
     page:SetText(v.page.." / "..n); prev:SetEnabled(v.page>1); nextB:SetEnabled(v.page<n)
     summary:SetText(top or ""); footer:SetText(bottom or "")
     for i,row in ipairs(rows) do

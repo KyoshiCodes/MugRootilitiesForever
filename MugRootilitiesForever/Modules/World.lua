@@ -78,13 +78,14 @@ local function build(v)
   local map=area or here()
   local info=map and R(C_Map and C_Map.GetMapInfo,map)
   local top=info and info.name or "Map "..(map or "?")
-  local foot="Click for directions. Right-click a row to map it first. Up to 40 pins per map."
+  local foot="Click for directions. Right-click to map. Shift-click to save to a Dashboard circuit."
   v.map:SetShown(v.tab==1)
   if v.tab==1 then
     v.points=list
     for _,p in ipairs(list) do
       if p.map==map then
         rows[#rows+1]={p.layer.."    •    "..p.name,p.detail,function(mouse)
+          if M.saveStop and R(IsShiftKeyDown) then M.saveStop(p); return end
           if mouse=="RightButton" then display(list,map,p) else M.navigateStop(p) end
         end}
       end

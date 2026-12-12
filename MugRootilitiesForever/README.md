@@ -1,6 +1,17 @@
 # Mug Rootilities Forever (MRF)
 
-**0.16.0 · WoW Forever · interface 16001**
+**0.17.0 · WoW Forever · interface 16001**
+
+### New in 0.17.0
+
+Enable Dashboard and use **/mrf today** for the Field desk. Open it from Character or Dashboard → All tools. Add Today, War Room, Circuit and Stock shortcuts in /mrf dock. The active tab follows your Appearance accent throughout the shared panels.
+
+* **Today** combines supply warnings, bag upgrades, leveling, quests, profession goals, revenge targets, your active circuit and crafting. Click a row to inspect it. Right-click to check it off. Hide completed folds finished tasks. The list resets on the next local date when opened or refreshed. Skill gains start at the first visible reading that day. The next five-point milestone is a planning aid.
+* **/mrf upgrades** ranks bag candidates using the Planner priority and current talent settings. Switch between leveling and PvP stamina weights. Hover to inspect differences, then check item restrictions and set bonuses. Open the enchant and source tools below the list.
+* **/mrf war** sorts rivals by unanswered deaths. Click a rival to fill A and right-click for B. Open either slot for detailed patterns. Local reminders are opt-in and require PvP alerts. They trigger on the first combat sighting of a qualifying rival in each encounter and respect a per-opponent gap of 15, 60 or 120 seconds. Include starred rivals if desired.
+* **/mrf circuit** saves three single-zone routes per character, each with up to 40 points. Save your current location or shift-click a location in /mrf world. Click Show circuit to map it. Right-click Show circuit to order stops by proximity from your position with Meter enabled. This ignores terrain and travel barriers. Click Next stop for directions and right-click it to advance manually. The cursor persists and wraps around. Editing stops or changing order resets it. Shift-click a saved stop to move it first. Right-click a saved stop to remove it.
+* **/mrf stock** combines ingredients across planned crafts and applies shopping targets as minimums. Direct mode counts intermediate goods in your bags. Base mode chooses buy-or-make paths at market prices before counting final ingredient stock. Unpriced chains may be skipped. Partial totals exclude unknowns. Click a shortage for farm suggestions.
+* **/mrf market** ranks changes in crafting margins using the latest capture against the median of at least three complete earlier captures. Filter to positive margins above median or right-click Filter to capture. Select a craft for history. Calculations use current quantities and the Workshop fee. Repeated captures may use identical cached Auctionator quotes. These estimates do not measure completed sales.
 
 ### New in 0.16.0
 

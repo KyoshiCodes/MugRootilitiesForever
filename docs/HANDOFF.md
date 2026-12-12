@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.15.0 is live with all 85 previous files backed up. Check /mrf hud compact, /mrf battle and /mrf shop. Keep 0.16.0 separate until requested.
+0.16.0 is live with all 87 previous files backed up. Check /mrf character, /mrf world and /mrf workshop. Keep 0.17.0 separate until requested.
+
+0.17.0 adds Modules/FieldDesk.lua under Dashboard. MRFCharacter.desk stores checklist dates, skill baselines, rival selection, reminder preferences, circuits and cursors. World forwards shift-clicks. PvP sends first sighting events. Workshop provides its session fee and plan. Shared.lua draws active tab accents. Verify appearance, original-client combat flags, live coordinates, real inventory and prices using TESTING.md. Companion stays at 0.16.0.
 
 0.16.0 adds Character.lua (Dashboard), World.lua (shared map renderer, opt-in merchant visits), Workshop.lua (meter, uses Fieldbook and captured quotes), PvP and Battle rival summaries and charts.py in Companion. Keep companion-local.json private. Validate real world pins, professions, actual rival cast sequences and auction quotes with TESTING.md. Build through _Reserve/build_mrf.py. The Lua tests require lupa with lua51. No new external dependencies.
 

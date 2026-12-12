@@ -885,3 +885,58 @@ assert(p.recent[1].summary.n==1)
 off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
 off.execute(ui7+"""cmd("character");tap("Gear");tap("Stats");cmd("world");tap("Layers")""")
 print("0.16.0 character, map layers, opt-in merchant pins, crafting chains, rival alerts and disabled modules passed.")
+l=boot()
+l.execute(ui7+"""
+local day="2026-12-12"
+local oldDate=date
+local rank=49
+function GetProfessions() return 1 end
+function GetProfessionInfo() return "Alchemy",123,rank,75 end
+function date(fmt,...) if fmt=="%Y-%m-%d" then return day end return oldDate(fmt,...) end
+cmd("today")
+local d=MRFCharacter.desk
+tap("Review equipment","RightButton");assert(d.done.gear)
+tap("Hide completed");assert(d.fold and d.startRanks["skill:Alchemy"]==49)
+rank=50;cmd("today");tap("Today +1","RightButton");assert(d.done["skill:Alchemy"])
+day="2026-12-13";cmd("today");assert(not d.done.gear and d.startRanks["skill:Alchemy"]==50)
+cmd("upgrades");tap("Scoring");assert(d.battle)
+local a=M.saveOpponent("Player-2",{name="Ice",class="MAGE",duel={pending=2,d=2}})
+local b=M.saveOpponent("Player-3",{name="Ember",class="WARLOCK",duel={k=3}})
+cmd("war");tap("Ice");tap("Ember","RightButton");assert(d.a==a.guid and d.b==b.guid)
+tap("Rival reminders");assert(d.warn)
+local before=#logs
+MRFCharacter.pvp.alerts=false;M.rivalReminder(a);assert(#logs==before)
+MRFCharacter.pvp.alerts=true;M.rivalReminder(a);M.rivalReminder(a);M.rivalReminder(b);assert(#logs==before+1)
+local px=.2
+C_Map={GetBestMapForUnit=function()return 42 end,GetPlayerMapPosition=function()return {GetXY=function()return px,.4 end} end}
+cmd("circuit");tap("Save current position");tap("Save current position")
+M.saveStop({name="Other",map=43,x=.4,y=.2,zone="Other"})
+assert(#d.circuits[1]==1)
+px=.7;tap("Save current position");tap("Show circuit","RightButton")
+assert(#d.circuits[1]==2 and d.circuits[1][1].x==.7)
+tap("Next stop","RightButton");assert(d.progress[1]==2)
+cmd("circuit");tap("Next stop","RightButton");assert(d.progress[1]==1)
+tap("70.0, 40.0","RightButton");assert(#d.circuits[1]==1 and not d.progress[1])
+tap("Circuit 1");assert(d.slot==2)
+local prices={[2840]=100,[3576]=200,[2841]=300,[2770]=30,[2771]=50}
+Auctionator={API={v1={GetAuctionPriceByItemID=function(_,id) return prices[id] end}}}
+M.goals.db.plan[2659]=4
+function GetItemCount(id) return 3 end
+cmd("stock")
+local rows,short,spent,owned,unknown,skipped=M.deskStock(false)
+assert(#rows==2 and short[2840]==1 and spent==300 and owned==900 and unknown==0 and skipped==0)
+tap("Materials");assert(d.chain)
+local _,base,cost=M.deskStock(true);assert(base[2770]==1 and cost==80)
+for i=1,3 do M.capturePrices() end
+assert(not M.marginHistory(2659,4))
+prices[2841]=400;M.capturePrices()
+local current,mid,n=M.marginHistory(2659,4)
+assert(current==2720 and mid==1960 and n==3)
+cmd("market");tap("Filter");tap("Bronze Bar");assert(MRFPanelWorkshop:IsShown())
+prices[2770]=nil;prices[2840]=nil;M.capturePrices()
+assert(not M.marginHistory(2659,4))
+local _,_,_,_,missing=M.deskStock(false);assert(missing==1)
+""")
+off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
+off.execute(ui7+"""cmd("today");cmd("upgrades");cmd("stock");cmd("war");cmd("circuit");cmd("market")""")
+print("0.17.0 daily reset, scoring, rivals, reminder limits, circuits, bag costs, margin history and disabled modules passed.")

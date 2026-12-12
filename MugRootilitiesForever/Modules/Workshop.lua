@@ -83,6 +83,8 @@ M.file("meter",function()
     end
     return result
   end
+  M.workshopPlans=plan
+  M.workshopFee=function() return fee end
   local function build(v)
     local rows={}
     local plans=plan()
@@ -160,13 +162,13 @@ M.file("meter",function()
     if #rows==0 then rows[1]={"Plan a recipe first","Enable Fieldbook and Recipe Planner. Add a craft, then refresh."} end
     return rows,top,foot
   end
-  function M.workshopOpen()
+  function M.workshopOpen(spell)
     if not view then
       view=M.sheet("Workshop","MRF   /   Workshop",{"Margins","Chain","History","Market moves"},build)
       view.fee=M.btn(view.frame,276,489,99,"",function() fee=fee==5 and 15 or fee==15 and 0 or 5; view.refresh() end)
       M.btn(view.frame,380,489,100,"Capture",function() M.capturePrices(); view.refresh() end)
       M.btn(view.frame,485,489,111,"Craft desk",function() view.frame:Hide(); M.craftOpen() end)
     end
-    chosen=nil; view.open(1)
+    chosen=type(spell)=="number" and spell or nil; view.open(chosen and 3 or 1)
   end
 end)

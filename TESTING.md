@@ -1,6 +1,14 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.16.0 development package
+### 0.17.0 development package
+
+1. Enable Dashboard. In /mrf today mark and fold a task, reload, then restore it. Review a profession, gain a point and refresh. Check the next day’s baseline. Switch appearance themes and verify the active tab indicator.
+2. Open /mrf upgrades. Compare the top candidate with /mrf gear in both modes and check the enchant and source links.
+3. In /mrf war assign A and B with left and right clicks. Compare their totals with their rival profiles. Test a pending rival in combat with both alert switches on. Check the gap and turn reminders off.
+4. In /mrf circuit save two points while moving. Shift-click a location from the atlas. Order, map and advance the route. Confirm the cursor survives reload. Verify other-zone rejection and switch circuits. Remove test stops.
+5. Check /mrf stock with shared ingredients, manual targets and partial bag coverage. Compare direct and base totals. In /mrf market inspect a craft with four complete samples. Open History and verify the exact craft. Check missing samples and modules disabled.
+
+### 0.16.0 live package
 
 1. Open /mrf character. Compare gear, XP and visible professions with the game. Open a tree, move and hide a row in Customize, reload and restore it. Check the fallback with Class Planner disabled.
 2. Open /mrf world. Compare two zones, hide a layer and map a location. Check the legend, pin clicks, zoom and right-click clearing. Confirm a shop visit is absent until recording is enabled. Visit twice and check for one entry.
@@ -8,7 +16,7 @@
 4. Add Bronze Bar to a recipe plan. In /mrf workshop compare bars versus ore, vary the sale fee and check History after Capture. Confirm missing quotes stay unknown. Check Market moves after four priced samples.
 5. In Companion import two labeled /mrf runs exports. Compare XP and net gold, hover a point, save a profile and reopen. Import a changed snapshot and check the history. Forget a test character and verify removal of linked profiles.
 
-### 0.15.0 live package
+### 0.15.0 regression checks
 
 1. Open /mrf hud compact. Switch pages, adjust /mrf dock slots and reset one page. Use Auto, start the meter, enter combat and check the dock after combat. Check both appearance options and the return to /mrf hud full.
 2. Open /mrf battle after a scored match. Compare a row to earlier results on that map. With alerts enabled, check Abilities after a visible enemy cooldown. Review a profile with Map / spells. Test right-click pins outside combat and verify they show your result position.

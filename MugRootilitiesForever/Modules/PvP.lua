@@ -64,7 +64,7 @@ M.file("pvp",function()
     log("Sighted "..r.name)
     if not fight.active then fight.active=true; add(fight.stats,"fights") end
     local record=save(guid,r)
-    if record then add(record,"seen") end
+    if record then add(record,"seen"); if M.rivalReminder then M.rivalReminder(record) end end
   end
   local dossier,person
   local function profile(v)
