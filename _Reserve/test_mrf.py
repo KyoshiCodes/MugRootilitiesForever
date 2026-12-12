@@ -172,7 +172,7 @@ end
 local cmd=SlashCmdList.MUGROOTILITIESFOREVER
 cmd('check')
 assert(table.concat(logs,' '):find('ingredient check passed'))
-cmd(''); click("More tools  >"); click("New tools  >"); click("<  Main tools")
+cmd(''); for i=2,math.ceil(#M.list/7) do click("Page "..i.." / "..math.ceil(#M.list/7).."  >") end; click("<  Main tools")
 cmd("class")
 assert(MRFPanelCompanion:IsShown())
 for _,k in ipairs({"Druid","Hunter","Mage","Paladin","Priest","Rogue","Shaman","Warlock","Warrior","My class"}) do

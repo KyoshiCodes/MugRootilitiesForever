@@ -2,6 +2,12 @@
 
 ## Checkpoint
 
+0.10.0 is live and file-verified with all 77 prior files backed up. The user reported 0.9.0 working. Check /mrf runs in game. Keep 0.11.0 separate until requested.
+
+0.11.0 adds Modules/PvPStats.lua under the PvP switch. MRFCharacter.pvp.stats retains totals and a bounded history. Profiles store duel results. Only personal PARTY_KILL and fresh player recap hits count. Test actual Forever timestamps, overkill and GUID availability in both environments before considering addon retirement. Module pagination now adapts to 22 modules. Music.lua stores character links. The independent MRF-Music loopback server serves only three static files. No game access. Offline browser tests exclude real playback. See [test steps](../TESTING.md).
+
+## Earlier 0.10.0 checkpoint
+
 0.9.0 is installed. All 72 backup files match 0.8.0, and all 77 installed files match 0.9.0. No other addons or character settings were changed. Live visual validation remains outstanding.
 
 The workspace has advanced to 0.10.0 for separate testing. Runs.lua uses the meter switch and shares the saved array with Meter.lua. New fields are meter.limit, farm, protected and savedAt. A full protected library keeps the incoming session paused. Undo is local to this login. One-minute minimum, observed single enemy zone or explicit tag, and active-time weighting govern comparisons. The export contains manual tab-separated pages. Do not interpret sample sizes or observed ranges as a guarantee. Verify Ctrl+C, multi-part pasting and retained state with the [test guide](../TESTING.md). Keep 0.9.0 live until an upgrade is requested.

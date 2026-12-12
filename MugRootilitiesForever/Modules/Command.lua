@@ -91,8 +91,9 @@ M.file("pvp",function()
     selected=record
     if not view then
       view=M.sheet("Command","MRF   /   PvP Command Center",{"Live","Defensives","Encounters","Review"},build)
-      M.btn(view.frame,290,489,140,"Analysis",function() view.frame:Hide(); M.scoutOpen() end)
-      M.btn(view.frame,442,489,145,"PvP Watch",function() view.frame:Hide(); M.action("pvp") end)
+      M.btn(view.frame,273,489,104,"Statistics",function() view.frame:Hide(); M.statsOpen() end)
+      M.btn(view.frame,382,489,99,"Analysis",function() view.frame:Hide(); M.scoutOpen() end)
+      M.btn(view.frame,486,489,106,"PvP Watch",function() view.frame:Hide(); M.action("pvp") end)
       local elapsed=0
       view.frame:SetScript("OnUpdate",function(_,dt)
         elapsed=elapsed+dt

@@ -613,3 +613,52 @@ assert(#db.saved==11 and db.saved[9].title=="Old 8")
 tap("10 runs");assert(db.limit==20 and #db.saved==11)
 """)
 print("0.10.0 run library, repeat farms, protected overflow, restore and export tests passed.")
+l=boot()
+l.execute(ui7+"""
+local p
+for _,f in ipairs(frames) do if f.events.PLAYER_PVP_KILLS_CHANGED then p=f end end
+local function fire(...) p.scripts.OnEvent(p,...) end
+local now,mode=1000,"none"
+function GetTime() return now end
+function GetServerTime() return now end
+function IsInInstance() return mode~="none",mode end
+function GetZoneText() return "Vale" end
+function GetPlayerInfoByGUID(g)
+ if g=="Player-2" then return "Mage","MAGE","Gnome","Gnome",2,"Test","Realm" end
+end
+local function kill() fire("PARTY_KILL",UnitGUID("player"),"Player-2") end
+cmd("stats"); assert(MRFPanelPvPStats:IsShown())
+fire("PARTY_KILL","Player-3","Player-2")
+kill(); kill()
+local s=MRFCharacter.pvp.stats
+assert(s.world.k==1 and s.all.lastKill.name=="Test-Realm" and s.best==1)
+cmd("lastkill"); tap("Races");tap("By kills");tap("Classes");tap("Zones");tap("History")
+mode="pvp";now=1010
+local pending={}
+C_Timer.After=function(_,fn) table.insert(pending,fn) end
+local hit={timestamp=900,overkill=0,sourceGUID="Player-2",sourceFlags=64,spellName="Test spell"}
+C_DeathRecap={GetRecapEvents=function() return {hit} end}
+fire("PLAYER_DEAD");table.remove(pending,1)();assert(not s.all.lastDeath)
+hit.timestamp=now;table.remove(pending,1)()
+assert(s.bg.d==1 and s.all.race.Gnome.d==1 and s.all.class.MAGE.k==1 and s.streak==0)
+assert(s.all.lastDeath.spell=="Test spell" and s.all.zone.Vale.d==1)
+now=1030;fire("PLAYER_DEAD")
+while #pending>0 do table.remove(pending,1)() end
+assert(s.unresolved==1 and s.all.d==1)
+now=1040;hit.timestamp=now;hit.sourceGUID="Creature-2";fire("PLAYER_DEAD");table.remove(pending,1)()
+assert(s.all.d==1 and s.unresolved==1)
+tap("All   >");tap("World   >");tap("BG / arena   >");tap("Summary");tap("This login   >");tap("Nemeses");tap("Test-Realm");tap("Head to head")
+assert(#MRFCharacter.pvp.rivals["Player-2"].duel.recent==2)
+for i=1,65 do now=now+2;kill() end
+assert(#s.recent==60 and s.all.k==66 and #MRFCharacter.pvp.rivals["Player-2"].duel.recent==12)
+cmd("music");assert(MRFPanelMusic:IsShown())
+assert(not M.youtubeLink("https://youtube.com.evil/watch?v=abcdefghijk"))
+assert(M.youtubeLink("https://music.youtube.com/playlist?list=PL123&x=1")=="https://www.youtube.com/playlist?list=PL123")
+local fields={}
+for _,f in ipairs(frames) do if f.parent==MRFPanelMusic and f.kind=="EditBox" then table.insert(fields,f) end end
+fields[1]:SetText("https://youtu.be/abcdefghijk?si=secret");fields[2]:SetText("Test song");tap("Save / rename")
+assert(MRFCharacter.music[1].url=="https://www.youtube.com/watch?v=abcdefghijk")
+tap("Test song","RightButton");assert(#MRFCharacter.music==0)
+tap("Save / rename");assert(#MRFCharacter.music==1)
+""")
+print("0.11.0 PvP events, recap retry, deduplication, timelines, scopes, name lookup and music bookmarks passed.")

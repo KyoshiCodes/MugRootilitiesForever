@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.10.0 · WoW Forever · interface 16001**
+**0.11.0 · WoW Forever · interface 16001**
+
+### New in 0.11.0
+
+- **/mrf stats** opens PvP statistics. Cycle All, World, BG / arena and This login (resets on reload). Sort race, class and zone tables by kills or deaths. History keeps 60 personal results. Open any result and click its head-to-head row for the rival profile. Mark a nemesis to protect the record. Unmarked profiles can expire at 100 rivals. Each retained profile keeps 12 recent results. Totals survive profile eviction.
+- **/mrf lastkill** shows the latest personal player final blow, with opponent details when known. The event gives no damage or spell. Death attribution requires a recent player final hit in the death recap. Pet kills, assists and honorable kills are excluded. Missing metadata stays unknown. Streaks reset on any death. Historical fights are left unchanged.
+- **/mrf music** saves up to 30 YouTube bookmarks per character. Paste a link in the first box and an optional name below. Pick a saved title and press Ctrl+C. Paste into your browser or MRF Music. Right-click to remove and use Save to restore. The optional desktop player runs separately.
 
 ### New in 0.10.0
 

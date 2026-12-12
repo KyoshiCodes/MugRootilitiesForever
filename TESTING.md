@@ -1,8 +1,16 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.10.0 development package
+### 0.11.0 development package
 
-The live test target remains 0.9.0 until you install 0.10.0. Use expendable sessions when testing removal.
+1. On a separate test installation, open /mrf stats. Confirm that prior fights remain in PvP Watch. Check the Statistics buttons in both PvP panels.
+2. Take a personal player final blow. Check /mrf lastkill against the target. Compare race, class, zone and world or battleground counts. An assist alone should add nothing.
+3. After a death, wait three seconds. Check the recap against the attributed killer and spell. A missing source must never credit your target by guesswork. Open Nemeses, select the opponent, mark them and review Head to head.
+4. Reload. Check that This login clears, All persists and the saved profile remains. Compare battleground totals after a match. Verify long names and both themes.
+5. Open /mrf music. Save a video, rename, remove, restore and reload. Copy it to the optional desktop player and start playback manually. Check a playlist and Open on YouTube. Disable Music library and verify /mrf stats still works.
+
+### 0.10.0 live package
+
+Use expendable sessions when testing removal.
 
 1. Open /mrf runs. Check existing saves and the default limit of 20. Right-click a run to protect it. Reload and verify the star persists.
 2. Tag two runs with different durations using the same label. Under Repeat farms check total XP multiplied by 3,600 and divided by their combined active seconds. Compare the range with the individual hourly rates. Check an untagged multi-zone run is omitted until tagged.

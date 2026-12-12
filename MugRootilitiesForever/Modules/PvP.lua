@@ -33,7 +33,8 @@ M.file("pvp",function()
     if not guid then return end
     local name,realm=R(UnitFullName,u)
     local _,class=R(UnitClass,u)
-    return guid,{name=(name or R(UnitName,u) or "Unknown")..(realm and realm~="" and "-"..realm or ""),class=class}
+    local race,raceToken=R(UnitRace,u)
+    return guid,{race=race,raceToken=raceToken,level=R(UnitLevel,u),guild=R(GetGuildInfo,u),faction=R(UnitFactionGroup,u),name=(name or R(UnitName,u) or "Unknown")..(realm and realm~="" and "-"..realm or ""),class=class}
   end
   local function save(guid,entry)
     if not db.rivals[guid] then
@@ -46,11 +47,14 @@ M.file("pvp",function()
       db.rivals[guid]=entry
     end
     local r=db.rivals[guid]
+    for k,v in pairs(entry) do if v~="Unknown" then r[k]=v end end
     r.last=stamp()
     r.time=R(GetServerTime) or GetTime()
     r.zone=R(GetZoneText) or "Unknown area"
     return r
   end
+  M.saveOpponent=save
+  M.opponentUnit=rival
   local function notice(unit)
     if not fight then return end
     local guid,r=rival(unit)
@@ -65,7 +69,12 @@ M.file("pvp",function()
   local function profile(v)
     local p=person
     local rows={}
-    if v.tab==1 then
+    if v.tab==4 then
+      local tally=p.duel or {}
+      rows[1]={(p.race or p.raceToken or "Unknown race").."    •    "..(p.class or "Unknown class").."    •    Level "..(p.level or "?"),p.guild or "Guild unknown"}
+      rows[2]={("%d kills    •    %d deaths to this opponent"):format(tally.k or 0,tally.d or 0),"Verified personal results since 0.11.0    •    Sightings excluded"}
+      for _,e in ipairs(tally.recent or {}) do rows[#rows+1]={e.title,e.info} end
+    elseif v.tab==1 then
       rows[1]={p.star and "|cffffd166Marked nemesis|r" or "Unmarked opponent","Click to toggle priority. Marked entries are protected from automatic eviction.",function() p.star=not p.star end}
       rows[2]={("%d combat sightings    •    %d of your final blows"):format(p.seen or 0,p.blows or 0),
         "Last seen in "..p.zone.."    •    "..(p.last or "Earlier session")}
@@ -84,7 +93,7 @@ M.file("pvp",function()
       if #rows==0 then rows[1]={"No recent encounters","Individual history begins with new fights in 0.7.0."} end
     end
     v.note:SetShown(v.tab==1)
-    return rows,M.classBadge(p.class,p.name),"Last 12 encounters per opponent. Endings describe your fight and never identify a killer."
+    return rows,M.classBadge(p.class,p.name),v.tab==4 and "Last 12 confirmed results. Deaths require a player killing blow in the recap." or "Last 12 encounters per opponent. An encounter ending alone cannot identify a killer."
   end
   function M.rivalOpen(record)
     if not record then
@@ -95,7 +104,7 @@ M.file("pvp",function()
     if view then view.frame:Hide() end
     person=record
     if not dossier then
-      dossier=M.sheet("Rival","MRF   /   Nemesis profile",{"Profile","Encounters","Zones"},profile)
+      dossier=M.sheet("Rival","MRF   /   Nemesis profile",{"Profile","Encounters","Zones","Head to head"},profile)
       dossier.note=M.entry(dossier.frame,30,360,545,90)
       dossier.note:SetScript("OnEnterPressed",function(self)
         local text=self:GetText():gsub("[|%c]",""):match("^%s*(.-)%s*$")
@@ -334,8 +343,9 @@ M.file("pvp",function()
   M.actions.pvp=function()
     if not view then
       view=M.sheet("PvP","MRF   /   PvP Watch",{"Overview","Nemeses","Cooldowns","Debuffs","Buffs","Fights","Matches"},build)
-      view.alert=M.btn(view.frame,282,489,140,"Alerts off",function() db.alerts=not db.alerts; check(); view.refresh() end)
-      M.btn(view.frame,430,489,159,"Analysis",function() view.frame:Hide(); M.scoutOpen() end)
+      M.btn(view.frame,272,489,96,"Statistics",function() view.frame:Hide(); M.statsOpen() end)
+      view.alert=M.btn(view.frame,373,489,104,"Alerts off",function() db.alerts=not db.alerts; check(); view.refresh() end)
+      M.btn(view.frame,482,489,108,"Analysis",function() view.frame:Hide(); M.scoutOpen() end)
     end
     view.open()
   end
@@ -372,11 +382,13 @@ M.file("pvp",function()
       fight={controls={},recent={},report={events={},cc=0,used=0,casts=0,area=R(GetZoneText) or "Unknown"},focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target"); M.sampleControls()
     elseif ev=="PLAYER_TARGET_CHANGED" then notice("target")
     elseif ev=="PLAYER_DEAD" then
+      if M.statsDeath then M.statsDeath(fight) end
       if fight and fight.active then add(fight.stats,"deaths") end
       finish("Died")
     elseif ev=="PARTY_KILL" then
       if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return end
       if a and a==R(UnitGUID,"player") and type(b)=="string" and b:match("^Player%-") then
+        if M.statsKill and not M.statsKill(b,fight) then return end
         add(area() and db.bg or db.world,"blows")
         local r=db.rivals[b]; if r then add(r,"blows") end
         if fight then
