@@ -2,6 +2,12 @@
 
 ## Checkpoint
 
+0.8.0 is ready for [client testing](../TESTING.md). Start at /mrf home → Layout. The same 20 module switches apply. Paths.lua contains new class and role sequences, with the original three solo paths in Builds.lua. Keep role ordering stable because buildIndex selects a preview and guideIndex identifies the imported sequence. Gear.lua reads gearAuto separately from manual priority. Dashboard.lua uses per-character layouts with ordered and hidden keys. Scout.lua retains casts in memory and keeps pvp.sound preferences. Routes.lua reads live Auctionator prices and FarmMap.lua owns temporary canvas pins. No saved variable reset is required.
+
+Lua tests cover 969 rank steps, both trainer result formats, layouts, enchants, gear, warning throttling, missing scoreboard data, farm estimates, map clicks and legacy records. Verify trainer filtering, actual cooldown availability, sound preferences, zoom alignment and GearQuest instructions in game. Keep personal data out of version control.
+
+## Earlier checkpoints
+
 0.7.0 is ready for [client testing](../TESTING.md). Start at /mrf home. Dashboard.lua registers home and alerts. Builds.lua uses the plan switch and adds a separate Guide target table. Routes.lua reads saved meter runs with optional mob map, x, y and at fields. PvP.lua bounds each local rival to 12 recent encounters and records per-fight focus only with alerts enabled. Existing saved records need no reset. Automated Lua tests cover all 153 steps, isolated import, favorites, repeated focus, note editing, route ranking, unmapped stops, snooze and disabled paths. Confirm visual layout, real talent data, PvP visibility and provider behavior on Forever. No real gameplay simulated by the client yet for this milestone.
 
 The player confirmed 0.5.0 loads but reported missing talent data. Version 0.5.1 adds active trait, specialization and legacy readers and an attributed planning catalog. Confirm /mrf talentcheck in the client. Unknowns are marked and the plan never spends points. Start with [the checklist](../TESTING.md). Record client build, role, active modules, UI scale, observed behavior and any exact Lua error. Preserve character data. Never replace an existing local GuildSnapshot.lua with a packaged template during an update.
@@ -32,8 +38,8 @@ Keep OneForAll for unrelated utilities, GearQuest for its hunt data and equipmen
 
 1. Verify the ten-second meter threshold and the live event signatures in open world, grouped loot and a battleground. Compare a known stack, copper transaction, kill and turn-in to the UI. Track missing data explicitly. Do not infer killers or attach unidentified loot to the current target.
 2. Test real departure cycles at Durotar and Booty Bay. Verify time drift and map boundaries before considering automatic nearby mode by default.
-3. Verify talent ranks, GearQuest score deltas and hunter care at multiple levels. Check the three paths in game before extending them. Expand non-hunter utilities one class at a time.
-4. Verify PvP personal scoreboard fields, repeated result updates and fight timelines against real client events. Improve evidence-based rival attribution, opt-in audio and class cooldown priorities. Full DoT classification and enemy cooldown prediction remain future work.
+3. Verify talent ranks, GearQuest score deltas and hunter care at multiple levels. Compare role paths with actual rank data and trainer costs. Expand non-hunter utilities one class at a time.
+4. Verify PvP personal scoreboard fields, repeated result updates and fight timelines against real client events. Review opt-in audio and base cooldown estimates with real casts. Full DoT classification remains future work.
 5. Add session export, retention controls and confidence estimates for farm comparisons. Check multilingual reputation templates, area loot and XP rollover. Check memory and coverage for the optional QuestieDB index on the actual client.
 6. Evaluate a separate Discord companion only after owner approval for a specific guild and permissions. See [Discord notes](DISCORD.md).
 

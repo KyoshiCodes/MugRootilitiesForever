@@ -1,6 +1,27 @@
 # Mug Rootilities Forever (MRF)
 
-**0.7.0 · WoW Forever · interface 16001**
+**0.8.0 · WoW Forever · interface 16001**
+
+### New in 0.8.0
+
+* **/mrf home → Layout** edits one of three character layouts. Cycle Leveling, PvP and Farming at the bottom. Click a widget to move it up one place, or move the first one to the end. Right-click to toggle visibility. Reset restores just the current layout. Favorites remain separate.
+* **/mrf builds** cycles role suggestions with the bottom button. Previewing leaves Guide alone. Only confirming a copy replaces Guide. Each path contains 51 steps for levels 10–60, checked against the bundled catalog. These are suggestions for testing, with no automatic spending.
+* **/mrf training** opens a five-ability class checklist. At a trainer it lists visible offers, locked levels and known fees. Stars prioritize English class checklist matches. Trainer filters affect coverage. MRF never purchases services or changes filters.
+* **/mrf scout** opens PvP analysis. Enable PvP Watch on Audio to observe visible hostile player casts with readable base cooldowns of at least five seconds. Timers can be wrong after modifiers or resets. Up to 40 observations stay in memory until entering the world again. Choose sounds for targeting, marked rivals, harmful effects or casts with a base cooldown of at least a minute. All four start off and share a 5–30 second gap. Right-click Sound to preview. Performance and Battlefields show win rates and averages from the last 30 verified team results. Missing values are excluded metric by metric.
+* **/mrf routes** shows material time estimates in each Fieldbook run, based on actual drops per active minute. Auction ranks estimated gross gold per hour using current Auctionator cached prices. Open a run to check coverage and hover for up to 12 priced items. Unpriced items and fees are excluded. Nearest first reorders stops using approximate same-map distances, starting near your position when available. It cannot account for terrain. World map opens the first mapped zone and shows up to 40 numbered stops on the viewed map. Click a pin to request directions through Shortest Path. Right-click a pin or close the map to clear.
+* **/mrf gear** keeps your manual priority until you choose Auto. It uses the most invested visible tree for broad stat and enchant suggestions. Ties and missing ranks use class defaults, and partial coverage is flagged. Disable Auto to cycle manual stats. GearQuest scoring stays independent. Enchants checks five equipment slots and links to matching Recipe Planner materials when available. Suggestions require checking cost, level, spec and current enchant. Sources shows tracked GearQuest hunts. Bag upgrade tooltips can show a GearQuest instruction or possible QuestieDB creature source.
+
+| Class | Solo tree | Additional role and primary tree |
+|---|---|---|
+| Druid | Feral Combat | Healer · Restoration |
+| Hunter | Beast Mastery | Damage · Marksmanship |
+| Mage | Frost | Damage · Fire |
+| Paladin | Retribution | Tank · Protection, Healer · Holy |
+| Priest | Shadow | Healer · Holy |
+| Rogue | Combat | PvP · Subtlety |
+| Shaman | Enhancement | Healer · Restoration |
+| Warlock | Affliction | Damage · Destruction |
+| Warrior | Arms | Tank · Protection |
 
 ### New in 0.7.0
 

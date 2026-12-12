@@ -20,13 +20,73 @@ M.file("plan",function()
       {"Divine Intellect",5},{"Precision",3},{"Guardian's Favor",2},{"Templar's Bulwark",1},
       {"Improved Hammer of Justice",3},{"Toughness",1},{"Swift Judgement",1},{"Toughness",4}}
   })[class]
+  local db=MRFCharacter
+  if path then path.role="Solo"; table.insert(M.paths,1,path) end
+  local training={
+    WARRIOR={"Charge","Battle Shout","Sunder Armor","Taunt","Shield Block"},
+    ROGUE={"Sinister Strike","Eviscerate","Kick","Stealth","Vanish"},
+    PRIEST={"Power Word: Shield","Shadow Word: Pain","Heal","Renew","Dispel Magic"},
+    MAGE={"Frostbolt","Frost Nova","Blink","Fireball","Counterspell"},
+    WARLOCK={"Corruption","Life Tap","Drain Life","Shadow Bolt","Fear"},
+    PALADIN={"Judgement","Holy Light","Flash of Light","Righteous Fury","Consecration"},
+    SHAMAN={"Lightning Bolt","Earth Shock","Healing Wave","Windfury Weapon","Ghost Wolf"},
+    HUNTER={"Mend Pet","Arcane Shot","Multi-Shot","Feign Death","Freezing Trap"},
+    DRUID={"Rejuvenation","Healing Touch","Claw","Maul","Mark of the Wild"}}
+  local tips={Tank="Practice threat control and keep a defensive cooldown available for heavy pulls.",
+    Healer="Review efficient heals, dispels and mana before a dungeon.",Damage="Check hit, threat and sustain before committing to a long fight.",
+    PvP="Practice control and escapes against a moving target.",Solo="Prioritize sustain between pulls and learn your interruption tools."}
+  for _,p in ipairs(M.paths) do
+    local first,last
+    for _,r in ipairs(M.talentRef.talents) do
+      if r[5]==p[1][1] then first=r[1] end
+      if r[5]==p[#p][1] then last=r[1] end
+    end
+    p.title=p.title or (M.talentRef.trees[first].." + "..M.talentRef.trees[last])
+    p.tip=p.tip or tips[p.role]
+  end
+  local index=M.paths[db.buildIndex] and db.buildIndex or 1
+  path=M.paths[index]
   M.levelPath=path
+  local function trainingRows()
+    local list,priority={},{}
+    for _,spell in ipairs(training[class] or {}) do priority[spell]=true end
+    local R=M.read
+    local kind=R(C_Trainer and C_Trainer.GetTrainerType)
+    local general=Enum and Enum.TrainerType and Enum.TrainerType.General or 0
+    local total,unknown=0,0
+    if not kind or kind==general then
+      for i=1,R(GetNumTrainerServices) or 0 do
+        local spell,rank,status,req,sub=R(GetTrainerServiceInfo,i)
+        if rank=="available" or rank=="unavailable" or rank=="used" or rank=="header" then
+          status,rank=rank,nil
+        end
+        rank=type(sub)=="string" and sub or type(rank)=="string" and rank or ""
+        if spell and (status=="available" or status=="unavailable") then
+          local cost=R(GetTrainerServiceCost,i)
+          local level=R(GetTrainerServiceLevelReq,i) or (type(req)=="number" and req)
+          local ready=status=="available"
+          if ready then if cost then total=total+cost else unknown=unknown+1 end end
+          list[#list+1]={(priority[spell] and "|cff9ad873* |r" or "")..spell.."  "..(rank or ""),
+            (ready and "Available" or "Locked").."   •   Level "..(level or "?").."   •   "..(cost and (R(GetCoinTextureString,cost) or cost.." copper") or "Cost unknown"),nil,nil,
+            (ready and 0 or 1000)+(priority[spell] and 0 or 100)+(level or 0)}
+        end
+      end
+    end
+    table.sort(list,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]<b[5] end)
+    local top="Visible available fees   •   "..(R(GetCoinTextureString,total) or total.." copper")
+    if unknown>0 then top=top.."    •    "..unknown.." unknown fees" end
+    if #list==0 then
+      top="Class checklist    •    Open a class trainer and refresh for offers."
+      for _,spell in ipairs(training[class] or {}) do list[#list+1]={spell,"Check your spellbook for the latest rank and your trainer for upgrades."} end
+    end
+    return list,top,"Stars highlight class priorities by English name. Only visible trainer services are checked."
+  end
   local view,confirm
-  function M.levelSteps(data)
+  function M.levelSteps(data,chosen)
     local ranks=M.targetRanks(data,{})
     for k in pairs(ranks) do ranks[k]=0 end
     local steps,targets={},{}
-    for _,part in ipairs(path or {}) do
+    for _,part in ipairs(chosen or path or {}) do
       local k=part[1]
       local t=data.byName[k]
       if not t or ranks[k]+part[2]>t.max or M.requirements(data,ranks,t) then return nil,k end
@@ -40,12 +100,14 @@ M.file("plan",function()
   end
   local function build(v)
     local rows={}
+    v.role:SetText(path and path.role.."   >" or "Manual")
+    if v.tab==4 then confirm=nil; return trainingRows() end
     local data=M.scanTalents()
     local steps,targets=M.levelSteps(data)
     local level=M.read(UnitLevel,"player") or 0
     local top=M.classBadge(class,name).."    •    Level "..level
     if not path or not steps or #steps~=51 then
-      return {{"No matching preset",path and ("Check catalog entry "..tostring(targets)) or "Presets cover Hunter, Warlock and Paladin. Click for manual planning.",function() v.frame:Hide(); M.showTree() end}},top
+      return {{"No matching preset",path and ("Check catalog entry "..tostring(targets)) or "Click for manual planning.",function() v.frame:Hide(); M.showTree() end}},top
     end
     local due,unknown=0,0
     for i,s in ipairs(steps) do
@@ -75,18 +137,30 @@ M.file("plan",function()
       else
         rows[7]={confirm and "Confirm replacement of Guide" or "Copy all 51 targets to Guide","Replaces Guide only. Solo, Group and PvP stay intact. No points are spent.",function()
           if not confirm then confirm=true; return end
-          MRFCharacter.plans.Guide=targets; confirm=nil; v.frame:Hide(); M.showTree(steps[1].talent.tab,4)
+          db.guideIndex=index; MRFCharacter.plans.Guide=targets; confirm=nil; v.frame:Hide(); M.showTree(steps[1].talent.tab,4)
         end}
       end
     else
       confirm=nil
       if #rows==0 then rows[1]={"All ranks learned","No outstanding targets."} end
     end
-    return rows,top.."    •    "..path.title,"Suggested solo order. Check live prerequisites. Click a rank to inspect its tree."
+    return rows,top.."    •    "..path.title,"Cycle roles below. Check live prerequisites. Click a rank to inspect its tree."
   end
-  function M.buildOpen()
+  function M.buildOpen(tab)
     confirm=nil
-    view=view or M.sheet("Builds","MRF   /   Leveling builds",{"Overview","Levels 10–60","Outstanding"},build)
-    view.open(1)
+    if not view then
+      view=M.sheet("Builds","MRF   /   Leveling builds",{"Overview","Levels 10–60","Outstanding","Training"},build)
+      for _,e in ipairs({"TRAINER_SHOW","TRAINER_UPDATE","TRAINER_CLOSED"}) do pcall(view.frame.RegisterEvent,view.frame,e) end
+      view.frame:SetScript("OnEvent",function()
+        if view.frame:IsShown() and view.tab==4 then view.refresh() end
+      end)
+      view.role=M.btn(view.frame,278,489,164,"",function()
+        if #M.paths==0 then return end
+        index=index%#M.paths+1; db.buildIndex=index; path=M.paths[index]; M.levelPath=path
+        confirm=nil; view.select(1)
+      end)
+      M.btn(view.frame,450,489,140,"Refresh",function() confirm=nil; view.refresh() end)
+    end
+    view.open(tab or 1)
   end
 end)

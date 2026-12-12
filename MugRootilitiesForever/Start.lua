@@ -14,6 +14,8 @@ local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
   if arg=="dashboard" then arg="home" end
+  if arg=="training" and M.active.plan then M.buildOpen(4); return end
+  if arg=="scout" and M.active.pvp then M.scoutOpen(); return end
   if arg=="builds" and M.active.plan then M.buildOpen(); return end
   if arg=="routes" and M.active.meter then M.routesOpen(); return end
   if arg=="rival" and M.active.pvp then M.rivalOpen(); return end
@@ -32,7 +34,7 @@ local function command(msg)
       M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
     end
   elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
-  else M.say("/mrf • home • builds • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+  else M.say("/mrf • home • builds • training • scout • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
 end
 function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
 frame:RegisterEvent("ADDON_LOADED")

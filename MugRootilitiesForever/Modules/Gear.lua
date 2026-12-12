@@ -39,15 +39,89 @@ M.file("plan",function()
       return item.stats[priority]+(priority=="Stamina" and 0 or item.stats.Stamina*(kind==2 and 1 or .25))
     end
   end
+  local priorities={
+    WARRIOR={"Strength","Strength","Stamina"},PALADIN={"Intellect","Stamina","Strength"},
+    DRUID={"Intellect","Agility","Intellect"},SHAMAN={"Intellect","Strength","Intellect"}}
+  function M.talentPriority(data)
+    local best,tied
+    for i,n in ipairs(data.spent) do
+      if n>0 then
+        if not best or n>data.spent[best] then best=i; tied=false
+        elseif n==data.spent[best] then tied=true end
+      end
+    end
+    local fallback=defaults[class] or "Stamina"
+    if not best or tied then return fallback,"Class default" end
+    local prefix=data.live<#data.rows and "Partial ranks   •   " or ""
+    return priorities[class] and priorities[class][best] or fallback,prefix..data.trees[best],best
+  end
+  local function enchants(priority,tree)
+    local selected=({
+      Agility={1248599,20025,20012,20023,1219587},Strength={20010,20025,20013,20020,20015},
+      Intellect={1248661,20028,false,20024,20014},Spirit={23801,20028,25079,20024,20014},
+      Stamina={20011,20026,false,20020,20015}
+    })[priority]
+    local glove=({MAGE={1213626,25078,25074},PRIEST={25079,25079,25073},DRUID={1248645,false,25079},
+      PALADIN={25079,25072},SHAMAN={1248645,false,25079},WARLOCK={25073,false,25078},WARRIOR={false,false,25072}})[class]
+    if db.gearAuto and tree and glove and glove[tree] then selected[3]=glove[tree] end
+    local list={}
+    if not M.active.recipes then return {{"Enable Recipe Planner","Fieldbook and Recipe Planner provide enchant names and material lists."}} end
+    for i,slot in ipairs({9,5,10,8,15}) do
+      local recipe=M.goals.recipes[selected[i]]
+      local link=R(GetInventoryItemLink,"player",slot)
+      if recipe and link then
+        local enchant=tonumber(link:match("item:%d+:(%d+):"))
+        local state=not enchant and "Unknown enchant" or enchant==0 and "No enchant" or "Enchanted #"..enchant
+        list[#list+1]={M.icon(R(GetInventoryItemTexture,"player",slot))..recipe[1],state.."    •    "..link,function()
+          view.frame:Hide(); M.goals.query=recipe[1]:lower(); M.goals.open("Recipes")
+        end}
+      end
+    end
+    if #list==0 then list[1]={"No matching slots","Equip chest, bracers, gloves, boots or a cloak and refresh."} end
+    return list
+  end
+  local function source(entry)
+    local d=GearQuest and GearQuest.Data
+    local info=R(d and d.GetEntryInstructions,d,entry) or entry.instructions or entry.npc or "See GearQuest for details."
+    return (entry.sourceType or "GearQuest").."    •    "..(entry.zone or "").."    "..info
+  end
+  local function sources()
+    local list={}
+    local tracker=GearQuest and GearQuest.Tracker
+    for _,e in ipairs(R(tracker and tracker.GetTrackedEntries,tracker) or {}) do
+      local title=R(C_Item and C_Item.GetItemInfo or GetItemInfo,e.itemId) or e.name or ("Item #"..tostring(e.itemId))
+      local detail=source(e)
+      list[#list+1]={title,detail,nil,detail}
+    end
+    if #list==0 then list[1]={"No tracked upgrades","Track a gear hunt in GearQuest to see its source and instructions here."} end
+    return list
+  end
+  local function origin(id)
+    local d=GearQuest and GearQuest.Data
+    local entries=R(d and d.GetEntriesByItemId,d,id) or {}
+    if entries[1] then return "\nGearQuest   •   "..source(entries[1]) end
+    local item=LibQuestieDB and LibQuestieDB.Item
+    local npc=LibQuestieDB and LibQuestieDB.Npc
+    local mobs=R(item and item.npcDrops,id) or {}
+    if mobs[1] then return "\nPossible QuestieDB source   •   "..(R(npc and npc.name,mobs[1]) or "NPC #"..mobs[1]) end
+    return ""
+  end
   local function build(v)
     local list,cache,seen={},{},{}
     local kind=v.tab
     local priority=db.gearPriority
     v.priority:SetText(priority)
-    v.priority:SetEnabled(kind~=3)
+    v.auto:SetText(db.gearAuto and "Auto on" or "Auto off")
+    v.auto:SetEnabled(kind~=3 and kind~=5)
+    v.priority:SetEnabled(kind~=3 and kind~=5)
     local footer=kind==3 and "Uses GearQuest’s selected spec. Unscored comparisons are omitted." or
       "Priority + "..(kind==2 and "1.0" or "0.25").." × Stamina. Stamina alone if selected. Check effects and set bonuses."
     if R(InCombatLockdown) then return {{"Refresh after combat","Bag comparisons pause during combat."}},"Equipment",footer end
+    if kind==5 then return sources(),"Tracked GearQuest upgrades","Hover for source instructions. Check level, class and faction in GearQuest." end
+    local why,tree="Manual"
+    if db.gearAuto and kind~=3 then priority,why,tree=M.talentPriority(M.scanTalents()) end
+    if db.gearAuto and kind~=3 then v.priority:SetText(priority); v.priority:SetEnabled(false) end
+    if kind==4 then return enchants(priority,tree),priority.."    •    "..why,"Click for materials. Suggestions only. Check skill, level, cost and existing enchant." end
     local B=C_Container or {}
     local g=GearQuest and GearQuest.Equip
     local function compare(item,bag,s)
@@ -74,7 +148,7 @@ M.file("plan",function()
       end
       local changes=#diffs>0 and table.concat(diffs,"   ") or "See weighted score"
       local title=M.icon(item.icon)..item.name..("    |cff97df71+%.1f|r    •    %s"):format(delta,item.slot[1])
-      local details=("Compare with %s (slot %d)\n%s\nItem level %d to %d\nBag %d, slot %d\nCheck usability, unique limits, enchants and set bonuses."):format(old.name,slot,changes,old.ilvl,item.ilvl,bag,s)
+      local details=("Compare with %s (slot %d)\n%s\nItem level %d to %d\nBag %d, slot %d\nCheck usability, unique limits, enchants and set bonuses."):format(old.name,slot,changes,old.ilvl,item.ilvl,bag,s)..origin(item.id)
       list[#list+1]={title,old.name.."    •    "..changes,nil,details,delta}
     end
     for bag=0,4 do
@@ -85,24 +159,29 @@ M.file("plan",function()
           local id=tonumber(link:match("item:(%d+)"))
           local item=info(link)
           if item and item.need<=UnitLevel("player") and R(g and g.ClassCanWearItem,g,id)~=false and
-             R(C_Item and C_Item.IsEquippableItem or IsEquippableItem,link)~=false then compare(item,bag,s) end
+             R(C_Item and C_Item.IsEquippableItem or IsEquippableItem,link)~=false then item.id=id; compare(item,bag,s) end
         end
       end
     end
     table.sort(list,function(a,b) return a[5]>b[5] end)
     local top=M.classBadge(class,"Bag review").."    •    "..#list.." positive comparisons   •   Hover for details"
+    if kind~=3 then top=M.classBadge(class,priority).."   •   "..why.."    •    "..#list.." upgrades    •    Hover for sources" end
     if #list==0 then list[1]={"No scored improvements",kind==3 and "Requires GearQuest and scored item links." or "Check priority and refresh when item data loads. Empty slots are in Equipment."} end
     return list,top,footer
   end
   function M.gearOpen(tab)
     if not view then
-      view=M.sheet("Gear","MRF   /   Bag upgrades",{"Leveling","PvP","GearQuest"},build)
-      view.priority=M.btn(view.frame,274,489,116,"",function()
+      view=M.sheet("Gear","MRF   /   Bag upgrades",{"Leveling","PvP","GearQuest","Enchants","Sources"},build)
+      view.auto=M.btn(view.frame,272,489,77,"",function()
+        db.gearAuto=not db.gearAuto; view.select(view.tab)
+      end)
+      view.priority=M.btn(view.frame,353,489,80,"",function()
+        db.gearAuto=false
         for i,s in ipairs(stats) do if s==db.gearPriority then db.gearPriority=stats[i%#stats+1]; break end end
         view.select(view.tab)
       end)
-      M.btn(view.frame,395,489,94,"Refresh",view.refresh)
-      M.btn(view.frame,494,489,99,"Equipment",function() view.frame:Hide(); M.planOpen(3) end)
+      M.btn(view.frame,437,489,68,"Refresh",view.refresh)
+      M.btn(view.frame,509,489,86,"Equipment",function() view.frame:Hide(); M.planOpen(3) end)
     end
     view.open(tab)
   end

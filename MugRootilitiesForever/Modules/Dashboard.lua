@@ -79,20 +79,60 @@ end)
 M.file("home",function()
   local pins=MRFCharacter.favorites or {}
   MRFCharacter.favorites=pins
+  local db=MRFCharacter
+  local names={"Leveling","PvP","Farming"}
+  local orders={
+    {"quests","plan","meter","routes","pvp","alerts","travel","scout","gear","goals","training","transit"},
+    {"scout","pvp","alerts","gear","plan","meter","travel","goals","routes","training","quests","transit"},
+    {"routes","meter","goals","travel","alerts","transit","quests","gear","plan","scout","training","pvp"}}
+  local extra={routes={"meter","Farm routes"},gear={"plan","Bag upgrades"},scout={"pvp","PvP analysis"},training={"plan","Training"}}
+  db.layouts=db.layouts or {}
+  db.layout=db.layout or 1
+  local function layout()
+    local i=db.layout
+    if not db.layouts[i] then
+      local l={order={},hidden={}}
+      for j,key in ipairs(orders[i]) do l.order[j]=key; if j>7 then l.hidden[key]=true end end
+      db.layouts[i]=l
+    end
+    return db.layouts[i]
+  end
   local view
   local function build(v)
     local rows={}
     local name,id=UnitClass("player")
     local top=M.classBadge(id,name).."    •    Level "..(R(UnitLevel,"player") or "?").."    •    "..(R(GetZoneText) or "")
+    local l=layout()
+    v.layout:SetText(names[db.layout].."   >")
+    v.reset:SetShown(v.tab==4)
+    if v.tab==4 then
+      for i,key in ipairs(l.order) do
+        local alt=extra[key]
+        local m=M.byID[alt and alt[1] or key]
+        rows[i]={M.icon(m.icon)..i..".  "..(alt and alt[2] or m.title).."     "..(l.hidden[key] and "Hidden" or "|cff9ad873Shown|r"),
+          M.active[m.id] and "Click to move up. Right-click to show or hide." or "Module disabled. Enable it in Modules to display this widget.",function(mouse)
+            if mouse=="RightButton" then l.hidden[key]=not l.hidden[key] or nil; return end
+            local pos=i==1 and #l.order or i-1
+            table.remove(l.order,i); table.insert(l.order,pos,key); v.page=math.ceil(pos/7)
+          end}
+      end
+      return rows,"Editing "..names[db.layout].."    •    Changes saved automatically","Moving the first widget sends it to the end. Reset affects this layout only."
+    end
+    local position={}
+    for i,key in ipairs(l.order) do position[key]=i end
     local function tool(k,key,title,note,open)
+      if v.tab==1 and l.hidden[key] then return end
       if not M.active[k] or (v.tab==2 and not pins[key]) then return end
       local m=M.byID[k]
       rows[#rows+1]={M.icon(m.icon)..(pins[key] and "|cffffd166* |r" or "")..(title or m.title),note or m.description,function(mouse)
         if mouse=="RightButton" then pins[key]=not pins[key] or nil; return end
         v.frame:Hide()
         if open then open() else M.action(k) end
-      end}
+      end,nil,position[key]}
     end
+    tool("pvp","scout","PvP analysis","Observed cooldowns, audio and match trends.",M.scoutOpen)
+    tool("plan","training","Training","Class priorities and visible trainer offers.",function() M.buildOpen(4) end)
+    tool("plan","gear","Bag upgrades","Review stats, enchants and sources.",M.gearOpen)
     if v.tab==1 then
       local free,low=R(M.supplies)
       local xp,cap=R(UnitXP,"player"),R(UnitXPMax,"player")
@@ -114,10 +154,12 @@ M.file("home",function()
       local line=R(M.supplyWarnings)
       tool("alerts","alerts",nil,(MRFCharacter.hudAlerts and MRFCharacter.hudAlerts.on and "Strip on" or "Strip off").."    •    "..(line and line~="" and line or "No warnings"))
       tool("travel","travel",nil,R(M.guide))
+      tool("goals","goals")
+      tool("transit","transit")
+      table.sort(rows,function(a,b) return a[5]<b[5] end)
     else
       if M.levelPath then tool("plan","builds","Leveling builds",M.levelPath.title,M.buildOpen) end
       tool("plan","tree","Talent tree","View live ranks and plan targets.",M.showTree)
-      tool("plan","gear","Bag upgrades","Compare alternatives against worn gear.",M.gearOpen)
       tool("meter","routes","Farm routes","Review saved farm stops.",M.routesOpen)
       tool("meter","drops","Drop explorer","Inspect drops for your current target.",M.dropOpen)
       tool("pvp","rival","Nemesis profile","Select a hostile player first.",M.rivalOpen)
@@ -128,8 +170,9 @@ M.file("home",function()
   end
   M.actions.home=function()
     if not view then
-      view=M.sheet("Home","MRF   /   Dashboard",{"Overview","Favorites","All tools"},build)
-      M.btn(view.frame,465,489,125,"Refresh",view.refresh)
+      view=M.sheet("Home","MRF   /   Dashboard",{"Overview","Favorites","All tools","Layout"},build)
+      view.layout=M.btn(view.frame,278,489,170,"",function() db.layout=db.layout%3+1; view.select(view.tab) end)
+      view.reset=M.btn(view.frame,465,489,125,"Reset layout",function() db.layouts[db.layout]=nil; view.select(4) end)
       local elapsed=0
       view.frame:SetScript("OnUpdate",function(_,dt)
         elapsed=elapsed+dt
@@ -138,7 +181,6 @@ M.file("home",function()
           if view.tab==1 then view.refresh() end
         end
       end)
-      if M.levelPath then M.btn(view.frame,280,489,175,"Leveling builds",function() view.frame:Hide(); M.buildOpen() end) end
     end
     view.open(1)
   end

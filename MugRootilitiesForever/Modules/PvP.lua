@@ -140,7 +140,7 @@ M.file("pvp",function()
     end
   end
   local function check()
-    if not db.alerts then warning:Hide(); return end
+    if not db.alerts then warning:Hide(); if M.pvpSound then M.pvpSound() end; return end
     local n,star=0,nil
     local units={"target","focus"}
     for i=1,40 do units[#units+1]="nameplate"..i end
@@ -170,7 +170,9 @@ M.file("pvp",function()
     local prefs=M.active.alerts and MRFCharacter.hudAlerts or {}
     if prefs.effects==false then debuff=nil end
     if prefs.marked==false then star=nil end
-    warning:SetShown(n>=(prefs.pressure or 1) or star~=nil or not not debuff)
+    local pressure=n>=(prefs.pressure or 1) or star~=nil
+    warning:SetShown(pressure or not not debuff)
+    if M.pvpSound then M.pvpSound(pressure,star,debuff) end
     who:SetText(n>0 and ("|cffff9265Targeting you   •   "..n.." visible opponents|r") or "Harmful effect")
     if star then who:SetText("|cffff875cNemesis targeting you   •   "..star.."|r") end
     effect:SetText(debuff or "Check positioning and defensive cooldowns.")
@@ -302,7 +304,7 @@ M.file("pvp",function()
     if not view then
       view=M.sheet("PvP","MRF   /   PvP Watch",{"Overview","Nemeses","Cooldowns","Debuffs","Buffs","Fights","Matches"},build)
       view.alert=M.btn(view.frame,282,489,140,"Alerts off",function() db.alerts=not db.alerts; check(); view.refresh() end)
-      M.btn(view.frame,430,489,159,"Refresh",view.refresh)
+      M.btn(view.frame,430,489,159,"Analysis",function() view.frame:Hide(); M.scoutOpen() end)
     end
     view.open()
   end

@@ -37,6 +37,8 @@ Media/MRF.tga was converted from the project owner’s supplied Mug Root Beer Fo
 
 The 0.7.0 solo talent sequences are original MRF suggestions checked against the existing attributed Forever catalog. Farming recommendations use this character’s saved observations and optional Fieldbook goals. Navigation uses the installed Shortest Path provider.
 
+0.8.0 extends original suggestions to all nine classes using the same Forever catalog. Enchant suggestions link to the existing OneForAll recipe index. Prices use Auctionator at runtime. GearQuestForever and QuestieDB can supply item sources. The dashboard, PvP analysis, route ordering and map controls are original MRF code.
+
 ## Feature selection
 
 The [WoW Forever community discussion](https://www.reddit.com/r/wowforever/comments/1xjj541/top_10_addons/) highlights quest, auction and map conveniences. [WowUp’s downloaded addons](https://wowup.io/addons) includes Better Vendor Price. The [Leatrix Plus listing](https://www.curseforge.com/wow/addons/leatrix-plus) describes a popular modular toolkit and lists All Rights Reserved. Its code is not part of MRF. These are discovery signals across different audiences, not a ranking of Forever-only users.

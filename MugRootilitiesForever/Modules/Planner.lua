@@ -116,7 +116,7 @@ M.file("plan",function()
     local plan=db.plans[modes[mode]]
     if modes[mode]=="Guide" and M.levelPath then
       local ranks=M.targetRanks(data,{})
-      for _,s in ipairs(M.levelSteps(data) or {}) do
+      for _,s in ipairs(M.levelSteps(data,M.paths[db.guideIndex or 1]) or {}) do
         local t=s.talent
         if (plan[t.key] or 0)>=s.rank and t.rank and s.rank==t.rank+1 and not M.requirements(data,ranks,t) then return t end
       end

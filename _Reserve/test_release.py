@@ -362,3 +362,116 @@ off.execute(ui7+"""cmd("home");tap("All tools");cmd("alerts");tap("PvP")""")
 minimal=boot('class="MAGE"; MRFCharacter={enabled={home=false,alerts=false}}')
 minimal.execute(ui7+"""assert(not M.active.home and not MRFSupplyWarning);cmd("builds");assert(MRFPanelBuilds:IsShown())""")
 print("0.7.0 passed 153 leveling steps, plan isolation, favorites, profiles, HUD, goal caps and routing.")
+# 0.8.0. Verify every rank independently against the loaded class catalog.
+paths=0
+for token in "WARRIOR MAGE PRIEST HUNTER DRUID PALADIN SHAMAN WARLOCK ROGUE".split():
+    player=boot('class="'+token+'"')
+    paths+=player.eval('#M.paths')
+    player.execute(ui7+"""
+    local data=M.scanTalents()
+    assert(#M.paths>=2)
+    for i,p in ipairs(M.paths) do
+      local steps,plan=M.levelSteps(data,p)
+      assert(steps,tostring(plan)); assert(#steps==51)
+      local ranks=M.targetRanks(data,{})
+      for lvl,s in ipairs(steps) do
+        local t=s.talent
+        assert(not M.requirements(data,ranks,t),t.name)
+        assert(s.rank==ranks[t.reference]+1 and s.rank<=t.max)
+        ranks[t.reference]=s.rank
+      end
+      assert(steps[31].talent.tier==7)
+    end
+    cmd("builds");tap("Solo   >");assert(M.levelPath==M.paths[2])
+    tap("Copy all 51");tap("Confirm replacement");assert(MRFCharacter.guideIndex==2)
+    if class=="DRUID" then
+      data.spent={3,25,10}
+      assert(M.talentPriority(data)=="Agility")
+      data.spent={25,25,10}
+      assert(M.talentPriority(data)=="Intellect")
+    end
+    """)
+assert paths==19
+exp=boot("""
+function GetTrainerServiceInfo(i)
+ if i==1 then return "Mend Pet","Rank 3","available" end
+ return "Multi-Shot","unavailable","class",42,"Rank 4"
+end
+function GetNumTrainerServices() return 2 end
+function GetTrainerServiceCost() return 1200 end
+function GetInventoryItemLink(_,slot) if slot==9 then return "item:101:0:0" end end
+GearQuest={Tracker={GetTrackedEntries=function() return {{name="Test",itemId=321,sourceType="quest",instructions="Return to town"}} end}}
+""")
+exp.execute(ui7+"""
+local function visible(s)
+ for _,f in ipairs(frames) do if f:IsVisible() and type(rawget(f,"text"))=="string" and f.text:find(s,1,true) then return true end end
+end
+cmd("training");assert(visible("1200") and visible("Mend Pet") and visible("Level 42"))
+MRFPanelBuilds:Hide()
+cmd("home");tap("Layout")
+local db=MRFCharacter
+tap("2.  Class Planner");assert(db.layouts[1].order[1]=="plan")
+tap("1.  Class Planner","RightButton");assert(db.layouts[1].hidden.plan)
+tap("Leveling   >");assert(db.layout==2 and not db.layouts[2].hidden.plan)
+tap("PvP   >");tap("Farming   >");assert(db.layouts[1].hidden.plan)
+tap("Reset layout");assert(not db.layouts[1].hidden.plan)
+MRFPanelHome:Hide()
+cmd("gear");tap("Enchants");assert(visible("No enchant"))
+tap("Auto off");assert(db.gearAuto);tap("Sources");assert(visible("Return to town"))
+tap("Enchants");tap("Enchant Bracer");assert(M.goals.query:find("enchant bracer",1,true))
+""")
+major.execute(ui7+"""
+MRFPanelPvP:Hide()
+local d=MRFCharacter.pvp
+local stats=M.matchStats({{damage=2,won=true},{won=false},{damage=0,won=true}})
+assert(stats.damage.n==2 and stats.damage.sum==2 and stats.games==3 and stats.wins==2)
+local function cast(cast,id)
+ for _,f in ipairs(frames) do
+  if f.events.UNIT_SPELLCAST_SUCCEEDED and f.events.PLAYER_ENTERING_WORLD then
+    f.scripts.OnEvent(f,"UNIT_SPELLCAST_SUCCEEDED","target",cast,id)
+  end
+ end
+end
+local played=0
+function PlaySound() played=played+1 end
+function GetSpellBaseCooldown(i) return 65000 end
+d.alerts=true
+cmd("scout");tap("Audio");tap("Long cooldown")
+cast("A",101);cast("A",101);cast("B",102);assert(played==1)
+tick=tick+15;cast("A",101);assert(played==1)
+cast("C",102);assert(played==2)
+d.alerts=false;tick=tick+35;cast("D",101);assert(played==2)
+tap("Enemy casts");tap("Performance");tap("Battlefields")
+""")
+l.execute(ui7+"""
+local run=MRFCharacter.meter.saved[1]
+local mob=run.mobs["400@Durotar"]
+mob.map,mob.x,mob.y=1411,.508,.135
+MRFCharacter.fieldbook.goals[100]=9
+assert(M.farms(1)[1].details[1]:find("4.0 min",1,true))
+assert(#M.farms(5)==0)
+Auctionator={API={v1={GetAuctionPriceByItemID=function(_,id) if id==100 then return 5000 end end}}}
+local a=M.farms(5)[1];assert(a.value==1.5 and a.rate==45)
+local stops={{r=mob},{r={map=1411,x=.01,y=.03}},{r={map=2,x=.02,y=.02}}}
+local order=M.nearestStops(stops,1411,.02,.02)
+assert(order[1]==stops[2] and order[2]==stops[1] and order[3]==stops[3])
+GameTooltip.Hide=function() end
+local canvas=CreateFrame("Frame")
+function canvas:GetSize() return 1000,800 end
+function canvas:GetEffectiveScale() return 2 end
+WorldMapFrame=CreateFrame("Frame")
+function WorldMapFrame:GetCanvas() return canvas end
+function WorldMapFrame:SetMapID(m) self.map=m end
+function WorldMapFrame:GetMapID() return self.map end
+function WorldMapFrame:GetEffectiveScale() return 1 end
+function ShowUIPanel(f) f:Show() end
+assert(M.farmMap(a.stops))
+for _,b in ipairs(frames) do
+ if b.parent==canvas and b.kind=="Button" then
+  b.scripts.OnClick(b,"LeftButton");b.scripts.OnClick(b,"RightButton")
+  assert(not b.shown);pinTest=true
+ end
+end
+assert(pinTest)
+""")
+print("0.8.0 passed 969 ranks, 19 paths, training, layouts, gear, alerts, match analytics, ETA, prices and map pins.")

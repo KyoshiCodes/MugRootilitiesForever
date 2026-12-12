@@ -1,5 +1,13 @@
 # Test Mug Rootilities Forever (MRF)
 
+### MRF 0.8.0 in-game checks
+
+1. Run /mrf check and confirm 0.8.0. In /mrf home → Layout move the second widget up, hide a widget with right-click, switch to Farming and return. After /reload verify each layout and favorites. Repeat in both themes.
+2. In /mrf builds compare Solo and a role path through levels 40 and 60. Preview without copying and confirm Guide stays intact. Check /mrf training away from a trainer, then at your class trainer. Compare a known rank, level and fee before and after changing a filter.
+3. In /mrf scout → Audio preview a sound. Enable PvP Watch and one trigger. Compare visible enemy casts and the warning gap in combat. Check that disabling it silences warnings. Stay through a final scoreboard and compare Performance and Battlefields with Matches. Note any hidden client fields.
+4. Save a /mrf meter run with multiple mapped enemies. In /mrf routes compare original and nearest order. Open World map outside combat, zoom, change zones and right-click a pin to clear. Check one material estimate against actual units and time. Compare a priced stack with Auctionator and verify that Net gold remains unchanged.
+5. In /mrf gear test manual and Auto priorities against your live talents. Click a suggested enchant and verify its recipe. Check one tracked GearQuest hunt, then disable optional providers and repeat. Report any Lua error, UI scale, class, active theme and exact reproduction steps.
+
 ### MRF 0.7.0 in-game checks
 
 1. Confirm /mrf check shows 0.7.0. In /mrf home → All tools, right-click Farm routes and check Favorites after /reload. Check both themes and a disabled module. Confirm the overview updates XP and bag space.
