@@ -1,6 +1,18 @@
 # Mug Rootilities Forever (MRF)
 
-**0.17.0 · WoW Forever · interface 16001**
+**0.18.0 · WoW Forever · interface 16001**
+
+### New in 0.18.0
+
+With Dashboard enabled, open **/mrf hub** from the Field desk or All tools. Hub, Timeline, Wishlist and Harvest are available as compact dock shortcuts. The hub stores its records locally in WoW SavedVariables. No desktop software is required.
+
+* **/mrf alts** saves a character only when you click Save this character or opt in to logout updates with a right-click. Repeat on each alt. The account total sums last recorded gold across realms. Character cards show progress toward the next level and changes since the previous capture. Click a card for bags. Right-click twice to forget its snapshot. If deleting another character, turn off its logout setting on that character to prevent a new snapshot.
+* **/mrf inventory**, **/mrf find 2770** and **/mrf trades** show recorded items and profession ranks. Search by ID or cached localized name. Hover for owners and dates. Clear the filter at the top. The scan covers backpack and four equipped bags. Bank, mail, equipment, transfer restrictions and guild storage are outside this view. Unavailable bag scans and missing skill lists retain prior readings with a stale marker. Check after login, opening the skill window if necessary.
+* **/mrf timeline** compares the latest 5, 10 or 20 attributed results with the preceding equal window when available. Click the summary for World, BG / arena or All. Right-click for window size. Two deaths to a player in the current window flag a repeat threat. Click a threat or result to filter, right-click a result for a retained profile. The source holds up to 60 recent results.
+* **/mrf wishlist** cycles between 40 saved targets, tracked GearQuest hunts and bag upgrades. Click an entry to save its source instructions, including dungeon details when provided. Use **/mrf wish 1234** to add an item ID. Hover for details. Right-click a saved target to remove it. Leveling and PvP deltas use the current stat priority against comparable equipped slots. Item cache, supported slots and visible stats limit comparisons.
+* **/mrf harvest** saves manual gathering spots. Optional recording recognizes selected mining and herbalism cast IDs. It stores the player's position and up to 100 recent spots, merging close repeats. These observations cannot confirm a node or its loot. Click a spot to add it to the current circuit. Optional advancement checks map proximity every second for circuits with two or more stops. It changes the stop index only. Close points may need manual advancement. No movement or gathering is automated.
+* **/mrf yields** optionally tags new Meter sessions with the active nonempty circuit at session start. Save timed runs to compare net gold and current Auctionator loot estimates per active hour. Routes group by slot, map and ordered coordinates. The tag does not prove you traveled the route. Unpriced quantities are shown separately. Net gold includes purchases and sales, so adding estimated loot to it can double count. Click a row to inspect the latest run.
+* **/mrf audit** now compares Altoholic, Overlord and GearQuest with the new tools. Keep DataStore for dependent addons. Shared bounties, guild activity, banks and full gear source catalogs still need their providers.
 
 ### New in 0.17.0
 

@@ -940,3 +940,67 @@ local _,_,_,_,missing=M.deskStock(false);assert(missing==1)
 off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
 off.execute(ui7+"""cmd("today");cmd("upgrades");cmd("stock");cmd("war");cmd("circuit");cmd("market")""")
 print("0.17.0 daily reset, scoring, rivals, reminder limits, circuits, bag costs, margin history and disabled modules passed.")
+l=boot()
+l.execute(ui7+"""
+local user="First"
+function UnitFullName() return user,"Realm" end
+local money=42000
+function GetMoney() return money end
+function GetProfessions() return 1 end
+function GetProfessionInfo() return "Mining",123,80,150 end
+C_Container.GetContainerNumSlots=function(i) return i==0 and 3 or 0 end
+C_Container.GetContainerItemInfo=function(b,i) if i<3 then return {itemID=2770,stackCount=i} end end
+local roster=MRFAccount.roster
+cmd("hub");assert(not next(roster))
+tap("Save this character");local a=roster["First-Realm"]
+assert(a.items[2770]==3 and a.skills.Mining.rank==80 and a.money==42000)
+tap("Hide character cards");assert(MRFCharacter.hub.fold);tap("Show character cards")
+money=43000;C_Container.GetContainerNumSlots=nil;M.captureAlt()
+a=roster["First-Realm"];assert(a.change==1000 and a.stale and a.items[2770]==3)
+GetProfessions=nil
+C_Container.GetContainerNumSlots=function() return 1 end
+C_Container.GetContainerItemInfo=function() error("unavailable") end
+tap("Save this character","RightButton");fire("PLAYER_LOGOUT")
+a=roster["First-Realm"];assert(a.stale and a.items[2770]==3 and a.skillsStale and a.skills.Mining.rank==80)
+tap("Save this character","RightButton")
+user="Second";cmd("alts");tap("Save this character");tap("First-Realm");tap("Trades");tap("First-Realm","RightButton")
+cmd("find 2770");cmd("inventory");cmd("alts");tap("Second-Realm","RightButton");tap("Second-Realm","RightButton")
+assert(roster["First-Realm"] and not roster["Second-Realm"])
+cmd("wish 77");assert(MRFCharacter.hub.wishes[77])
+GearQuest={Tracker={GetTrackedEntries=function() return {{itemId=88,name="Helm",sourceType="Dungeon",zone="Test cavern"}} end}}
+tap("Saved targets");tap("Test cavern");assert(MRFCharacter.hub.wishes[88].zone=="Test cavern")
+function C_Item.GetItemInfo(id) return "Hat","item:"..id,2,30,10,"Armor","Cloth",1,"INVTYPE_HEAD",123 end
+function GetInventoryItemLink() return "item:66" end
+function GetItemStats(link) if link=="item:88" then return {Agility=8,Stamina=8} end return {Agility=4,Stamina=4} end
+local x,y=M.wishScores(88,"Agility");assert(x==5 and y==8)
+local p=MRFCharacter.pvp
+for i=1,20 do p.stats.recent[i]={kind=i<=2 and "d" or "k",mode="world",guid="Player-2",name="Fixture",class="MAGE"} end
+cmd("timeline");tap("Repeat threat");tap("Clear opponent");tap("Previous 10","RightButton")
+local px=.2
+C_Map={GetBestMapForUnit=function()return 42 end,GetPlayerMapPosition=function()return {GetXY=function()return px,.4 end} end}
+cmd("harvest");tap("Save gathering spot");tap("Manual spot")
+px=.7;tap("Save gathering spot");tap("70.0, 40.0")
+local d=MRFCharacter.desk;assert(#d.circuits[1]==2)
+tap("Automatic advancement");px=.2;M.stepCircuit();assert(d.progress[1]==2)
+M.stepCircuit();assert(d.progress[1]==2)
+px=.7;M.stepCircuit();assert(d.progress[1]==1)
+tap("Gathering cast history")
+for _,f in ipairs(frames) do if f.events.UNIT_SPELLCAST_SUCCEEDED then f.scripts.OnEvent(f,"UNIT_SPELLCAST_SUCCEEDED","player","abc",2575) end end
+assert(MRFCharacter.hub.nodes[1].name=="Mining")
+M.markNode("Mining");assert(MRFCharacter.hub.nodes[1].visits==2)
+assert(not M.circuitTag());cmd("yields");tap("Tag new Meter runs");local t=M.circuitTag();assert(t)
+local clock=10
+function GetTime() return clock end
+cmd("meter");tap("Start")
+assert(MRFCharacter.meter.pending.circuit.key==t.key)
+clock=70;tap("Save run")
+assert(MRFCharacter.meter.saved[1].circuit.key==t.key)
+Auctionator={API={v1={GetAuctionPriceByItemID=function(_,id) if id==2770 then return 20 end end}}}
+MRFCharacter.meter.saved={{title="One",net=-200,elapsed=900,circuit=t,items={{id=2770,n=3},{id=2771,n=4}}},{title="Two",net=500,elapsed=1800,circuit=t,items={}}}
+local g=M.routeReturns()[t.key]
+assert(g.net==300 and g.seconds==2700 and g.loot==60 and g.missing==4 and g.n==2)
+cmd("yields");cmd("audit");tap("Compare")
+""")
+off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
+off.execute(ui7+"""cmd("hub");cmd("timeline");cmd("wishlist");cmd("harvest");cmd("yields")""")
+print("0.18.0 local snapshots, bag retention, trades, stat deltas, timelines, gathering, circuits and weighted returns passed.")

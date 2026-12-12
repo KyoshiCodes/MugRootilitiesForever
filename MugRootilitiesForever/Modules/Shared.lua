@@ -99,6 +99,14 @@ function M.sheet(id,title,tabs,build)
       local r=list[7*(v.page-1)+i]
       row.data=r; row.button:SetShown(r~=nil)
       if r then row.title:SetText(r[1]); row.note:SetText(r[2] or "") end
+      if r and r.progress and r.progress>0 then
+        if not row.fill then
+          row.fill=row.button:CreateTexture(nil,"ARTWORK")
+          row.fill:SetPoint("BOTTOMLEFT",1,1); row.fill:SetHeight(3)
+          M.paint(row.fill,.84,.69,.32,.92)
+        end
+        row.fill:SetWidth(math.max(1,576*math.min(1,r.progress))); row.fill:Show()
+      elseif row.fill then row.fill:Hide() end
     end
   end
   function v.open(tab) f:Show(); v.select(tab or v.tab) end

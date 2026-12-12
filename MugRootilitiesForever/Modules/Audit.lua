@@ -2,6 +2,7 @@ local _,M=...
 -- Compare live addon presence with actual module state. No enable/disable calls.
 local checks={
   {
+    {"Altoholic","home","Compare alt levels, bag stock, professions and gold. Keep for mail, banks and guild coverage."},
     {"HunterForever","hunter","Standalone and embedded hunter tools share /hf. Choose one."},
     {"HunterAmmoForever","bar","Compare the field bar. Keep external auto-buy or broker features if needed."},
     {"HunterGod","hunter","Check vendor maps, timers and pet reminders before dropping either overlay."},
@@ -22,6 +23,7 @@ local checks={
     {"ElvUI_MerathilisUI","style","Optional panel texture and external interface customization."},
     {"TomTom","journal","Optional waypoint functionality for recorded sightings."}
   },{
+    {"DataStore","home","Keep for Altoholic and dependent modules. MRF snapshots have separate storage."},
     {"Overlord","pvp","Guild and faction war fronts remain external."},
     {"HeadHunter","pvp","Shared bounties remain external. MRF stores personal rivals."},
     {"Capping","pvp","Objective and battlefield timers remain external."},
@@ -43,6 +45,9 @@ local function build(v)
       {"BetterVendorPrice","vendor","Tooltip sell prices","Keep for restacking and extra bag advice."},
       {"GatheringTracker","meter","Solo sessions, exports and historic routes","Keep for shared gathering sessions."},
       {"HeadHunter","pvp","Rivals, observed abilities and personal results","Keep for shared bounties."},
+      {"Altoholic","home","Manual alt snapshots and bag counts","Keep bank, guild, mail and calendar views. Keep DataStore while used by other addons."},
+      {"Overlord","pvp","Local repeat threats and combat trends","Keep for shared faction and guild war tracking."},
+      {"GearQuestForever","plan","Wishlist and bag ranking","Keep as provider of tracked gear sources and dungeon instructions."},
       {"OneForAll","transit","Transport timing, recipe data and talent references","Keep other OneForAll features. Compare individual popups."}
     }
     for i,a in ipairs(pairsToCheck) do

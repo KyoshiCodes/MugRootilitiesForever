@@ -1,6 +1,15 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.17.0 development package
+### 0.18.0 development package
+
+1. Use /mrf alts on two characters. Confirm no capture by default, then save both. Compare the level bars, balances, skills and /mrf find results with each character. Enable logout updates on one, move a stack, log out and check the timestamp from the other. Disable updates afterward.
+2. Review /mrf timeline after PvP. Change scope and size. Check repeat threats against confirmed deaths and inspect a retained profile.
+3. Save a bag upgrade and a tracked GearQuest hunt in /mrf wishlist. Compare both score columns against Gear. Reload and remove a test target. Check the fallback with no provider or uncached item.
+4. Use /mrf harvest to save two separated stops and add them to an empty circuit. Turn on advancement and approach them in order. Verify the cursor and manual controls. Test gathering history with a known herb or ore and verify it stops recording when disabled.
+5. Turn on /mrf yields tagging, start a new Meter session, save after one minute, then repeat at a different duration. Verify net gold per total active hour and unpriced loot. Check a changed circuit stays separate. Turn tagging off.
+6. Check /mrf audit → Compare, active tab accents, folded cards, both themes and disabled module fallbacks. Leave standalone addons installed during verification.
+
+### 0.17.0 live package
 
 1. Enable Dashboard. In /mrf today mark and fold a task, reload, then restore it. Review a profession, gain a point and refresh. Check the next day’s baseline. Switch appearance themes and verify the active tab indicator.
 2. Open /mrf upgrades. Compare the top candidate with /mrf gear in both modes and check the enchant and source links.
@@ -8,7 +17,7 @@
 4. In /mrf circuit save two points while moving. Shift-click a location from the atlas. Order, map and advance the route. Confirm the cursor survives reload. Verify other-zone rejection and switch circuits. Remove test stops.
 5. Check /mrf stock with shared ingredients, manual targets and partial bag coverage. Compare direct and base totals. In /mrf market inspect a craft with four complete samples. Open History and verify the exact craft. Check missing samples and modules disabled.
 
-### 0.16.0 live package
+### 0.16.0 regression checks
 
 1. Open /mrf character. Compare gear, XP and visible professions with the game. Open a tree, move and hide a row in Customize, reload and restore it. Check the fallback with Class Planner disabled.
 2. Open /mrf world. Compare two zones, hide a layer and map a location. Check the legend, pin clicks, zoom and right-click clearing. Confirm a shop visit is absent until recording is enabled. Visit twice and check for one entry.

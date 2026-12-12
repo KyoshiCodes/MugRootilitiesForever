@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.16.0 is live with all 87 previous files backed up. Check /mrf character, /mrf world and /mrf workshop. Keep 0.17.0 separate until requested.
+0.17.0 is live with all 90 previous files backed up. Check /mrf today, /mrf war, /mrf circuit and /mrf stock. Keep 0.18.0 separate until requested.
+
+0.18.0 adds Modules/Hub.lua and Harvest.lua after FieldDesk under Dashboard. Account snapshots use MRFAccount.roster by character and realm. MRFCharacter.hub stores recording options, targets and gathering positions. Meter tags fresh runs only. Keep SavedVariables private. Verify real bag reads at logout, gathering spell IDs, map threshold, gear caching and auction coverage using TESTING.md. Existing external providers remain installed. Companion stays at 0.16.0.
 
 0.17.0 adds Modules/FieldDesk.lua under Dashboard. MRFCharacter.desk stores checklist dates, skill baselines, rival selection, reminder preferences, circuits and cursors. World forwards shift-clicks. PvP sends first sighting events. Workshop provides its session fee and plan. Shared.lua draws active tab accents. Verify appearance, original-client combat flags, live coordinates, real inventory and prices using TESTING.md. Companion stays at 0.16.0.
 

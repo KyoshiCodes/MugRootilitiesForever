@@ -47,6 +47,7 @@ M.file("meter",function()
     if not current then
       current={title=zone().."    "..(R(date,"%m/%d %H:%M") or ""),elapsed=0,xp=0,income=0,net=0,rep=0,
         kills=0,count=0,items={},mobs={},factions={}}
+      if M.circuitTag then current.circuit=M.circuitTag() end
       db.pending=current
     end
     baseline(); start=GetTime(); selected=nil

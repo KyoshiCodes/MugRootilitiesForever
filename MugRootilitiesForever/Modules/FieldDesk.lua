@@ -130,6 +130,7 @@ M.file("home",function()
     db.progress[db.slot]=nil
     list[#list+1]={name=p.name,map=p.map,x=p.x,y=p.y,zone=p.zone,detail=p.zone.."    •    Saved stop",layer="S"}
     M.say("Saved "..p.name.." to circuit "..db.slot..".")
+    return true
   end
   local function circuit()
     local list=stops()
@@ -279,11 +280,14 @@ M.file("home",function()
     end
     return pages[v.tab]()
   end
+  function M.refreshCircuit()
+    if view and view.tab==4 and view.frame:IsShown() then view.refresh() end
+  end
   function M.deskOpen(i)
     if not view then
       view=M.sheet("FieldDesk","MRF   /   Field desk",{"Today","Upgrades","War Room","Circuits","Stock","Market"},build)
       M.btn(view.frame,276,489,101,"Character",jump(M.characterOpen))
-      M.btn(view.frame,383,489,101,"Atlas",jump(M.worldOpen))
+      M.btn(view.frame,383,489,101,"Hub",jump(M.hubOpen))
       M.btn(view.frame,490,489,101,"Refresh",view.refresh)
     end
     view.open(i or 1)

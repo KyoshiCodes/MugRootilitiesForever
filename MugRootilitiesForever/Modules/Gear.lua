@@ -55,6 +55,25 @@ M.file("plan",function()
     local prefix=data.live<#data.rows and "Partial ranks   •   " or ""
     return priorities[class] and priorities[class][best] or fallback,prefix..data.trees[best],best
   end
+  function M.wishScores(id,priority)
+    if R(InCombatLockdown) then return end
+    local _,link=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+    local target=link and info(link)
+    if not target or not target.stats then return end
+    local best={}
+    for j=2,#target.slot do
+      local worn=R(GetInventoryItemLink,"player",target.slot[j])
+      local old=worn and info(worn)
+      if old and old.stats then
+        if old.link==link then return 0,0 end
+        for kind=1,2 do
+          local delta=score(target,kind,priority)-score(old,kind,priority)
+          best[kind]=math.max(best[kind] or -math.huge,delta)
+        end
+      end
+    end
+    return best[1],best[2]
+  end
   local function enchants(priority,tree)
     local selected=({
       Agility={1248599,20025,20012,20023,1219587},Strength={20010,20025,20013,20020,20015},
@@ -91,7 +110,7 @@ M.file("plan",function()
     for _,e in ipairs(R(tracker and tracker.GetTrackedEntries,tracker) or {}) do
       local title=R(C_Item and C_Item.GetItemInfo or GetItemInfo,e.itemId) or e.name or ("Item #"..tostring(e.itemId))
       local detail=source(e)
-      list[#list+1]={title,detail,nil,detail}
+      list[#list+1]={title,detail,nil,detail,id=e.itemId,zone=e.zone,source=e.sourceType}
     end
     if #list==0 then list[1]={"No tracked upgrades","Track a gear hunt in GearQuest to see its source and instructions here."} end
     return list
@@ -152,7 +171,7 @@ M.file("plan",function()
       local changes=#diffs>0 and table.concat(diffs,"   ") or "See weighted score"
       local title=M.icon(item.icon)..item.name..("    |cff97df71+%.1f|r    •    %s"):format(delta,item.slot[1])
       local details=("Compare with %s (slot %d)\n%s\nItem level %d to %d\nBag %d, slot %d\nCheck usability, unique limits, enchants and set bonuses."):format(old.name,slot,changes,old.ilvl,item.ilvl,bag,s)..origin(item.id)
-      list[#list+1]={title,old.name.."    •    "..changes,nil,details,delta}
+      list[#list+1]={title,old.name.."    •    "..changes,nil,details,delta,id=item.id,link=item.link}
     end
     for bag=0,4 do
       for s=1,R(B.GetContainerNumSlots or GetContainerNumSlots,bag) or 0 do

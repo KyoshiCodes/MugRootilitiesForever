@@ -1,0 +1,239 @@
+local _,M=...
+local R=M.read
+M.file("home",function()
+  local c=MRFCharacter
+  MRFAccount.roster=MRFAccount.roster or {}
+  local roster=MRFAccount.roster
+  c.hub=c.hub or {wishes={},nodes={}}
+  local db=c.hub
+  local view,filter,confirm,enemy,query
+  local function go(fn,...)
+    local args={...}
+    return function() view.frame:Hide(); fn(unpack(args)) end
+  end
+  local function gold(n) return n and ("%.2fg"):format(n/10000) or "?" end
+  local function label(id) return R(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id end
+  local function key()
+    local name,realm=R(UnitFullName,"player")
+    name=name or R(UnitName,"player")
+    if not realm or realm=="" then realm=R(GetRealmName) end
+    if name and realm and realm~="" then return name.."-"..realm end
+  end
+  local function bags()
+    local api=C_Container or {}
+    if not (api.GetContainerItemInfo or GetContainerItemInfo) then return end
+    local items={}
+    for bag=0,4 do
+      local slots=R(api.GetContainerNumSlots or GetContainerNumSlots,bag)
+      if not slots or (bag==0 and slots==0) then return end
+      for slot=1,slots do
+        local id,n
+        if api.GetContainerItemInfo then
+          local info=api.GetContainerItemInfo(bag,slot)
+          if info then id,n=info.itemID,info.stackCount end
+        else
+          local _,count,_,_,_,_,link,_,_,item=GetContainerItemInfo(bag,slot)
+          id,n=item or (link and tonumber(link:match("item:(%d+)"))),count
+        end
+        if not id then id=R(api.GetContainerItemID or GetContainerItemID,bag,slot) end
+        if id then
+          if type(id)~="number" or type(n)~="number" or (issecretvalue and (issecretvalue(id) or issecretvalue(n))) then return end
+          items[id]=(items[id] or 0)+n
+        end
+      end
+    end
+    return items
+  end
+  function M.captureAlt()
+    local k=key()
+    if not k or R(InCombatLockdown) then return end
+    local _,class=R(UnitClass,"player")
+    local old=roster[k]
+    local skills={}
+    for _,s in ipairs(M.professionRows()) do skills[s.skill]={rank=s.rank,cap=s.cap} end
+    local money=R(GetMoney)
+    local level=R(UnitLevel,"player")
+    local xp,cap=R(UnitXP,"player"),R(UnitXPMax,"player")
+    local items=R(bags)
+    if not level or level<1 or not money then return end
+    local stamp=R(date,"%Y-%m-%d %H:%M") or "Unknown time"
+    roster[k]={level=level,class=class,xp=xp,cap=cap,money=money,when=stamp,
+      change=old and money-old.money,levels=old and level-old.level,
+      items=items or (old and old.items),bagTime=items and stamp or (old and old.bagTime),
+      skills=next(skills) and skills or (old and old.skills) or {},
+      skillTime=next(skills) and stamp or (old and old.skillTime),
+      stale=not items,skillsStale=not next(skills) and old and next(old.skills)~=nil}
+    return true
+  end
+  local events=CreateFrame("Frame")
+  events:RegisterEvent("PLAYER_LOGOUT")
+  events:SetScript("OnEvent",function() if db.logout then M.captureAlt() end end)
+  local function alts(v)
+    local rows,total={},0
+    for k,s in pairs(roster) do
+      total=total+s.money
+      local xp=s.xp and s.cap and s.cap>0 and ("    •    %.0f%% XP"):format(s.xp*100/s.cap) or ""
+      local diff=s.change and ("    •    %+.2fg    •    %+d levels"):format(s.change/10000,s.levels) or ""
+      local asking=confirm==k
+      rows[#rows+1]={M.classBadge(s.class,k).."    •    Lv "..s.level.."    •    "..gold(s.money)..xp,
+        asking and "Right-click again to forget this snapshot" or s.when..diff..(s.stale and "    •    Bags stale" or "")..(s.skillsStale and "    •    Skills stale" or ""),
+        function(mouse)
+          if mouse=="RightButton" then
+            if confirm~=k then confirm=k; return end
+            roster[k]=nil; confirm=nil
+            if filter==k then filter=nil end
+            if key()==k then db.logout=false end
+          else confirm=nil; filter=k; v.select(2) end
+        end,nil,s.money,progress=s.xp and s.cap and s.cap>0 and s.xp/s.cap}
+    end
+    table.sort(rows,function(a,b) return a[5]>b[5] end)
+    local title=#rows.." characters    •    "..gold(total).." recorded across realms"
+    table.insert(rows,1,{"Save this character    •    On logout "..(db.logout and "on" or "off"),
+      "Click for a local snapshot. Right-click toggles automatic updates for this character.",function(mouse)
+        confirm=nil
+        if mouse=="RightButton" then db.logout=not db.logout
+        elseif not M.captureAlt() then M.say("Snapshot unavailable. Try again after loading or combat.") end
+      end})
+    table.insert(rows,2,{db.fold and "Show character cards" or "Hide character cards","Gold totals include all saved characters. The accent bar shows level progress.",function()
+      db.fold=not db.fold
+    end})
+    if db.fold then while #rows>2 do table.remove(rows) end end
+    return rows,title,"Click a character for bags. Right-click twice to forget. Changes compare the last two snapshots."
+  end
+  local function inventory(v)
+    local trades=v.tab==3
+    local grouped,rows={},{}
+    for k,s in pairs(roster) do
+      if not filter or filter==k then
+        for id,n in pairs((trades and s.skills or s.items) or {}) do
+          local r=grouped[id] or {total=0,owners={},best=0}
+          grouped[id]=r
+          if trades then
+            r.best=math.max(r.best,n.rank)
+            r.owners[#r.owners+1]=k.."   "..n.rank.." / "..n.cap.."   "..(s.skillTime or s.when)..(s.skillsStale and " (stale)" or "")
+          else
+            r.total=r.total+n
+            r.owners[#r.owners+1]=k.."   ×"..n.."   "..(s.bagTime or "?")
+          end
+        end
+      end
+    end
+    for id,r in pairs(grouped) do
+      table.sort(r.owners)
+      local title=trades and id.."    •    Best "..r.best or label(id).."    •    ×"..r.total.."    •    #"..id
+      if trades or not query or tostring(id)==query or label(id):lower():find(query,1,true) then
+        rows[#rows+1]={title,r.owners[1]..(#r.owners>1 and "    + "..(#r.owners-1).." more" or ""),nil,table.concat(r.owners,"\n"),trades and r.best or r.total}
+      end
+    end
+    table.sort(rows,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end)
+    table.insert(rows,1,{(filter or "All saved characters")..(not trades and query and "    •    "..query or ""),"Click to clear. Right-click to pick a character. Search with /mrf find name or ID.",function(mouse)
+      if mouse=="RightButton" then v.select(1) else filter=nil; query=nil end
+    end})
+    if #rows==1 then rows[2]={"No matching records","Open your bags or skills and save a snapshot on the Alts tab."} end
+    return rows,trades and "Profession coverage" or "Carried bags only    •    No bank, mail or equipped items","Hover for owners and dates. Snapshots may be stale, bound or on another realm."
+  end
+
+  local scopes={"All","World","BG / arena"}
+  local scope,limit=1,10
+  local function timeline(v)
+    local p=c.pvp
+    local list,groups={},{}
+    local k,d,oldK,oldD=0,0,0,0
+    for _,e in ipairs(p.stats.recent) do
+      if (not enemy or enemy==e.guid) and (scope==1 or e.mode==(scope==2 and "world" or "bg")) then
+        list[#list+1]=e
+        if #list<=limit then
+          if e.kind=="k" then k=k+1 else d=d+1 end
+          if e.guid then
+            local g=groups[e.guid] or {name=e.name,class=e.class,k=0,d=0}
+            groups[e.guid]=g; g[e.kind]=g[e.kind]+1
+          end
+        elseif #list<=limit*2 then
+          if e.kind=="k" then oldK=oldK+1 else oldD=oldD+1 end
+        end
+      end
+    end
+    local other=#list>=limit*2 and ("Previous "..limit.."    •    "..oldK.." K / "..oldD.." D") or "Need "..(limit*2).." results for an equal previous window"
+    local rows={{scopes[scope].."    •    Last "..math.min(limit,#list).."    •    "..k.." K / "..d.." D",other,function(mouse)
+      if mouse=="RightButton" then limit=limit==10 and 20 or limit==20 and 5 or 10 else scope=scope%3+1 end
+    end}}
+    if enemy then
+      rows[2]={"Clear opponent filter","Return to all rivals.",function() enemy=nil; v.select(4) end}
+    else
+      local repeats={}
+      for guid,g in pairs(groups) do
+        if g.d>=2 then
+          repeats[#repeats+1]={"Repeat threat    •    "..M.classBadge(g.class,g.name or "?"),g.k.." K / "..g.d.." D    •    Click to isolate this rival.",function() enemy=guid; v.select(4) end,nil,g.d}
+        end
+      end
+      table.sort(repeats,function(a,b) return a[5]>b[5] end)
+      for _,r in ipairs(repeats) do rows[#rows+1]=r end
+    end
+    for i=1,math.min(#list,limit) do
+      local e=list[i]
+      local rival=p.rivals[e.guid]
+      rows[#rows+1]={(e.kind=="k" and "|cff98d97bKill|r" or "|cffff8787Death|r").."    "..M.classBadge(e.class,e.name or "?").."    •    "..(e.when or "?"),
+        (e.zone or "?").."    •    "..(e.spell or e.race or "Unknown")..(e.revenge and "    •    Revenge" or ""),function(mouse)
+          if mouse=="RightButton" and rival then go(M.rivalOpen,rival)() else enemy=e.guid; v.select(4) end
+        end}
+    end
+    return rows,"Personal results    •    "..#list.." matching    •    Click summary for mode, right-click for size",
+      "Click a result to filter. Right-click for retained profiles. Unattributed deaths are excluded."
+  end
+
+  local mode=1
+  function M.addWish(id,detail,zone)
+    id=tonumber(id)
+    if not id or id<=0 or id>99999999 or id%1~=0 then return end
+    local count=0
+    for _ in pairs(db.wishes) do count=count+1 end
+    if count>=40 and not db.wishes[id] then M.say("Wishlist full. Remove an item first."); return end
+    db.wishes[id]={detail=detail or "Added by item ID",zone=zone}
+    mode=1
+  end
+  local function wishlist(v)
+    local rows={{({"Saved targets","GearQuest hunts","Bag upgrades"})[mode].."    •    Click to cycle",
+      "Use /mrf wish 1234 for an item ID. Click a hunt or bag item to save it.",function() mode=mode%3+1; v.select(5) end}}
+    if mode==1 then
+      local priority=c.gearAuto and M.talentPriority(M.scanTalents()) or c.gearPriority
+      for id,w in pairs(db.wishes) do
+        local a,b=M.wishScores(id,priority)
+        local compare=a and ("Leveling %+.1f    •    PvP %+.1f"):format(a,b) or "No cached comparison"
+        local count=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
+        rows[#rows+1]={label(id).."    •    "..(w.zone or "#"..id).."    •    Owned "..(count or "?"),
+          priority.."    •    "..compare,function(mouse)
+            if mouse=="RightButton" then db.wishes[id]=nil else go(M.gearOpen,5)() end
+          end,w.detail.."\n"..compare.." against equipped gear. Verify restrictions and bonuses."}
+      end
+      if #rows==1 then rows[2]={"No saved targets","Cycle to hunts or bag upgrades to start a list."} end
+    else
+      local candidates
+      if mode==2 then candidates=M.trackedGear()
+      else local _,_,list=M.gearAdvice(1); candidates=list end
+      for _,r in ipairs(candidates) do
+        rows[#rows+1]={r[1],r[2],r.id and function() M.addWish(r.id,r[4],r.zone); v.select(5) end,r[4]}
+      end
+    end
+    return rows,"Wishlist    •    40 slots    •    Hover for source details","Right-click a saved item to remove. Scores estimate stat changes. Click for GearQuest sources."
+  end
+  local pages={alts,inventory,inventory,timeline,wishlist}
+  local function build(v)
+    local t=v.tab
+    if t==4 and not M.active.pvp or t==5 and not M.active.plan or t==7 and not M.active.meter then
+      return {{"Enable "..(t==4 and "PvP" or t==5 and "Class Planner" or "Meter"),"Open Modules to enable this view.",go(M.toggle)}},"Optional module"
+    end
+    if t>=6 then return M.harvestRows(v,go) end
+    return pages[t](v)
+  end
+  function M.hubOpen(i,search)
+    if not view then
+      view=M.sheet("Hub","MRF   /   Adventure hub",{"Alts","Bags","Trades","Timeline","Wishlist","Harvest","Yields"},build)
+      M.btn(view.frame,276,489,101,"Field desk",go(M.deskOpen))
+      M.btn(view.frame,383,489,101,"Audit",go(M.auditOpen))
+      M.btn(view.frame,490,489,101,"Refresh",view.refresh)
+    end
+    filter,confirm,enemy,query=nil,nil,nil,search
+    mode=1
+    view.open(i or 1)
+  end
+end)
