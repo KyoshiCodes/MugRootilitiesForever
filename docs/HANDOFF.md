@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.11.0 is live and file-verified. All 78 previous addon files are backed up. Verify /mrf stats and music in game. Keep 0.12.0 separate pending the next upgrade.
+0.12.0 is live and file-verified with an 80-file 0.11.0 backup. Test /mrf intel, /mrf revenge and /mrf feats. Keep 0.13.0 separate pending the next upgrade.
+
+0.13.0 uses Review.lua for account baselines and class recommendations. Radar shares the PvP sample loop. Economy compares repeat farms. Intel adds milestone progress and alerts. Guild stores per-character bookmarks. [Desktop tools](../MRF-Tools/README.md) run independently. Never commit generated inventories, Discord details or credentials. Reconfirm versions and update sources.json only after source review. Run python -B MRF-Tools/test_tools.py as well as existing Lua tests. Next validate live UI and optional bot permissions. API key and authenticated bot calls were simulated. No other addons were disabled.
 
 0.12.0 adds Intel.lua. PvPStats records numeric map positions for new results and per-rival unanswered deaths. FarmMap shares one overlay between farming and PvP. Combined fight lines retain up to 60 observations. MRFCharacter.milestones tracks first observation on login, level changes, confirmed results and run archival. The browser player keeps the iframe when toggling compact mode. Test map pins, real death recaps and playback next. No other addons have been retired.
 

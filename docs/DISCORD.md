@@ -1,4 +1,10 @@
-# Discord feasibility · 2026-12-12
+# Discord access · 2026-12-12
+
+## 0.13.0
+
+See [Discord Desk setup](../MRF-Tools/README.md). Guild Discord now stores a searchable-by-category directory of links and selects drafts for manual copy. Desktop access includes native channel links and a separate optional bot client for channel discovery, scheduled events, individual member and voice lookups, recent messages, confirmed sends and reactions. Bot credentials remain outside WoW. No live Discord actions were performed during development.
+
+## Earlier integration notes
 
 The standard WoW addon sandbox provides game events, UI controls and managed saved variables. No supported general-purpose Discord network client was identified in this Forever installation. Treat saved data as a logout or reload boundary, not a live stream. See [WoW addon loading](https://wowpedia.fandom.com/wiki/AddOn_loading_process).
 

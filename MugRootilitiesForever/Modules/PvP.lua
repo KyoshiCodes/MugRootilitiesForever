@@ -180,16 +180,54 @@ M.file("pvp",function()
       end
     end
   end
+  local radar,visible,previous=nil,{},{}
+  db.threatLog=db.threatLog or {}
+  local function radarRows(v)
+    local rows={}
+    for _,a in ipairs(v.tab==1 and visible or db.threatLog) do
+      local p=db.rivals[a.id]
+      rows[#rows+1]={(a.star and "|cffffc577* |r" or "")..M.classBadge(a.class,a.name).."    •    "..(a.focus and "Targeting you" or "Observed"),
+        a.when.."    •    "..a.zone.."    •    "..a.unit,function()
+          local record=p or save(a.id,{name=a.name,class=a.class})
+          if record and not p then record.zone=a.zone; record.last=a.when end
+          if record then v.frame:Hide(); M.rivalOpen(record) end
+        end}
+    end
+    if #rows==0 then rows[1]={db.alerts and "No observations" or "Sampling off","Enable PvP alerts to sample visible hostile target, focus and nameplate units."} end
+    v.toggle:SetText(db.alerts and "Alerts on" or "Alerts off")
+    v.marked:SetText(db.warnSight and "Sight alert on" or "Sight alert off")
+    return rows,#visible.." visible    •    "..#db.threatLog.." / 30 threat observations","History records new targeting or marked sightings. Click a row for the rival profile."
+  end
   local function check()
-    if not db.alerts then M.hudShow(warning,false); if M.pvpSound then M.pvpSound() end; return end
-    local n,star=0,nil
+    if not db.alerts then visible={}; previous={}; M.hudShow(warning,false); if M.pvpSound then M.pvpSound() end; return end
+    local n,star,sighted=0,nil,nil
+    local nextSeen={}
+    visible={}
     local units={"target","focus"}
     for i=1,40 do units[#units+1]="nameplate"..i end
     local seen={}
     for _,u in ipairs(units) do
-      if hostile(u) and R(UnitIsUnit,u.."target","player") then
+      if hostile(u) then
         local g=R(UnitGUID,u)
-        if g and not seen[g] then
+        local targeting=R(UnitIsUnit,u.."target","player")
+        if g and not nextSeen[g] then
+          local p=db.rivals[g]
+          local _,r=rival(u)
+          if r then
+            local a={id=g,name=r.name,class=r.class,star=p and p.star,focus=targeting,unit=u,when=stamp(),zone=R(GetZoneText) or "?"}
+            visible[#visible+1]=a
+            nextSeen[g]=a
+            local old=previous[g]
+            if (targeting and not (old and old.focus)) or (a.star and not (old and old.star)) then push(db.threatLog,a) end
+            if a.star and db.warnSight then sighted=a.name end
+          end
+        end
+        if targeting and g and nextSeen[g] and not nextSeen[g].focus then
+          local a=nextSeen[g]
+          if not (previous[g] and previous[g].focus) and db.threatLog[1]~=a then push(db.threatLog,a) end
+          a.focus=true
+        end
+        if targeting and g and not seen[g] then
           seen[g]=true; n=n+1; notice(u)
           if fight and not fight.focus[g] then
             fight.focus[g]=true
@@ -199,6 +237,12 @@ M.file("pvp",function()
         end
       end
     end
+    previous=nextSeen
+    table.sort(visible,function(a,b)
+      local function weight(e) return (e.star and 2 or 0)+(e.focus and 1 or 0) end
+      if weight(a)==weight(b) then return a.name<b.name end
+      return weight(a)>weight(b)
+    end)
     M.sampleControls()
     if fight and n>fight.peak then
       fight.peak=n
@@ -211,15 +255,24 @@ M.file("pvp",function()
     end
     local prefs=M.active.alerts and MRFCharacter.hudAlerts or {}
     if prefs.effects==false then debuff=nil end
-    if prefs.marked==false then star=nil end
+    if prefs.marked==false then star=nil; sighted=nil end
     local pressure=n>=(prefs.pressure or 1) or star~=nil
-    M.hudShow(warning,pressure or not not debuff)
+    M.hudShow(warning,pressure or not not debuff or sighted~=nil)
     if M.pvpSound then M.pvpSound(pressure,star,debuff) end
     who:SetText(n>0 and ("|cffff9265Targeting you   •   "..n.." visible opponents|r") or "Harmful effect")
+    if sighted and n==0 then who:SetText("Marked rival visible    •    "..sighted) end
     if star then who:SetText("|cffff875cNemesis targeting you   •   "..star.."|r") end
     effect:SetText(debuff or "Check positioning and defensive cooldowns.")
   end
   M.refreshPvP=check
+  function M.radarOpen()
+    if not radar then
+      radar=M.sheet("Radar","MRF   /   Threat radar",{"Visible","Threat history"},radarRows)
+      radar.toggle=M.btn(radar.frame,274,489,130,"",function() db.alerts=not db.alerts; check(); radar.refresh() end)
+      radar.marked=M.btn(radar.frame,410,489,180,"",function() db.warnSight=not db.warnSight; check(); radar.refresh() end)
+    end
+    check(); radar.open(1)
+  end
   local function readiness(rows)
     local seen={}
     for i=1,120 do
@@ -293,6 +346,7 @@ M.file("pvp",function()
           local item=save(guid,r); if item then item.star=not item.star end
         end}
       end
+      rows[#rows+1]={"Threat radar","Inspect visible opponents and targeting history.",function() v.frame:Hide(); M.radarOpen() end}
       for _,k in ipairs({"world","bg"}) do
         local s=db[k]
         rows[#rows+1]={(k=="world" and "World" or "Battlegrounds and arenas").."    •    "..(s.fights or 0).." encounters    •    "..math.floor(s.seconds or 0).."s",
@@ -402,6 +456,7 @@ M.file("pvp",function()
   end)
   C_Timer.NewTicker(1,function()
     if db.alerts then check() end
+    if radar and radar.frame:IsShown() then radar.refresh() end
     if view and view.frame:IsShown() then view.refresh() end
   end)
 end)

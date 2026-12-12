@@ -110,17 +110,19 @@ M.file("plan",function()
     local list,cache,seen={},{},{}
     local kind=v.tab
     local priority=db.gearPriority
-    v.priority:SetText(priority)
-    v.auto:SetText(db.gearAuto and "Auto on" or "Auto off")
-    v.auto:SetEnabled(kind~=3 and kind~=5)
-    v.priority:SetEnabled(kind~=3 and kind~=5)
+    if v.priority then
+      v.priority:SetText(priority)
+      v.auto:SetText(db.gearAuto and "Auto on" or "Auto off")
+      v.auto:SetEnabled(kind~=3 and kind~=5)
+      v.priority:SetEnabled(kind~=3 and kind~=5)
+    end
     local footer=kind==3 and "Uses GearQuest’s selected spec. Unscored comparisons are omitted." or
       "Priority + "..(kind==2 and "1.0" or "0.25").." × Stamina. Stamina alone if selected. Check effects and set bonuses."
     if R(InCombatLockdown) then return {{"Refresh after combat","Bag comparisons pause during combat."}},"Equipment",footer end
     if kind==5 then return sources(),"Tracked GearQuest upgrades","Hover for source instructions. Check level, class and faction in GearQuest." end
     local why,tree="Manual"
     if db.gearAuto and kind~=3 then priority,why,tree=M.talentPriority(M.scanTalents()) end
-    if db.gearAuto and kind~=3 then v.priority:SetText(priority); v.priority:SetEnabled(false) end
+    if v.priority and db.gearAuto and kind~=3 then v.priority:SetText(priority); v.priority:SetEnabled(false) end
     if kind==4 then return enchants(priority,tree),priority.."    •    "..why,"Click for materials. Suggestions only. Check skill, level, cost and existing enchant." end
     local B=C_Container or {}
     local g=GearQuest and GearQuest.Equip
@@ -168,6 +170,10 @@ M.file("plan",function()
     if kind~=3 then top=M.classBadge(class,priority).."   •   "..why.."    •    "..#list.." upgrades    •    Hover for sources" end
     if #list==0 then list[1]={"No scored improvements",kind==3 and "Requires GearQuest and scored item links." or "Check priority and refresh when item data loads. Empty slots are in Equipment."} end
     return list,top,footer
+  end
+  function M.gearAdvice(tab)
+    local rows,top=build({tab=tab})
+    return rows[1],top
   end
   function M.gearOpen(tab)
     if not view then

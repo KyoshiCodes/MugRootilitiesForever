@@ -727,3 +727,43 @@ MRFCharacter.meter.saved={}; M.checkFeats(60)
 assert(saved.level60 and saved.items100)
 """)
 print("0.12.0 revenge, map isolation, pin drilldown, combined timeline, milestones and disabled providers passed.")
+l=boot("MRFCharacter={enabled={guild=true}}")
+l.execute(ui7+"""
+function GetNumAddOns() return 2 end
+function GetAddOnInfo(i) return i==1 and "OneForAll" or "HunterForever" end
+function GetAddOnMetadata(name) return name=="OneForAll" and "6.14.0" or "1.8.15" end
+cmd("updates");tap("Installed");tap("Save baseline");tap("Changes");tap("Overlap")
+assert(MRFAccount.versionBaseline.HunterForever=="1.8.15")
+cmd("coach");tap("Refresh");assert(MRFPanelCoach:IsShown())
+local db=MRFCharacter.meter
+db.saved={{farm="Vale",elapsed=600,net=10000,items={{id=5,n=3},{id=6,n=2}}},{farm="Vale",elapsed=1200,net=20000,items={{id=5,n=1}}}}
+db.quotes={{values={[5]=20000}},{values={[5]=10000}}}
+local rows=M.profitRows(3,5)
+assert(#rows==1 and math.abs(rows[1][5]-11.4)<.001 and rows[1][2]:find("2 unpriced"))
+cmd("profit");tap("Live cache");tap("Latest saved");tap("Fee 5%")
+cmd("feats");tap("Unlock alerts on");assert(MRFCharacter.featAlerts==false)
+cmd("discord")
+local fields={}
+for _,f in ipairs(frames) do if f.parent==MRFPanelDiscord and f.kind=="EditBox" then fields[#fields+1]=f end end
+fields[1]:SetText("https://discord.com/channels/123/456/789");fields[2]:SetText("Raid plan")
+tap("Bookmark link");tap("Directory");tap("Messages");tap("Raid plan","RightButton")
+assert(#MRFCharacter.discordLinks==0)
+local p=MRFCharacter.pvp
+p.alerts=true
+function UnitGUID(u) if u=="target" or u=="nameplate1" then return "Player-2" elseif u=="player" then return "Player-1" end end
+function UnitIsPlayer(u) return UnitGUID(u)=="Player-2" end
+function UnitCanAttack() return true end
+function UnitFullName() return "Rival" end
+function UnitIsUnit(u) return u=="targettarget" end
+cmd("radar");M.refreshPvP()
+assert(#p.threatLog==1 and p.threatLog[1].focus)
+tap("Threat history");tap("Sight alert off");assert(p.warnSight)
+""")
+for token in ("HUNTER","WARRIOR","MAGE","PRIEST","PALADIN","ROGUE","SHAMAN","WARLOCK","DRUID"):
+    c=boot('class="'+token+'"')
+    c.execute(ui7+"""
+    function IsInInstance() return true,"pvp" end
+    cmd("coach");tap("Refresh")
+    assert(MRFPanelCoach:IsShown())
+    """)
+print("0.13.0 baseline, radar, coach, profits, milestones and Discord directory passed.")

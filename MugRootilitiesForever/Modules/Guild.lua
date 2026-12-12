@@ -3,7 +3,7 @@ M.file("guild",function()
   local panel,url,note,label,voice
   local db=MRFCharacter
   local function valid(v)
-    return v=="" or v:match("^https://discord%.gg/[%w_%-]+$") or
+    return v=="" or v:match("^https://discord%.com/channels/%d+/%d+/%d+$") or v:match("^https://discord%.gg/[%w_%-]+$") or
       v:match("^https://discord%.com/invite/[%w_%-]+$") or
       v:match("^https://discord%.com/events/%d+/%d+$") or
       v:match("^https://discord%.com/channels/%d+/?%d*$")
@@ -11,11 +11,11 @@ M.file("guild",function()
   M.validDiscord=valid
   M.actions.guild=function()
     if not panel then
-      panel=M.panel("Discord","MRF   /   Guild Discord",338)
+      panel=M.panel("Discord","MRF   /   Guild Discord",394)
       label=M.label(panel,20,58,565,"","GameFontNormal")
-      M.label(panel,20,98,560,"Discord invite, channel or scheduled event link")
+      M.label(panel,20,98,560,"Discord invite, channel, message or event link")
       url=M.entry(panel,25,120,553,180)
-      M.label(panel,20,165,560,"Personal reminder for the next event")
+      M.label(panel,20,165,560,"Reminder, bookmark title or short Discord draft")
       note=M.entry(panel,25,188,553,140)
       M.btn(panel,18,234,136,"Save locally",function()
         local link=url:GetText()
@@ -44,6 +44,38 @@ M.file("guild",function()
         end
         panel:Hide(); voice.open()
       end)
+      local links
+      db.discordLinks=db.discordLinks or {}
+      M.btn(panel,18,330,175,"Bookmark link",function()
+        local link=url:GetText()
+        if link=="" or not valid(link) then M.say("Paste a Discord channel, invite, message or event URL first."); return end
+        local saved=db.discordLinks
+        for i,b in ipairs(saved) do if b.url==link then table.remove(saved,i); break end end
+        if #saved>=30 then M.say("Remove a bookmark first."); return end
+        local text=note:GetText():gsub("[|%c]","")
+        table.insert(saved,1,{url=link,title=text~="" and text or link})
+        M.say("Bookmark saved for this character.")
+      end)
+      M.btn(panel,204,330,180,"Directory",function()
+        if not links then
+          links=M.sheet("Directory","MRF   /   Discord directory",{"Bookmarks","Events","Messages"},function(v)
+            local rows={}
+            for i,b in ipairs(db.discordLinks) do
+              if v.tab==1 or v.tab==2 and b.url:find("/events/") or v.tab==3 and b.url:match("/channels/%d+/%d+/%d+$") then
+                rows[#rows+1]={b.title,b.url,function(mouse)
+                  if mouse=="RightButton" then table.remove(db.discordLinks,i) end
+                  links.frame:Hide(); panel:Show(); note:SetText(b.title); url:SetText(b.url); url:SetFocus(); url:HighlightText()
+                end}
+              end
+            end
+            if #rows==0 then rows[1]={"No saved links here","Return to Guild Discord and bookmark a link. The reminder becomes its title."} end
+            return rows,#db.discordLinks.." / 30 bookmarks","Click to select. Right-click removes and returns the link to the form."
+          end)
+          M.btn(links.frame,418,489,170,"Guild Discord",function() links.frame:Hide(); panel:Show() end)
+        end
+        panel:Hide(); links.open(1)
+      end)
+      M.btn(panel,395,330,175,"Copy draft",function() note:SetFocus(); note:HighlightText(); M.say("Ctrl+C copies the reminder for Discord Desk.") end)
       M.label(panel,20,278,565,"Use Ctrl+C to copy a selected link. No messages are sent. Online counts are dated snapshots from the optional desktop helper.","GameFontHighlightSmall")
     end
     local s=M.snapshot

@@ -31,6 +31,7 @@ local checks={
     {"LittleWigs_Forever","plan","Keep for its Blackrock Spire warmup bar if needed."}
   }
 }
+M.auditChecks=checks
 local view
 local function build(v)
   local rows,n={},0
@@ -48,6 +49,7 @@ end
 function M.auditOpen()
   if not view then
     view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary"},build)
+    M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
     M.btn(view.frame,454,489,135,"Refresh",view.refresh)
   end
   view.open(1)

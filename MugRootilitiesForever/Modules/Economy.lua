@@ -69,9 +69,55 @@ M.file("meter",function()
     if #db.quotes>20 then table.remove(db.quotes) end
     return row
   end
+  local basis,cut=1,5
+  local labels={"Live cache","Latest saved","Median"}
+  function M.profitRows(which,fee)
+    local result,prices={},{}
+    local function quote(id)
+      if prices[id]==nil then
+        local values={}
+        if which==1 then values[1]=price(id)
+        else
+          for _,q in ipairs(db.quotes) do
+            if q.values[id] then
+              values[#values+1]=q.values[id]
+              if which==2 then break end
+            end
+          end
+        end
+        table.sort(values)
+        local n=#values
+        prices[id]=n>0 and (values[math.ceil(n/2)]+values[math.floor(n/2)+1])/2 or false
+      end
+      return prices[id]
+    end
+    for _,g in ipairs(M.repeatFarms(2)) do
+      local loot,units,missing=0,0,0
+      for _,run in ipairs(g.runs) do
+        for _,item in pairs(run.s.items) do
+          local p=item.id and quote(item.id)
+          units=units+item.n
+          if p then loot=loot+p*item.n else missing=missing+item.n end
+        end
+      end
+      local rate=loot*(1-fee/100)*3600/(10000*g.seconds)
+      local details=("%d runs    •    %.1f active minutes    •    %d / %d units priced    •    %s"):format(#g.runs,g.seconds/60,units-missing,units,g.evidence)
+      result[#result+1]={g.title..("    •    %.2fg/h loot estimate"):format(rate),
+        ("Net cash %+.2fg/h    •    %d unpriced units    •    %d runs"):format(g.rate,missing,#g.runs),nil,details,rate}
+    end
+    table.sort(result,function(a,b) return a[5]>b[5] end)
+    return result
+  end
   local function build(v)
     local rows,top,foot={},"Economy","Prices use Auctionator's current cache. Capture saves up to 200 items per snapshot."
-    v.capture:SetShown(v.tab~=4); v.heat:SetShown(v.tab==4)
+    v.capture:SetShown(v.tab<4); v.heat:SetShown(v.tab==4)
+    v.basis:SetShown(v.tab==5); v.fee:SetShown(v.tab==5); v.routes:SetShown(v.tab~=5)
+    if v.tab==5 then
+      v.basis:SetText(labels[basis].."   >"); v.fee:SetText("Fee "..cut.."%   >")
+      local ranked=M.profitRows(basis,cut)
+      if #ranked==0 then ranked[1]={"No comparable farms","Save a run of at least one minute with a farm tag or one observed enemy zone."} end
+      return ranked,"Farm comparison    •    "..labels[basis].." less "..cut.."% assumed sale fee","Loot and cash shown separately. Assumes priced loot sells. Hover for coverage and active time."
+    end
     if v.tab==1 then
       local total,unknown=0,0
       for _,g in ipairs(needs()) do
@@ -132,15 +178,17 @@ M.file("meter",function()
     end
     return rows,top,foot
   end
-  function M.economyOpen()
+  function M.economyOpen(tab)
     if not view then
-      view=M.sheet("Economy","MRF   /   Economy",{"Shopping","Prices","Returns","Heatmap"},build)
+      view=M.sheet("Economy","MRF   /   Economy",{"Shopping","Prices","Returns","Heatmap","Compare"},build)
       view.capture=M.btn(view.frame,278,489,148,"Capture prices",function()
         if M.capturePrices() then selected=nil; view.select(2) end
       end)
       view.heat=M.btn(view.frame,278,489,148,"World map",function() if M.farmMap(M.hotspots()) then view.frame:Hide() end end)
-      M.btn(view.frame,433,489,157,"Farm routes",function() view.frame:Hide(); M.routesOpen() end)
+      view.basis=M.btn(view.frame,278,489,148,"",function() basis=basis%3+1; view.refresh() end)
+      view.fee=M.btn(view.frame,433,489,157,"",function() cut=cut==5 and 15 or cut==15 and 0 or 5; view.refresh() end)
+      view.routes=M.btn(view.frame,433,489,157,"Farm routes",function() view.frame:Hide(); M.routesOpen() end)
     end
-    selected=nil; view.open(1)
+    selected=nil; view.open(tab or 1)
   end
 end)

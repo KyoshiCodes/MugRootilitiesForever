@@ -82,6 +82,7 @@ M.file("plan",function()
     return list,top,"Stars highlight class priorities by English name. Only visible trainer services are checked."
   end
   local view,confirm
+  M.trainingRows=trainingRows
   function M.levelSteps(data,chosen)
     local ranks=M.targetRanks(data,{})
     for k in pairs(ranks) do ranks[k]=0 end

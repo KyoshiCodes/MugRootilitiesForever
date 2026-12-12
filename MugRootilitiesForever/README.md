@@ -1,6 +1,15 @@
 # Mug Rootilities Forever (MRF)
 
-**0.12.0 · WoW Forever · interface 16001**
+**0.13.0 · WoW Forever · interface 16001**
+
+### New in 0.13.0
+
+- **/mrf updates** compares visible addon versions with a saved account baseline. Borrowed lists source versions. Overlap identifies loaded candidates to review. Run Check Updates.cmd outside WoW for file changes and optional release checks.
+- **/mrf radar** shows visible hostile targets, focus and nameplates while PvP alerts are on. The optional sight alert highlights marked rivals. History retains 30 targeting or marked observations. No hidden players or distance estimates.
+- **/mrf profit** compares saved runs of at least one minute by tag or single observed enemy zone. Cycle live Auctionator cache, latest saved quote per item and median across saved samples. Fees cycle 5%, 15% and 0%. The result estimates loot sale value per active hour. Net cash is shown separately to avoid counting the same sale twice. Hover for pricing coverage.
+- **/mrf coach** shows the next build gap, training priorities, an activity-specific skill and a bag comparison. Open your trainer and refresh. Suggestions depend on client data, current level, selected path and gear settings.
+- **/mrf feats** adds progress bars and a toggle for chat notifications on new milestones.
+- **/mrf discord** requires Guild Discord enabled and a reload. Bookmark up to 30 channel, invite, message or event links. The reminder becomes the title. Click a directory row and press Ctrl+C, or right-click to remove and return the values to the form. Copy draft selects text for Ctrl+C. Use Discord Desk outside WoW for optional live actions.
 
 ### New in 0.12.0
 

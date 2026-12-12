@@ -1,6 +1,14 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.12.0 development package
+### 0.13.0 development package
+
+1. Open /mrf updates and compare Installed with the AddOns menu. Save the baseline. After reload, Changes should be empty if versions are unchanged. Review active overlaps against /mrf audit. Run Check Updates.cmd twice and inspect the second report.
+2. With PvP alerts enabled, use /mrf radar. Target a visible enemy already on a nameplate. Confirm a single row and check threat history when they target you. Mark a rival and toggle sight alerts. Turn sampling off and confirm the visible list clears.
+3. Save two runs with the same tag but different durations. Capture prices after two Auctionator scans. In /mrf profit switch price modes and fee assumptions. Confirm unpriced units and net cash remain separate from loot estimates.
+4. Test /mrf coach at a trainer and in a battleground. Compare the highlighted talent, trainer service and bag item with the underlying panels. Toggle /mrf feats unlock alerts before earning a new milestone.
+5. Enable Guild Discord, reload and use /mrf discord. Bookmark, copy and remove a test channel, message and event. Check rejection of webhook URLs. Try Discord Desk without credentials first. Run MRF-Tools/test_tools.py for simulated bot and update checks. For live actions use only a permitted test server and dedicated bot.
+
+### 0.12.0 live package
 
 1. Upgrade a test copy with 0.11.0 history. Confirm totals and old encounter reviews still work. Earlier results without map IDs should have no pins.
 2. In world PvP, record a final blow and a player-attributed death. Compare /mrf intel against the player's position. Right-click a row out of combat. Click a pin, select an event and verify its details. Repeat for a battleground if coordinates are available. Check clearing and zoom, then try with Meter disabled.
@@ -8,7 +16,7 @@
 4. With sampling enabled, check /mrf command after a fight. Inspect sightings and casts together. Confirm /mrf feats shows your level. Save a qualifying farm run, reload and verify earned milestones persist.
 5. Start MRF Music, load a video and press play. Focus the page outside the video and press M. Confirm continuity and try the bracket keys, S and /. Check typing in the title box.
 
-### 0.11.0 live package
+### 0.11.0 regression checks
 
 1. On a separate test installation, open /mrf stats. Confirm that prior fights remain in PvP Watch. Check the Statistics buttons in both PvP panels.
 2. Take a personal player final blow. Check /mrf lastkill against the target. Compare race, class, zone and world or battleground counts. An assist alone should add nothing.

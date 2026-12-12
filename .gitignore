@@ -1,4 +1,7 @@
 __pycache__/
+MRF-Tools/inventory.json
+MRF-Tools/inventory.tmp
+MRF-Tools/Update Watch.html
 *.zip
 *.bak
 *.log
