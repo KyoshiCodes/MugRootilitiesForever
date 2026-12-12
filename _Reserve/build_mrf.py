@@ -16,7 +16,7 @@ toc = r"""## Interface: 16001
 ## Title: Mug Rootilities Forever (MRF)
 ## Notes: Type /mrf to choose your modules and open their tools.
 ## Author: Mug Rootilities project
-## Version: 0.8.0
+## Version: 0.9.0
 ## X-License: GPL-3.0-only
 ## X-Credits: Hunter Forever by Memarised. Data from ForeverDB.net (https://foreverdb.net). Recipe index from OneForAll by Smoergi.
 ## IconTexture: Interface\AddOns\MugRootilitiesForever\Media\MRF
@@ -29,6 +29,8 @@ Registry.lua
 Windows.lua
 Manager.lua
 Modules\Shared.lua
+Modules\Editor.lua
+Modules\Audit.lua
 Modules\Utilities.lua
 Modules\Companion.lua
 Modules\Travel.lua
@@ -53,6 +55,9 @@ Modules\Routes.lua
 Modules\Dashboard.lua
 Modules\Scout.lua
 Modules\FarmMap.lua
+Modules\Command.lua
+Modules\Economy.lua
+Modules\FieldGuide.lua
 GuildSnapshot.lua
 """
 def swap(text, old, new):
@@ -73,6 +78,18 @@ for name, key in [('HunterForever','hunter'),('Fieldbook','goals')]:
         if not entry.endswith('.lua'): continue
         mod = {'FieldBar.lua':'bar','Recipes.lua':'recipes','Journal.lua':'journal'}.get(entry,key)
         code = (src/entry).read_text(encoding='utf-8-sig')
+        if key=='hunter' and entry=='FieldBar.lua':
+            code = swap(code,'bar:SetShown(text ~= "")','M.hudShow(bar,text ~= "")')
+            code = swap(code,'  bar:SetSize(316, 26)','''  bar:SetSize(316, 26)
+  MRFCharacter.ammoPosition=MRFCharacter.ammoPosition or {}
+  local widget=M.widget(bar,"ammo","Hunter field bar",MRFCharacter.ammoPosition,0,-212)
+  if widget then
+    local original=place
+    place=function()
+      if widget.saved.x then widget.place() else original() end
+    end
+    widget.resetPlace=original
+  end''')
         if key=='hunter' and entry=='UI.lua':
             code = code.replace(r'"Interface\\Icons\\Ability_Hunter_BeastCall"', 'M.logo')
         if key=='hunter' and entry=='Core.lua':

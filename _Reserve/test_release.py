@@ -475,3 +475,86 @@ end
 assert(pinTest)
 """)
 print("0.8.0 passed 969 ranks, 19 paths, training, layouts, gear, alerts, match analytics, ETA, prices and map pins.")
+# 0.9.0 editor, new receipts, snapshots and combat reports
+hud=boot("""
+MRFCharacter={enabled={coords=true}}
+function InCombatLockdown() return combat end
+function UIParent:GetCenter() return 800,450 end
+function UIParent:GetEffectiveScale() return 1 end
+""")
+hud.execute(ui7+"""
+fire("PLAYER_LOGIN")
+local db=MRFCharacter
+assert(M.active.editor and db.widgets.ammo and db.widgets.coords)
+cmd("editor");tap("Size");tap("Field Dock")
+assert(db.widgets.dock.size==110)
+tap("Visibility");tap("Field Dock")
+combat=true;fire("PLAYER_REGEN_DISABLED");assert(not MRFFieldDock.shown)
+combat=false;fire("PLAYER_REGEN_ENABLED");assert(MRFFieldDock.shown)
+tap("Fold / reset");tap("Field Dock","RightButton");assert(db.widgets.dock.size==100 and db.widgets.dock.mode==1)
+tap("Session meter");assert(db.meter.fold)
+tap("Move");tap("Supplies")
+function MRFWidgetMover:GetCenter() return 900,600 end
+function MRFWidgetMover:GetEffectiveScale() return 1 end
+MRFWidgetMover.scripts.OnDragStop()
+assert(db.hudAlerts.x==100 and db.hudAlerts.y==150)
+tap("Supplies");MRFWidgetMover.scripts.OnClick()
+assert(db.hudAlerts.x==100 and MRFPanelEditor.shown)
+""")
+l.execute(ui7+"""
+local cells=M.hotspots()
+assert(#cells==1 and cells[1].r.heat==3)
+local run=MRFCharacter.meter.saved[1]
+M.receiptCell(run,1411,.51,.14,4,"Durotar");M.receiptCell(run,1411,.90,.7,2,"Durotar")
+cells=M.hotspots();assert(#cells==2 and cells[1].r.heat==7 and cells[2].r.peak==7)
+cmd("economy");tap("Capture prices");tap("Returns");tap("Heatmap");tap("World map")
+assert(not MRFPanelEconomy.shown)
+for i=1,22 do assert(M.capturePrices()) end
+assert(#MRFCharacter.meter.quotes==20 and MRFCharacter.meter.quotes[1].values[100]==5000)
+Auctionator=nil
+assert(not M.capturePrices() and #MRFCharacter.meter.quotes==20)
+""")
+major.execute(ui7+"""
+MRFPanelScout:Hide()
+local function emit(ev,a,b,c)
+ for _,f in ipairs(frames) do
+  if f.events[ev] and (f.events.PLAYER_PVP_KILLS_CHANGED or f.events.LOSS_OF_CONTROL_ADDED) then f.scripts.OnEvent(f,ev,a,b,c) end
+ end
+end
+local p=MRFCharacter.pvp
+p.alerts=true
+C_LossOfControl={GetActiveLossOfControlDataCount=function() return 1 end,
+ GetActiveLossOfControlData=function() return {locType="STUN",startTime=10,timeRemaining=2} end}
+function GetSpellInfo(id) return id==2 and "Feign Death" or "Test cast" end
+function GetActionInfo(i) if i==1 then return "spell",2 end end
+function GetActionCooldown(i) return 0,0,1 end
+emit("PLAYER_REGEN_DISABLED");emit("LOSS_OF_CONTROL_UPDATE")
+emit("UNIT_SPELLCAST_SUCCEEDED","target","A",1)
+emit("UNIT_SPELLCAST_SUCCEEDED","target","A",1)
+emit("UNIT_SPELLCAST_SUCCEEDED","player","B",2)
+cmd("command");tap("Defensives")
+emit("PLAYER_REGEN_ENABLED")
+local r=p.history[1].report
+assert(r.casts==1 and r.used==1 and r.cc==1 and #r.events==3)
+tap("Encounters");tap("enemy casts")
+p.alerts=false;emit("PLAYER_REGEN_DISABLED");emit("UNIT_SPELLCAST_SUCCEEDED","target","C",1);emit("PLAYER_REGEN_ENABLED")
+assert(#p.history[1].report.events==0)
+""")
+for token in "WARRIOR MAGE PRIEST HUNTER DRUID PALADIN SHAMAN WARLOCK ROGUE".split():
+    guide=boot('class="'+token+'";MRFCharacter={enabled={editor=false}}')
+    guide.execute(ui7+"""
+    assert(not M.active.editor and not MRFCharacter.widgets)
+    cmd("guide");tap("Supplies");tap("Healing    •")
+    assert(MRFCharacter.fieldbook.goals[1710]==5)
+    MRFCharacter.fieldbook.goals[1710]=12;tap("Healing    •");assert(MRFCharacter.fieldbook.goals[1710]==12)
+    tap("Dungeons");tap("Pets");tap("Rotation")
+    """)
+print("0.9.0 passed HUD edit, combat visibility, heat bins, snapshot cap, cast and CC deduplication, all nine guides.")
+audit=boot("enabled.BetterVendorPrice=true;enabled.Auctionator=true")
+audit.execute(ui7+"""
+cmd("audit"); tap("Providers"); tap("Complementary"); tap("Refresh")
+assert(MRFPanelAudit:IsShown() and not M.active.vendor and enabled.BetterVendorPrice)
+MRFPanelAudit:Hide()
+cmd("home");tap("All tools");tap("Addon audit");assert(MRFPanelAudit:IsShown())
+""")
+print("Read-only audit and dashboard entry passed.")

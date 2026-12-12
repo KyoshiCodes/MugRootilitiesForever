@@ -63,9 +63,9 @@ M.file("meter",function()
   local function build(v)
     local rows={}
     if selected and selected.tab~=v.tab then selected=nil end
-    v.map:SetShown(selected~=nil); v.order:SetShown(selected~=nil)
+    v.economy:SetShown(not selected and v.tab==5); v.map:SetShown(selected~=nil); v.order:SetShown(selected~=nil)
     v.rank:SetShown(not selected)
-    if v.stop then v.stop:SetShown(not selected) end
+    if v.stop then v.stop:SetShown(not selected and v.tab~=5) end
     if selected then
       v.order:SetText(selected.sorted and "Recorded order" or "Nearest first")
       local run=selected.run
@@ -106,6 +106,7 @@ M.file("meter",function()
   function M.routesOpen()
     if not view then
       view=M.sheet("Routes","MRF   /   Farm routes",{"Fieldbook","XP","Net gold","Items","Auction"},build)
+      view.economy=M.btn(view.frame,280,489,170,"Economy",function() view.frame:Hide(); M.economyOpen() end)
       view.order=M.btn(view.frame,279,489,154,"Nearest first",function()
         if selected.sorted then
           selected.stops=selected.original; selected.sorted=nil

@@ -56,6 +56,9 @@ module("home","Dashboard","MRF","Character overview, favorite tools and shortcut
 module("alerts","HUD Alerts","MRF","Personal thresholds and a movable warning strip. /mrf alerts",
   "INV_Misc_PocketWatch_01",true,nil,nil,"Open")
 
+module("editor","HUD Editor","MRF","Move, resize and filter MRF widgets. /mrf editor",
+  "INV_Misc_Gear_01",true,nil,nil,"Open")
+
 function M.file(id,fn)
   local files=M.byID[id].files
   files[#files+1]=fn

@@ -39,6 +39,8 @@ The 0.7.0 solo talent sequences are original MRF suggestions checked against the
 
 0.8.0 extends original suggestions to all nine classes using the same Forever catalog. Enchant suggestions link to the existing OneForAll recipe index. Prices use Auctionator at runtime. GearQuestForever and QuestieDB can supply item sources. The dashboard, PvP analysis, route ordering and map controls are original MRF code.
 
+0.9.0 adds original MRF interfaces and local observations. Potion IDs and level thresholds were checked against the installed OneForAll FirstAid and Alchemy data. The encounter checklist references DBM-Party-Vanilla modules for Gnomeregan, Scarlet Monastery, Razorfen Downs and Maraudon and the LittleWigs_Forever Pyroguard Emberseer warmup. No boss modules are bundled. Auctionator remains optional for cached item values.
+
 ## Feature selection
 
 The [WoW Forever community discussion](https://www.reddit.com/r/wowforever/comments/1xjj541/top_10_addons/) highlights quest, auction and map conveniences. [WowUp’s downloaded addons](https://wowup.io/addons) includes Better Vendor Price. The [Leatrix Plus listing](https://www.curseforge.com/wow/addons/leatrix-plus) describes a popular modular toolkit and lists All Rights Reserved. Its code is not part of MRF. These are discovery signals across different audiences, not a ranking of Forever-only users.

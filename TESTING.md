@@ -1,5 +1,13 @@
 # Test Mug Rootilities Forever (MRF)
 
+### MRF 0.9.0 in-game checks
+
+1. Check /mrf check for 0.9.0. Run /mrf editor outside combat. Move Supplies by dragging the preview, increase its scale twice, then use /mrf alerts to preview. Verify placement after /reload. Set the dock to Peaceful and verify combat hides it. Restore Normal and check both Fold controls. Right-click a different preview to cancel.
+2. Open /mrf command. Check Defensives against a direct spell button. With PvP Watch enabled, finish a PvP encounter and inspect Encounters → Review. Check that one sustained control effect counts once and visible enemy casts remain separate from effects on you. Compare with PvP Watch off in a second encounter.
+3. In /mrf guide review Rotation and Pets. In Supplies click a potion if you want a five-item goal. Verify a larger existing goal stays intact. Check Dungeons in Maraudon or another listed instance. Review role changes via /mrf builds.
+4. In /mrf economy compare the shopping subtotal with Auctionator. Capture two snapshots around a scan and check the same item under Prices. Collect loot at two distinct locations in a new /mrf meter run and save it. Check Returns and Heatmap. Zoom the world map, verify direction requests and clear the pins with right-click.
+5. In /mrf audit compare all three tabs with the in-game AddOns panel. Load an optional tool and refresh. Confirm no switches change. Verify editor, pricing and guide behavior with optional providers disabled. Report the exact Lua error, active theme and relevant module settings for any failure.
+
 ### MRF 0.8.0 in-game checks
 
 1. Run /mrf check and confirm 0.8.0. In /mrf home → Layout move the second widget up, hide a widget with right-click, switch to Farming and return. After /reload verify each layout and favorites. Repeat in both themes.

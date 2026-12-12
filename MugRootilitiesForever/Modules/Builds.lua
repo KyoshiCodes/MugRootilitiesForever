@@ -159,7 +159,8 @@ M.file("plan",function()
         index=index%#M.paths+1; db.buildIndex=index; path=M.paths[index]; M.levelPath=path
         confirm=nil; view.select(1)
       end)
-      M.btn(view.frame,450,489,140,"Refresh",function() confirm=nil; view.refresh() end)
+      M.btn(view.frame,446,489,70,"Guide",function() view.frame:Hide(); M.fieldGuide() end)
+      M.btn(view.frame,520,489,74,"Refresh",function() confirm=nil; view.refresh() end)
     end
     view.open(tab or 1)
   end

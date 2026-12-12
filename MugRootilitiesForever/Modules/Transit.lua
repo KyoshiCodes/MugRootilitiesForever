@@ -61,14 +61,14 @@ M.file("transit",function()
   M.actions.transit=function()
     if not view then
       view=M.sheet("Transit","MRF   /   Transit Board",{"Current map","All routes","Favorites"},build)
-      view.auto=M.btn(view.frame,279,489,142,"Nearby off",function() db.auto=not db.auto; view.refresh(); if not db.auto then strip:Hide() end end)
+      view.auto=M.btn(view.frame,279,489,142,"Nearby off",function() db.auto=not db.auto; view.refresh(); if not db.auto then M.hudShow(strip,false) end end)
       M.btn(view.frame,426,489,164,"Travel",function() if M.active.travel then view.frame:Hide(); M.action("travel") end end)
     end
     view.open(1)
   end
   local function tick()
     if view and view.frame:IsShown() then view.refresh() end
-    if not db.auto or M.read(InCombatLockdown) then strip:Hide(); return end
+    if not db.auto or M.read(InCombatLockdown) then M.hudShow(strip,false); return end
     local here,t=map(),M.read(GetServerTime)
     local pos=here and M.read(C_Map.GetPlayerMapPosition,here,"player")
     local x,y=M.read(pos and pos.GetXY,pos)
@@ -78,7 +78,7 @@ M.file("transit",function()
         if s.map==here and (100*x-s.x)^2+(100*y-s.y)^2<1 then near[#near+1]=s end
       end
     end
-    strip:SetShown(#near>0)
+    M.hudShow(strip,#near>0)
     if #near>0 then
       one:SetText(M.icon(icons[near[1].kind]).."Departures   •   "..near[1].zone)
       for i,label in ipairs({two,three}) do

@@ -1,6 +1,17 @@
 # Mug Rootilities Forever (MRF)
 
-**0.8.0 · WoW Forever · interface 16001**
+**0.9.0 · WoW Forever · interface 16001**
+
+### New in 0.9.0
+
+Use **/mrf home → All tools** or the commands below. HUD Editor is the 21st module. The other new panels use the existing PvP Watch, Session Meter and Class Planner switches. The audit runs independently.
+
+* **/mrf editor** lists active MRF widgets including Field Dock, coordinates, Hunter Field Bar, meter, supply and PvP warnings and transit. Pick Move, click a widget, then drag the preview to save. Right-click to cancel. Size clicks add 10 percentage points, right-clicks subtract 10. The 70–150% multiplier follows Appearance scaling. Visibility cycles through normal, out of combat, combat, battleground or arena, and hidden. These filters respect the module’s own conditions. Hiding a widget leaves tracking and sound settings alone. Fold applies to the dock and meter. Right-click under Fold / reset to restore default placement, size and filter. Reset the hunter bar here to return to its /hf placement. Edit outside combat.
+* **/mrf command** shows live loss of control and cooldown states for recognized direct defensive spell buttons. Enable PvP Watch in Analysis → Audio to record visible hostile player casts, recognized personal defensives and observed control effects during tracked fights. Encounters opens the last 30 fights. Review retains up to 60 detailed events per fight. A nearby cast can target anyone. Missing, restricted or localized data and macros can leave gaps. An available cooldown alone does not guarantee usability.
+* **/mrf economy** builds a shopping list from known Fieldbook shortages. Capture prices after an Auctionator scan to sample up to 200 items per snapshot, shortages first, then saved loot. The 20 newest snapshots stay on this character. The timestamp records the capture, not the original scan. Returns adds cash change to current gross auction estimates. Selling loot during a run can double-count value. Prices exclude fees and unpriced items.
+* **Heatmap** groups mapped single-source receipts in 5% map cells across saved runs recorded with 0.9.0. Each run stores up to 180 cells. Redder pins indicate higher unit counts. Spots reflect time spent farming and use one representative receipt coordinate. Up to 40 pins appear per map. Click for directions or right-click to clear. Older runs retain their original route stops.
+* **/mrf guide** gives class and role priorities based on your selected build preview, level-appropriate potion suggestions, six encounter notes across five dungeons, and hunter or warlock pet status. Click a suggested potion to track at least five in Fieldbook. Existing larger goals remain intact. The guide does not cast spells or change pet behavior.
+* **/mrf audit** compares loaded addons with MRF modules. See overlap, provider and complementary tabs. Refresh after loading tools on demand. No addon switches are changed.
 
 ### New in 0.8.0
 

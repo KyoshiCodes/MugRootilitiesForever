@@ -3,7 +3,7 @@ local R=M.read
 M.file("alerts",function()
   local db=MRFCharacter.hudAlerts or {bags=3,repair=25,ammo=200,pressure=1,marked=true,effects=true,quiet=true}
   MRFCharacter.hudAlerts=db
-  local strip=M.strip("MRFSupplyWarning",db,350,32,0,194)
+  local strip=M.strip("MRFSupplyWarning",db,350,32,0,264)
   local label=M.flat(strip,9,9,332,"GameFontNormal")
   local snooze,preview=0,0
   function M.supplyWarnings()
@@ -20,10 +20,10 @@ M.file("alerts",function()
   end
   local function update()
     local now=GetTime()
-    if preview>now then label:SetText(M.icon(M.logo).."Preview    •    Shift-drag to move"); strip:Show(); return end
-    if not db.on or snooze>now or (db.quiet and R(InCombatLockdown)) then strip:Hide(); return end
+    if preview>now then label:SetText(M.icon(M.logo).."Preview    •    Shift-drag to move"); M.hudShow(strip,true); return end
+    if not db.on or snooze>now or (db.quiet and R(InCombatLockdown)) then M.hudShow(strip,false); return end
     local line=M.supplyWarnings()
-    label:SetText(M.icon(M.logo)..line); strip:SetShown(line~="")
+    label:SetText(M.icon(M.logo)..line); M.hudShow(strip,line~="")
   end
   strip:SetScript("OnMouseUp",function(_,mouse)
     if mouse=="RightButton" then snooze=GetTime()+600; preview=0; update() end
@@ -58,7 +58,7 @@ M.file("alerts",function()
         preview=GetTime()+15; v.frame:Hide(); update()
       end}
       rows[#rows+1]={snooze>GetTime() and "End snooze" or "Reset position",snooze>GetTime() and "Resume normal checks." or "Return the strip to its original position.",function()
-        if snooze>GetTime() then snooze=0 else db.x,db.y=nil,nil; M.drag(strip,db,0,194) end
+        if snooze>GetTime() then snooze=0 else db.x,db.y=nil,nil; M.drag(strip,db,0,264) end
         update()
       end}
     elseif M.active.pvp then
@@ -130,7 +130,6 @@ M.file("home",function()
         if open then open() else M.action(k) end
       end,nil,position[key]}
     end
-    tool("pvp","scout","PvP analysis","Observed cooldowns, audio and match trends.",M.scoutOpen)
     tool("plan","training","Training","Class priorities and visible trainer offers.",function() M.buildOpen(4) end)
     tool("plan","gear","Bag upgrades","Review stats, enchants and sources.",M.gearOpen)
     if v.tab==1 then
@@ -138,6 +137,7 @@ M.file("home",function()
       local xp,cap=R(UnitXP,"player"),R(UnitXPMax,"player")
       if xp and cap and cap>0 then top=top..("    •    %.1f%% XP"):format(xp*100/cap) end
       local q=R(M.questFocus)
+      tool("pvp","scout","PvP analysis","Observed cooldowns, audio and match trends.",M.scoutOpen)
       tool("quests","quests",q and q.title or "Quest Desk",q and q.next or R(M.questStats))
       tool("plan","plan",nil,(free or "?").." slots free    •    Gear "..(low or "?").."%    •    "..(M.levelPath and M.levelPath.title or "Review talents"))
       if M.active.meter then
@@ -158,7 +158,12 @@ M.file("home",function()
       tool("transit","transit")
       table.sort(rows,function(a,b) return a[5]<b[5] end)
     else
+      tool("home","audit","Addon audit","Review loaded addons and overlaps.",M.auditOpen)
+      tool("pvp","command","PvP Command Center","Control effects, defensive spells and fight review.",M.commandOpen)
+      tool("meter","economy","Economy","Shopping, price history and farming heatmaps.",M.economyOpen)
+      tool("plan","guide","Class field guide","Role, preparation, dungeons and pets.",M.fieldGuide)
       if M.levelPath then tool("plan","builds","Leveling builds",M.levelPath.title,M.buildOpen) end
+      tool("pvp","scout","PvP analysis","Observed cooldowns, audio and match trends.",M.scoutOpen)
       tool("plan","tree","Talent tree","View live ranks and plan targets.",M.showTree)
       tool("meter","routes","Farm routes","Review saved farm stops.",M.routesOpen)
       tool("meter","drops","Drop explorer","Inspect drops for your current target.",M.dropOpen)

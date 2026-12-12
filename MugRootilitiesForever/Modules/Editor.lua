@@ -1,0 +1,109 @@
+local _,M=...
+local R=M.read
+local widgets,byFrame={},{}
+local function scale(w)
+  if M.scale then M.scale(w.f) else w.f:SetScale(1) end
+  w.f:SetScale((R(w.f.GetScale,w.f) or 1)*w.pref.size/100)
+end
+local function show(w)
+  local mode=w.pref.mode
+  local combat=(mode==2 or mode==3) and R(InCombatLockdown)
+  local _,kind=R(mode==4 and IsInInstance)
+  local allowed=mode==1 or mode==2 and not combat or mode==3 and combat or mode==4 and (kind=="pvp" or kind=="arena")
+  w.f:SetShown(not not (w.request and allowed))
+end
+function M.hudShow(f,on)
+  local w=byFrame[f]
+  if w then w.request=on; show(w) else f:SetShown(on) end
+end
+function M.widget(f,key,title,saved,x,y,anchor,fold)
+  if not MRFCharacter.enabled.editor then return end
+  local db=MRFCharacter
+  db.widgets=db.widgets or {}
+  db.widgets[key]=db.widgets[key] or {mode=1,size=100}
+  local w={f=f,key=key,title=title,saved=saved,x=x,y=y,anchor=anchor or "CENTER",fold=fold,pref=db.widgets[key],request=f:IsShown()}
+  byFrame[f]=w; widgets[#widgets+1]=w
+  function w.place()
+    f:ClearAllPoints()
+    f:SetPoint(w.anchor,UIParent,w.anchor,saved.x or x,saved.y or y)
+  end
+  scale(w); w.place(); show(w)
+  return w
+end
+function M.scaleWidgets()
+  for _,w in ipairs(widgets) do scale(w) end
+end
+M.file("editor",function()
+  local view,moving,handle
+  local modes={"Normal","Peaceful","Combat","BG / arena","Hidden"}
+  local function finish(save)
+    if not moving then return end
+    local w=moving
+    handle:StopMovingOrSizing()
+    if save then
+      local x,y=handle:GetCenter()
+      local cx,cy=UIParent:GetCenter()
+      if w.anchor=="TOPLEFT" then
+        x,y=handle:GetLeft(),handle:GetTop()
+        cx,cy=UIParent:GetLeft(),UIParent:GetTop()
+      end
+      local k=UIParent:GetEffectiveScale()/handle:GetEffectiveScale()
+      w.saved.x,w.saved.y=x-cx*k,y-cy*k
+      w.place()
+    end
+    moving=nil; handle:Hide()
+    if not R(InCombatLockdown) then view.open(1) end
+  end
+  local function move(w)
+    if not handle then
+      handle=CreateFrame("Button","MRFWidgetMover",UIParent)
+      handle:SetFrameStrata("DIALOG"); handle:SetMovable(true); handle:SetClampedToScreen(true)
+      handle:RegisterForClicks("RightButtonUp"); handle:RegisterForDrag("LeftButton")
+      local back=handle:CreateTexture(nil,"BACKGROUND"); back:SetAllPoints(); back:SetColorTexture(.02,.14,.18,.95)
+      handle.caption=handle:CreateFontString(nil,"OVERLAY","GameFontNormal")
+      handle.caption:SetPoint("CENTER")
+      handle:SetScript("OnDragStart",function(self) self:StartMoving() end)
+      handle:SetScript("OnDragStop",function() finish(true) end)
+      handle:SetScript("OnClick",function() finish(false) end)
+      table.insert(UISpecialFrames,"MRFWidgetMover")
+      handle:SetScript("OnHide",function() if moving then moving=nil; handle:StopMovingOrSizing() end end)
+    end
+    moving=w; view.frame:Hide()
+    handle:SetScale(w.f:GetScale() or 1); handle:SetSize(w.f:GetWidth() or 310,w.f:GetHeight() or 32)
+    handle:ClearAllPoints(); handle:SetPoint("CENTER",w.f,"CENTER")
+    handle.caption:SetText(w.title.."   •   Drag to place")
+    handle:Show()
+  end
+  local function build(v)
+    local rows={}
+    local tips={"Drag the preview to save. Right-click the preview to cancel.","Click to enlarge, right-click to shrink. Range 70–150%.","Click to cycle. Normal follows the module's own visibility rules.","Click to fold or expand. Right-click to reset position, scale and visibility."}
+    for _,w in ipairs(widgets) do
+      local p=w.pref
+      rows[#rows+1]={w.title.."    •    "..p.size.."%    •    "..modes[p.mode],
+        v.tab==4 and not w.fold and "Single strip. Right-click to reset." or tips[v.tab],function(mouse)
+          if R(InCombatLockdown) then M.say("Edit after combat."); return end
+          local right=mouse=="RightButton"
+          if v.tab==1 then move(w)
+          elseif v.tab==2 then p.size=math.min(150,math.max(70,p.size+(right and -10 or 10))); scale(w)
+          elseif v.tab==3 then p.mode=(p.mode-1+(right and -1 or 1))%#modes+1; show(w)
+          elseif right then
+            p.mode,p.size=1,100; w.saved.x,w.saved.y=nil,nil
+            scale(w); (w.resetPlace or w.place)(); show(w)
+          elseif w.fold then w.fold() end
+        end}
+    end
+    if #rows==0 then rows[1]={"No widgets enabled","Enable Field Dock or a strip module first."} end
+    return rows,"This character    •    "..#widgets.." MRF widgets    •    Changes save immediately",tips[v.tab]
+  end
+  M.actions.editor=function()
+    if moving then finish(false); return end
+    view=view or M.sheet("Editor","MRF   /   HUD editor",{"Move","Size","Visibility","Fold / reset"},build)
+    view.open(1)
+  end
+  local events=CreateFrame("Frame")
+  for _,e in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA"}) do events:RegisterEvent(e) end
+  events:SetScript("OnEvent",function()
+    if moving then finish(false) end
+    for _,w in ipairs(widgets) do show(w) end
+  end)
+end)

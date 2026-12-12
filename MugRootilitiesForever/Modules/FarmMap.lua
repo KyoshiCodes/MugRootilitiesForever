@@ -69,6 +69,7 @@ M.file("meter",function()
             pin=CreateFrame("Button",nil,canvas)
             pin:SetSize(26,26)
             local tex=pin:CreateTexture(nil,"BACKGROUND"); tex:SetAllPoints(); tex:SetColorTexture(.03,.09,.11,.96)
+            pin.fill=tex
             pin.text=pin:CreateFontString(nil,"OVERLAY","GameFontNormal")
             pin.text:SetPoint("CENTER"); pin.text:SetTextColor(.54,.95,1)
             pin:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -77,11 +78,16 @@ M.file("meter",function()
             end)
             pin:SetScript("OnEnter",function(self)
               GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(self.mob.name)
+              if self.mob.heat then GameTooltip:AddLine(self.mob.heat.." loot units in this cell",1,.85,.4) end
               GameTooltip:AddLine("Click for directions. Right-click to clear MRF pins.",1,1,1,true); GameTooltip:Show()
             end)
             pin:SetScript("OnLeave",function() GameTooltip:Hide() end)
             pins[count]=pin
           end
+          if r.heat then
+            local t=r.heat/r.peak
+            pin.fill:SetColorTexture(.15+.7*t,.38-.26*t,.5-.42*t,.93)
+          else pin.fill:SetColorTexture(.03,.09,.11,.96) end
           pin.mob=r; pin.text:SetText(i); pin:ClearAllPoints(); pin:SetScale(factor)
           pin:SetPoint("CENTER",canvas,"TOPLEFT",a*r.x/factor,-b*r.y/factor); pin:Show()
         end

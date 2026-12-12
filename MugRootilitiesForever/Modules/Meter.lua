@@ -109,12 +109,13 @@ M.file("meter",function()
       local r=mob(src.id)
       add(r.drops,id,n)
       -- First available receipt location for each creature and zone.
-      if not r.map and C_Map then
+      if C_Map then
         local map=R(C_Map.GetBestMapForUnit,"player")
         local p=map and R(C_Map.GetPlayerMapPosition,map,"player")
         local x,y=R(function() return p:GetXY() end)
         if map and x and y and x>=0 and y>=0 and x<=1 and y<=1 and x+y>0 then
-          r.map,r.x,r.y,r.at=map,x,y,seconds(current)
+          if not r.map then r.map,r.x,r.y,r.at=map,x,y,seconds(current) end
+          if M.receiptCell then M.receiptCell(current,map,x,y,n,r.zone) end
         end
       end
     end
@@ -148,7 +149,7 @@ M.file("meter",function()
     bars[i]={bar,M.flat(f,11,y+3,260,"GameFontHighlightSmall")}
   end
   local function render()
-    f:SetShown(not not (current and db.show))
+    M.hudShow(f,current and db.show)
     if not current or not db.show then return end
     f:SetHeight(db.fold and 27 or 141)
     header:SetText((start and "Run    " or "Paused    ")..duration(current))
@@ -165,6 +166,7 @@ M.file("meter",function()
       end
     end
   end
+  M.renderMeter=render
   M.btn(f,211,1,32,"−",function() db.fold=not db.fold; render() end)
   M.btn(f,245,1,38,"List",function() M.action("meter") end)
   local function build(v)

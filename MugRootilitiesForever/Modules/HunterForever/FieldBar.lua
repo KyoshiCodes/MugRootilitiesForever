@@ -86,7 +86,7 @@ local function paint()
     local width = ns.num(label:GetStringWidth())
     if width then bar:SetWidth(math.max(316,width+26)) end
   end
-  bar:SetShown(text ~= "")
+  M.hudShow(bar,text ~= "")
 end
 
 local function stop()
@@ -131,6 +131,15 @@ ns.on("HF_READY", function()
   if bar then return end
   bar = CreateFrame("Frame", nil, UIParent)
   bar:SetSize(316, 26)
+  MRFCharacter.ammoPosition=MRFCharacter.ammoPosition or {}
+  local widget=M.widget(bar,"ammo","Hunter field bar",MRFCharacter.ammoPosition,0,-212)
+  if widget then
+    local original=place
+    place=function()
+      if widget.saved.x then widget.place() else original() end
+    end
+    widget.resetPlace=original
+  end
   bar:SetClampedToScreen(true)
   local bg = bar:CreateTexture(nil, "BACKGROUND")
   bg:SetAllPoints()

@@ -106,6 +106,36 @@ M.file("pvp",function()
     end
     dossier.note:SetText(person.note or ""); dossier.open(1)
   end
+  function M.currentReport()
+    if fight and fight.active then return fight.report end
+  end
+  local function record(k,line)
+    local r=M.currentReport()
+    if not r then return end
+    r.sampled=true
+    r[k]=r[k]+1
+    if #r.events<60 then r.events[#r.events+1]=("+%ds    %s"):format(GetTime()-fight.start,line) end
+  end
+  function M.recordCast(k,key,line)
+    if not fight or not fight.active or not db.alerts then return end
+    local now=GetTime()
+    if now-(fight.recent[key] or -10)<.4 then return end
+    for id,t in pairs(fight.recent) do if now-t>2 then fight.recent[id]=nil end end
+    fight.recent[key]=now
+    record(k,line)
+  end
+  function M.sampleControls()
+    local report=M.currentReport()
+    if not report or not db.alerts or not M.controls then return end
+    local current={}
+    local controls,count=M.controls()
+    if count~=nil then report.sampled=true end
+    for _,a in ipairs(controls) do
+      if not fight.controls[a.key] and not current[a.key] then record("cc","Control    •    "..a.name) end
+      current[a.key]=true
+    end
+    fight.controls=current
+  end
   local function remaining(t)
     if not t or t==0 then return "" end
     return "   "..math.ceil(math.max(0,t-GetTime())).."s"
@@ -140,7 +170,7 @@ M.file("pvp",function()
     end
   end
   local function check()
-    if not db.alerts then warning:Hide(); if M.pvpSound then M.pvpSound() end; return end
+    if not db.alerts then M.hudShow(warning,false); if M.pvpSound then M.pvpSound() end; return end
     local n,star=0,nil
     local units={"target","focus"}
     for i=1,40 do units[#units+1]="nameplate"..i end
@@ -158,6 +188,7 @@ M.file("pvp",function()
         end
       end
     end
+    M.sampleControls()
     if fight and n>fight.peak then
       fight.peak=n
       log(n.." visible targeting you")
@@ -171,7 +202,7 @@ M.file("pvp",function()
     if prefs.effects==false then debuff=nil end
     if prefs.marked==false then star=nil end
     local pressure=n>=(prefs.pressure or 1) or star~=nil
-    warning:SetShown(pressure or not not debuff)
+    M.hudShow(warning,pressure or not not debuff)
     if M.pvpSound then M.pvpSound(pressure,star,debuff) end
     who:SetText(n>0 and ("|cffff9265Targeting you   •   "..n.." visible opponents|r") or "Harmful effect")
     if star then who:SetText("|cffff875cNemesis targeting you   •   "..star.."|r") end
@@ -279,11 +310,11 @@ M.file("pvp",function()
       foot="Click to mark or unmark. Right-click for profile, notes, encounters and zones."
     elseif v.tab==6 then
       top="Recent encounters    •    "..#db.history.." retained"
-      foot="Hover for the timeline. Targeting and harmful effect samples require Alerts on."
+      foot="Click for review. Hover for timeline. Detailed samples require PvP alerts."
       for _,record in ipairs(db.history) do
         rows[#rows+1]={record.when.."    •    "..record.area.."    •    "..record.duration.."s",
           record.ending.."    •    "..record.blows.." final blows    •    "..(record.peak or "—").." peak targeting",
-          nil,table.concat(record.lines,"\n")}
+          function() v.frame:Hide(); M.commandOpen(record) end,table.concat(record.lines,"\n")}
       end
     elseif v.tab==7 then
       local wins=0
@@ -328,7 +359,7 @@ M.file("pvp",function()
         end
       end
       push(db.history,{when=stamp(),duration=math.floor(elapsed),area=fight.area,ending=reason or "Combat ended",
-        blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines})
+        report=fight.report,blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines})
     end
     fight=nil
   end
@@ -338,7 +369,7 @@ M.file("pvp",function()
     if ev=="PLAYER_LOGIN" or ev=="PLAYER_PVP_KILLS_CHANGED" then hk()
     elseif ev=="UPDATE_BATTLEFIELD_SCORE" or ev=="PVP_MATCH_COMPLETE" then captureMatch()
     elseif ev=="PLAYER_REGEN_DISABLED" then
-      fight={focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target")
+      fight={controls={},recent={},report={events={},cc=0,used=0,casts=0,area=R(GetZoneText) or "Unknown"},focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target"); M.sampleControls()
     elseif ev=="PLAYER_TARGET_CHANGED" then notice("target")
     elseif ev=="PLAYER_DEAD" then
       if fight and fight.active then add(fight.stats,"deaths") end

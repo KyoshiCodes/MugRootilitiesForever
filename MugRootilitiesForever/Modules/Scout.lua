@@ -106,9 +106,10 @@ M.file("pvp",function()
       return rows,"Personal match averages    •    "..(zone or "All battlefields"),"Missing values are excluded separately for each statistic. Up to 30 saved matches."
     end
   end
-  function M.scoutOpen()
+  function M.scoutOpen(tab)
     if not view then
       view=M.sheet("Scout","MRF   /   PvP analysis",{"Enemy casts","Audio","Performance","Battlefields"},build)
+      M.btn(view.frame,275,489,150,"Command",function() view.frame:Hide(); M.commandOpen() end)
       M.btn(view.frame,430,489,155,"PvP Watch",function() view.frame:Hide(); M.action("pvp") end)
       local elapsed=0
       view.frame:SetScript("OnUpdate",function(_,dt)
@@ -116,6 +117,6 @@ M.file("pvp",function()
         if elapsed>=1 then elapsed=0; if view.tab==1 then view.refresh() end end
       end)
     end
-    zone=nil; view.open(1)
+    zone=nil; view.open(tab or 1)
   end
 end)

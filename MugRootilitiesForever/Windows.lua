@@ -24,6 +24,7 @@ function M.styleFrame(f)
 end
 function M.restyle()
   for f in pairs(windows) do M.scale(f) end
+  if M.scaleWidgets then M.scaleWidgets() end
   for f,style in pairs(fonts) do M.font(f,style) end
   for t,rgba in pairs(fills) do M.tint(t,unpack(rgba)) end
 end
@@ -114,7 +115,7 @@ function M.panel(id,title,h)
 end
 
 function M.check()
-  M.say("0.8.0  •  module check")
+  M.say("0.9.0  •  module check")
   if M.loaded("HunterForever") then
     M.say("Standalone HunterForever owns /hf. Disable it and reload for the MRF bar.")
   elseif M.active.bar and M.hunter.fieldBar then

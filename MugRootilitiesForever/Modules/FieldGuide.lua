@@ -1,0 +1,104 @@
+local _,M=...
+M.file("plan",function()
+  local R=M.read
+  local name,id=UnitClass("player")
+  local roles={
+    HUNTER={"Send the pet first and let it establish threat.","Keep Auto Shot running. Use Arcane Shot between shots and save mana on short pulls.","Keep Multi-Shot away from controlled enemies. Recall the pet before a skip.",Damage="Start at range and use your Marksmanship shot window after the tank establishes threat."},
+    WARRIOR={"Charge when the path is safe. Pool rage before the next pull.","Use Overpower when available and prioritize Mortal Strike once learned.","Check stance and shield requirements before agreeing to interrupt.",Tank="Open in Defensive Stance. Spread threat with Sunder Armor and keep Shield Block available."},
+    MAGE={"Open at range with Frostbolt. Keep room to kite.","Use Frost Nova for space and avoid breaking nearby Polymorph.","Assign Counterspell and prepare water for the group.",Damage="Use Fireball on sustained targets. Save Fire Blast for movement or a finish."},
+    WARLOCK={"Send your demon, then apply Corruption if the target will live long enough.","Refresh persistent damage near expiry. Drain Life when recovering health.","Check shards, summon assignment and pet stance before moving.",Damage="Use Shadow Bolt between effects and watch threat before committing to burst."},
+    PALADIN={"Choose a seal and an aura before engaging.","Keep melee uptime. Judge when the effect is useful and leave mana for a heal.","Coordinate blessings and confirm dispel duty.",Tank="Check Righteous Fury and your shield. Use Consecration away from controlled targets.",Healer="Use Flash of Light for steady damage. Reserve Holy Light for larger incoming hits."},
+    PRIEST={"Open with Mind Blast when safe, then apply Shadow Word: Pain.","Use Mind Flay for pressure and a wand to conserve mana.","Discuss shields with the tank and confirm dispel assignments.",Healer="Plan a heal before the hit lands. Use Renew for steady pressure and reserve shields for spikes."},
+    SHAMAN={"Refresh Lightning Shield and your weapon imbue before pulling.","Use Stormstrike when learned. Keep a shock available for interrupts.","Check totem range and recall risks before moving.",Healer="Use Healing Wave for planned damage and a faster heal for sudden drops. Watch totem range."},
+    ROGUE={"Open from stealth when practical and build combo points.","Use Slice and Dice on longer fights and Eviscerate to finish.","Reserve energy for Kick and confirm Sap targets.",PvP="Choose a control opener. Preserve energy for Kick or Kidney Shot and plan a reset."},
+    DRUID={"Choose Cat for damage or Bear for tougher pulls.","Build combo points in Cat. Use a finisher before switching targets.","Confirm form, healing backup and resurrection supplies.",Healer="Use Rejuvenation for predictable damage and time Healing Touch for the next heavy hit."}}
+  local hp={{1,118},{3,858},{12,929},{21,1710},{35,3928},{45,13446}}
+  local mana={{5,2455},{14,3385},{22,3827},{31,6149},{41,13443},{49,13444}}
+  local notes={
+    {"Maraudon","Princess Theradras","Give melee space to move out during Dust Field. Recall pets if they are taking damage."},
+    {"Scarlet Monastery","Herod","Move out of Whirlwind. Avoid pulling extra targets while repositioning."},
+    {"Scarlet Monastery","Whitemane","Assign an interrupt for healing and keep a backup ready."},
+    {"Razorfen Downs","Ragglesnout","Watch for a heal and assign an interrupt before pulling."},
+    {"Gnomeregan","Electrocutioner 6000","Plan interrupts for Chain Bolt and Megavolt."},
+    {"Blackrock Spire","Pyroguard Emberseer","Use the activation delay to drink and assign positions. Check the LittleWigs warmup bar."}}
+  local view
+  local function build(v)
+    local role=M.levelPath and M.levelPath.role or "Solo"
+    local p=roles[id]
+    local list={}
+    local top=M.classBadge(id,name).."    •    "..role.."    •    Level "..UnitLevel("player")
+    local footer="Suggestions follow the previewed build. Check trained ranks, form and group assignments."
+    local function row(title,detail,fn) list[#list+1]={title,detail,fn,detail} end
+    local function link(fn) return function() v.frame:Hide(); fn() end end
+    if v.tab==1 then
+      row("Preparation",p[1])
+      row(role.." priorities",p[role] or p[2])
+      row("Group play",p[3])
+      row("Change role",M.levelPath and M.levelPath.title or "View builds",link(M.buildOpen))
+      row("Training","Review class priorities and visible trainer offers.",link(function() M.buildOpen(4) end))
+      row("Equipment","Compare gear and enchants for your current talents.",link(M.gearOpen))
+    elseif v.tab==2 then
+      local function supply(title,levels)
+        local item
+        for _,choice in ipairs(levels) do if UnitLevel("player")>=choice[1] then item=choice[2] end end
+        if not item then return end
+        local n=R(C_Item and C_Item.GetItemCount or GetItemCount,item,false)
+        local label=R(C_Item and C_Item.GetItemInfo or GetItemInfo,item) or "#"..item
+        row(title.."    •    "..label.."    ×"..(n or "?"),"Click to track a minimum of five in Fieldbook. Larger goals stay intact.",function()
+          if not M.active.goals then M.say("Enable Fieldbook for supply goals."); return end
+          local goals=M.goals.db.goals
+          goals[item]=math.max(5,tonumber(goals[item]) or 0); M.goals.refresh()
+          M.say("Tracking "..label.."    ×"..goals[item])
+        end)
+      end
+      supply("Healing",hp)
+      if id~="WARRIOR" and id~="ROGUE" then supply("Mana",mana) end
+      local free,low=R(M.supplies)
+      row("Bag space and repairs",(free or "?").." free slots    •    Lowest durability "..(low or "?").."%")
+      if id=="HUNTER" then
+        local _,n,wrong=R(M.hunter.ammo and M.hunter.ammo.slot)
+        row("Ammo    •    "..(n or "?"),wrong and "Check compatibility." or "Bring a reserve and check pet food before leaving town.")
+      end
+      if M.active.meter then row("Shopping list","Compare known shortages with cached Auctionator prices.",link(M.economyOpen)) end
+      footer="Counts cover only the suggested potion tier for your level. Check item restrictions."
+    elseif v.tab==3 then
+      local zone=R(GetInstanceInfo) or R(GetZoneText)
+      row("Your assignment    •    "..role,p[3])
+      for pass=1,2 do
+        for _,a in ipairs(notes) do
+          local here=zone and zone:find(a[1],1,true)
+          if (pass==1)==(not not here) then row((here and "|cff9ad873Here|r    " or "")..a[1].."    •    "..a[2],a[3]) end
+        end
+      end
+      footer="Selected encounter reminders from installed boss modules. Mechanics can vary on Forever."
+    else
+      if id=="HUNTER" or id=="WARLOCK" then
+        local exists=R(UnitExists,"pet")
+        local health,cap=R(UnitHealth,"pet"),R(UnitHealthMax,"pet")
+        row(exists and (R(UnitName,"pet") or "Pet") or "No active pet",R(UnitIsDead,"pet") and "Revive or resummon before pulling." or
+          health and cap and cap>0 and ("Health %.0f%%"):format(100*health/cap) or "Check pet availability.")
+        if id=="HUNTER" then
+          row("Diet and Growl","Review food compatibility, happiness and threat settings.",link(function() M.planOpen(4) end))
+          if M.active.hunter then row("Hunter tools","Pet training and beast locations.",link(function() M.action("hunter") end)) end
+        else
+          row("Demon selection","Check Voidwalker for solo threat or Felhunter for Spell Lock. Coordinate with the group.")
+          row("Shard reserve","Check soul shards for resummoning and group utility before entering.")
+        end
+        for i=1,10 do
+          local action,icon,_,active,auto,enabled=R(GetPetActionInfo,i)
+          if action and auto then row(M.icon(icon)..action,enabled and "Autocast on" or "Autocast off") end
+        end
+      else row("No permanent class pet","Use the group checklist for your current role.",function() v.select(3) end) end
+    end
+    return list,top,footer
+  end
+  function M.fieldGuide()
+    if not roles[id] then M.say("No field guide for this class."); return end
+    if not view then
+      view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets"},build)
+      M.btn(view.frame,300,489,140,"Planner",function() view.frame:Hide(); M.planOpen() end)
+      M.btn(view.frame,450,489,140,"Refresh",view.refresh)
+    end
+    view.open(1)
+  end
+end)

@@ -128,7 +128,7 @@ M.file("hud",function()
   local function combat() return InCombatLockdown and InCombatLockdown() end
   local function render()
     local open=db.open and not combat()
-    f:SetShown(not db.hidden)
+    M.hudShow(f,not db.hidden)
     body:SetShown(not not open)
     f:SetHeight(open and 339 or 32)
     fold:SetText(open and "MRF -" or "MRF +")
@@ -228,6 +228,7 @@ M.file("hud",function()
     if body:IsShown() or (M.active.quests and MRFCharacter.questPin) then schedule() end
   end
   f:Hide()
+  M.widget(f,"dock","Field Dock",db,18,-68,"TOPLEFT",function() M.dock() end)
   for _,event in ipairs({"PLAYER_LOGIN","PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED",
       "PLAYER_XP_UPDATE","UPDATE_EXHAUSTION","BAG_UPDATE_DELAYED","UPDATE_INVENTORY_DURABILITY","QUEST_LOG_UPDATE"}) do
     f:RegisterEvent(event)

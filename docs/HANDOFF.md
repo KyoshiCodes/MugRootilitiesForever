@@ -2,6 +2,12 @@
 
 ## Checkpoint
 
+0.9.0 is ready for [client testing](../TESTING.md). Editor.lua registers widget adapters before module initialization. The registry now fills three pages of seven. Add pagination before expanding that list. Regenerate the embedded hunter bar with _Reserve/build_mrf.py. The editor only filters requested visibility. Command.lua reads PvP.lua reports and keeps up to 60 events for each of the latest 30 fights. Economy.lua samples Auctionator by request and consumes new Meter.lua receipt cells. FarmMap.lua reuses the same pins. FieldGuide.lua reads the selected preview role. Audit.lua reports runtime load state without changing it.
+
+The local workspace audit covers all live directories. Keep the personal addon list and saved data out of Git. No enabled addon was judged a universal replacement candidate. Preserve specialist gathering, vendor, boss, PvP and scan features unless individually tested. Verify HUD drag at different scales, crowd-control event coverage, localized ability names, market cache freshness and map zoom. Automated Lua tests cover the editor, all nine guides, sampling, heat aggregation, report deduplication and audit navigation. The new screens remain unverified in the live client.
+
+## 0.8.0
+
 0.8.0 is ready for [client testing](../TESTING.md). Start at /mrf home → Layout. The same 20 module switches apply. Paths.lua contains new class and role sequences, with the original three solo paths in Builds.lua. Keep role ordering stable because buildIndex selects a preview and guideIndex identifies the imported sequence. Gear.lua reads gearAuto separately from manual priority. Dashboard.lua uses per-character layouts with ordered and hidden keys. Scout.lua retains casts in memory and keeps pvp.sound preferences. Routes.lua reads live Auctionator prices and FarmMap.lua owns temporary canvas pins. No saved variable reset is required.
 
 Lua tests cover 969 rank steps, both trainer result formats, layouts, enchants, gear, warning throttling, missing scoreboard data, farm estimates, map clicks and legacy records. Verify trainer filtering, actual cooldown availability, sound preferences, zoom alignment and GearQuest instructions in game. Keep personal data out of version control.

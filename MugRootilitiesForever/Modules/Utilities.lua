@@ -57,12 +57,15 @@ M.file("coords",function()
   label:SetPoint("CENTER")
   label:SetWidth(248)
   label:SetWordWrap(false)
+  local pos=MRFCharacter.coordPosition or {x=MRFCharacter.mapX,y=MRFCharacter.mapY}
+  MRFCharacter.coordPosition=pos
+  M.widget(f,"coords","Trail coordinates",pos,0,220)
   local function place()
     f:ClearAllPoints()
-    f:SetPoint("CENTER",UIParent,"CENTER",MRFCharacter.mapX or 0,MRFCharacter.mapY or 220)
+    f:SetPoint("CENTER",UIParent,"CENTER",pos.x or 0,pos.y or 220)
   end
   function M.centerCoords()
-    MRFCharacter.mapX,MRFCharacter.mapY=nil,nil
+    pos.x,pos.y=nil,nil
     place()
   end
   place()
@@ -71,7 +74,8 @@ M.file("coords",function()
     self:StopMovingOrSizing()
     local x,y=self:GetCenter()
     local cx,cy=UIParent:GetCenter()
-    MRFCharacter.mapX,MRFCharacter.mapY=x-cx,y-cy
+    local k=UIParent:GetEffectiveScale()/f:GetEffectiveScale()
+    pos.x,pos.y=x-cx*k,y-cy*k; place()
   end)
   local last
   local function read()
