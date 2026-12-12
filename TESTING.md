@@ -1,5 +1,14 @@
 # Test Mug Rootilities Forever (MRF)
 
+### 0.10.0 development package
+
+The live test target remains 0.9.0 until you install 0.10.0. Use expendable sessions when testing removal.
+
+1. Open /mrf runs. Check existing saves and the default limit of 20. Right-click a run to protect it. Reload and verify the star persists.
+2. Tag two runs with different durations using the same label. Under Repeat farms check total XP multiplied by 3,600 and divided by their combined active seconds. Compare the range with the individual hourly rates. Check an untagged multi-zone run is omitted until tagged.
+3. Export summaries, then details for one run. Copy and paste each part into a spreadsheet. Check columns, negative net copper and item IDs. Keep attributed drops separate from total receipts.
+4. With disposable runs test the two-click removal and Undo. Confirm a protected session cannot be removed. Check that a full protected library leaves a new run paused. Raise capacity and save again.
+
 ### MRF 0.9.0 in-game checks
 
 1. Check /mrf check for 0.9.0. Run /mrf editor outside combat. Move Supplies by dragging the preview, increase its scale twice, then use /mrf alerts to preview. Verify placement after /reload. Set the dock to Peaceful and verify combat hides it. Restore Normal and check both Fold controls. Right-click a different preview to cancel.

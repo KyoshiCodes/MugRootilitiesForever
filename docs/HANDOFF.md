@@ -2,6 +2,12 @@
 
 ## Checkpoint
 
+0.9.0 is installed. All 72 backup files match 0.8.0, and all 77 installed files match 0.9.0. No other addons or character settings were changed. Live visual validation remains outstanding.
+
+The workspace has advanced to 0.10.0 for separate testing. Runs.lua uses the meter switch and shares the saved array with Meter.lua. New fields are meter.limit, farm, protected and savedAt. A full protected library keeps the incoming session paused. Undo is local to this login. One-minute minimum, observed single enemy zone or explicit tag, and active-time weighting govern comparisons. The export contains manual tab-separated pages. Do not interpret sample sizes or observed ranges as a guarantee. Verify Ctrl+C, multi-part pasting and retained state with the [test guide](../TESTING.md). Keep 0.9.0 live until an upgrade is requested.
+
+## 0.9.0
+
 0.9.0 is ready for [client testing](../TESTING.md). Editor.lua registers widget adapters before module initialization. The registry now fills three pages of seven. Add pagination before expanding that list. Regenerate the embedded hunter bar with _Reserve/build_mrf.py. The editor only filters requested visibility. Command.lua reads PvP.lua reports and keeps up to 60 events for each of the latest 30 fights. Economy.lua samples Auctionator by request and consumes new Meter.lua receipt cells. FarmMap.lua reuses the same pins. FieldGuide.lua reads the selected preview role. Audit.lua reports runtime load state without changing it.
 
 The local workspace audit covers all live directories. Keep the personal addon list and saved data out of Git. No enabled addon was judged a universal replacement candidate. Preserve specialist gathering, vendor, boss, PvP and scan features unless individually tested. Verify HUD drag at different scales, crowd-control event coverage, localized ability names, market cache freshness and map zoom. Automated Lua tests cover the editor, all nine guides, sampling, heat aggregation, report deduplication and audit navigation. The new screens remain unverified in the live client.
@@ -46,7 +52,7 @@ Keep OneForAll for unrelated utilities, GearQuest for its hunt data and equipmen
 2. Test real departure cycles at Durotar and Booty Bay. Verify time drift and map boundaries before considering automatic nearby mode by default.
 3. Verify talent ranks, GearQuest score deltas and hunter care at multiple levels. Compare role paths with actual rank data and trainer costs. Expand non-hunter utilities one class at a time.
 4. Verify PvP personal scoreboard fields, repeated result updates and fight timelines against real client events. Review opt-in audio and base cooldown estimates with real casts. Full DoT classification remains future work.
-5. Add session export, retention controls and confidence estimates for farm comparisons. Check multilingual reputation templates, area loot and XP rollover. Check memory and coverage for the optional QuestieDB index on the actual client.
+5. Test export, retention controls and sample evidence for farm comparisons. Check multilingual reputation templates, area loot and XP rollover. Check memory and coverage for the optional QuestieDB index on the actual client.
 6. Evaluate a separate Discord companion only after owner approval for a specific guild and permissions. See [Discord notes](DISCORD.md).
 
 ## Working agreement

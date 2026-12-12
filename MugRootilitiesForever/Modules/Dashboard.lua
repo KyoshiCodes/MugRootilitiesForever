@@ -164,6 +164,7 @@ M.file("home",function()
       tool("plan","guide","Class field guide","Role, preparation, dungeons and pets.",M.fieldGuide)
       if M.levelPath then tool("plan","builds","Leveling builds",M.levelPath.title,M.buildOpen) end
       tool("pvp","scout","PvP analysis","Observed cooldowns, audio and match trends.",M.scoutOpen)
+      tool("meter","runs","Run library","Compare repeat farms, protect runs and export data.",M.runsOpen)
       tool("plan","tree","Talent tree","View live ranks and plan targets.",M.showTree)
       tool("meter","routes","Farm routes","Review saved farm stops.",M.routesOpen)
       tool("meter","drops","Drop explorer","Inspect drops for your current target.",M.dropOpen)

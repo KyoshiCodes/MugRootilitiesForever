@@ -558,3 +558,58 @@ MRFPanelAudit:Hide()
 cmd("home");tap("All tools");tap("Addon audit");assert(MRFPanelAudit:IsShown())
 """)
 print("Read-only audit and dashboard entry passed.")
+# 0.10.0. Exercise saved-run migration, variable duration, export and retention.
+library=boot()
+library.execute(ui7+"""
+local db=MRFCharacter.meter
+local function fixture(title,elapsed,xp)
+ return {title=title,elapsed=elapsed,xp=xp,net=-10000,income=0,rep=-3,count=2,kills=1,
+   factions={Horde=-3},items={a={zone="Vale",id=5,n=2}},
+   mobs={a={zone="Vale",id=7,name="Boar",n=1,drops={[5]=2}}}}
+end
+local a,b,c=fixture("Hills",60,180),fixture("River",540,120),fixture("Too short",59,200)
+db.saved={a,b,c}
+local g=M.repeatFarms(1)[1]
+assert(#g.runs==2 and g.rate==1800 and g.low==800 and g.high==10800)
+assert(M.repeatFarms(2)[1].rate==-12)
+b.mobs.b={zone="Hills",name="Fox",id=1,n=0,drops={}}
+assert(#M.repeatFarms(1)[1].runs==1)
+cmd("runs")
+local function tag(name)
+ for _,f in ipairs(frames) do
+  if f.parent==MRFPanelRuns and f.kind=="CheckButton" then f:SetChecked(true) end
+  if f.parent==MRFPanelRuns and f.kind=="EditBox" then f:SetText("Test farm") end
+ end
+ tap(name)
+end
+tag("Hills");tag("River")
+assert(a.farm==b.farm and a.farm=="Test farm" and #M.repeatFarms(1)[1].runs==2)
+tap("Repeat farms");tap("Test farm");tap("River");assert(MRFPanelMeter.shown)
+tap("Saved");tap("Run library");tap("Hills","RightButton");assert(a.protected)
+tap("Retention");tap("10 runs");assert(db.limit==10)
+tap("River");assert(#db.saved==3);tap("River");assert(#db.saved==2)
+tap("Undo removal");assert(db.saved[2]==b)
+tap("Export");tap("Copy all run totals");assert(MRFPanelRunExport.shown)
+tap("Run library");tap("Hills");assert(MRFPanelRunExport.shown);MRFPanelRunExport:Hide()
+a.title="=unsafe\\tentry|"
+local totals=M.runExport()[1]
+assert(totals:find("'=unsafe entry",1,true) and totals:find("-10000",1,true))
+local data=M.runExport(a)[1]
+assert(data:find("Attributed subset") and data:find("Receipt") and data:find("Reputation"))
+for i=1,300 do a.items[i]={zone="Vale",id=i,n=1} end
+local pages=M.runExport(a)
+assert(#pages>1)
+for _,p in ipairs(pages) do assert(#p<=3200 and p:sub(-1)=="\\n") end
+for i=4,10 do table.insert(db.saved,fixture("Old "..i,600,50)) end
+for _,s in ipairs(db.saved) do s.protected=true end
+cmd("meter");tap("Start");tap("Save run")
+assert(db.pending and #db.saved==10)
+local pending=db.pending
+db.saved[8].protected=false
+tap("Save run")
+assert(not db.pending and db.saved[1]==pending and #db.saved==10 and db.saved[10].title=="Old 10")
+tap("Run library");tap("Retention");tap("20 runs");tap("Undo removal")
+assert(#db.saved==11 and db.saved[9].title=="Old 8")
+tap("10 runs");assert(db.limit==20 and #db.saved==11)
+""")
+print("0.10.0 run library, repeat farms, protected overflow, restore and export tests passed.")

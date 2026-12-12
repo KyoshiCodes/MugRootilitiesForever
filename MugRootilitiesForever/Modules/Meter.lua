@@ -174,6 +174,7 @@ M.file("meter",function()
     local list={}
     local top=s and s.title.."   •   "..duration(s) or "Start a run to record this character. Saved runs remain local."
     local foot="Rates start after 10 seconds. Paused time is excluded. Shift-drag the floating meter."
+    v.library:SetShown(v.tab==5); v.explorer:SetShown(v.tab~=5)
     v.run:SetText(start and "Pause" or current and "Resume" or "Start")
     v.save:SetEnabled(current~=nil)
     v.show:SetText(db.show and "Hide" or "Show")
@@ -181,11 +182,11 @@ M.file("meter",function()
     v.name:SetShown(not not rename); v.routes:SetShown(v.tab==1); v.rename:SetShown(not not rename)
     if rename then foot="Name your run before saving. Press Enter or click Rename." end
     if v.tab==5 then
-      top="Saved runs   •   "..#db.saved.." / 20    •    Left-click to inspect, right-click to compare"
-      foot="Newest 20 retained. Select a reference first, then open another run to compare rates."
+      top="Saved runs   •   "..#db.saved.." / "..(db.limit or 20).."    •    Right-click to compare"
+      foot="A star protects a run. Open Run library to export or manage saved runs."
       if current then list[1]={"Current run",short(current),function() selected=nil; v.select(1) end} end
       for _,run in ipairs(db.saved) do
-        list[#list+1]={(compare==run and "|cff55daffReference|r    " or "")..run.title,short(run),function(button)
+        list[#list+1]={(compare==run and "|cff55daffReference|r    " or "")..(run.protected and "|cffffd166* |r" or "")..run.title,short(run),function(button)
           if button=="RightButton" then if compare==run then compare=nil else compare=run end
           else selected=run; enemy=nil; v.select(1) end
         end}
@@ -250,6 +251,15 @@ M.file("meter",function()
     render()
     if view and view.frame:IsShown() then view.refresh() end
   end
+  function M.forgetRun(s)
+    if selected==s then selected=nil; enemy=nil end
+    if compare==s then compare=nil end
+    if view and view.frame:IsShown() then view.refresh() end
+  end
+  function M.inspectRun(s)
+    selected=s
+    M.actions.meter()
+  end
   M.actions.meter=function()
     if not view then
       view=M.sheet("Meter","MRF   /   Session Meter",{"Totals","Items","Enemies","Reputation","Saved","Target"},build)
@@ -264,7 +274,8 @@ M.file("meter",function()
       view.name:SetText("")
       view.name:SetScript("OnEnterPressed",rename)
       view.rename=M.btn(view.frame,349,447,115,"Rename",rename)
-      M.btn(view.frame,466,82,125,"Drop explorer",function()
+      view.library=M.btn(view.frame,466,82,125,"Run library",function() view.frame:Hide(); M.runsOpen() end)
+      view.explorer=M.btn(view.frame,466,82,125,"Drop explorer",function()
         view.frame:Hide()
         if enemy and view.tab==3 then M.dropOpen(enemy.id,enemy.name) else M.dropOpen() end
       end)
@@ -278,8 +289,7 @@ M.file("meter",function()
         if not selected and view.tab==1 and view.name:GetText()~="" then rename() end
         view.name:SetText("")
         pause()
-        table.insert(db.saved,1,current)
-        if #db.saved>20 then local old=table.remove(db.saved); if old==compare then compare=nil end end
+        if not M.archiveRun(current) then refresh(); return end
         selected=current; current=nil; db.pending=nil; enemy=nil; view.select(5); refresh()
       end)
       view.show=M.btn(view.frame,484,489,105,"Show",function() db.show=not db.show; refresh() end)
