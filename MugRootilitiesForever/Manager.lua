@@ -25,7 +25,7 @@ local function icon(p,texture,x,y,size)
   t:SetSize(size,size)
   t:SetPoint("TOPLEFT",x,-y)
   t:SetTexture(texture)
-  t:SetTexCoord(.07,.93,.07,.93)
+  if texture~=M.logo then t:SetTexCoord(.07,.93,.07,.93) end
 end
 local function button(p,x,y,w,s,fn)
   local b=M.control(p)
@@ -103,7 +103,7 @@ local function build()
   local line=header:CreateTexture(nil,"ARTWORK")
   line:SetPoint("TOPLEFT"); line:SetSize(680,2)
   M.paint(line,.86,.57,.27,1)
-  icon(header,"Interface\\Icons\\INV_Drink_05",17,13,43)
+  icon(header,M.logo,17,13,43)
   font(header,"GameFontNormalLarge",74,14,302,"Mug Rootilities Forever (MRF)")
   summary=font(header,"GameFontHighlightSmall",75,39,300,"")
   if M.active.class then

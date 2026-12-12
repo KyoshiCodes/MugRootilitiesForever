@@ -13,6 +13,8 @@ function M.recording() return MRFCharacter.fieldbook.record==true end
 local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
+  if arg=="talents" and M.active.plan then M.planOpen(2); return end
+  if arg=="talentcheck" and M.active.plan then M.talentCheck(); return end
   if arg=="check" then M.check(); return end
   if arg:match("^hud ") and M.active.hud then M.dock(arg:sub(5)); return end
   if arg=="credits" then
@@ -23,7 +25,7 @@ local function command(msg)
       M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
     end
   elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
-  else M.say("/mrf • status • check • hud • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+  else M.say("/mrf • status • check • hud • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
 end
 function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
 frame:RegisterEvent("ADDON_LOADED")

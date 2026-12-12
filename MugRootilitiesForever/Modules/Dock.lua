@@ -30,7 +30,9 @@ M.file("hud",function()
   end
   local head=CreateFrame("Button",nil,f)
   head:SetPoint("TOPLEFT"); head:SetSize(310,32)
-  local fold=label(head,10,9,58,"","GameFontNormal")
+  local mark=head:CreateTexture(nil,"ARTWORK")
+  mark:SetTexture(M.logo); mark:SetSize(18,24); mark:SetPoint("TOPLEFT",5,-4)
+  local fold=label(head,26,9,43,"","GameFontNormal")
   local status=label(head,69,9,235,"")
   local body=CreateFrame("Frame",nil,f)
   body:SetPoint("TOPLEFT",0,-32); body:SetSize(310,307)
@@ -129,7 +131,7 @@ M.file("hud",function()
     f:SetShown(not db.hidden)
     body:SetShown(not not open)
     f:SetHeight(open and 339 or 32)
-    fold:SetText(open and "MRF  -" or "MRF  +")
+    fold:SetText(open and "MRF -" or "MRF +")
     refresh()
   end
   function M.dock(arg)
@@ -234,7 +236,7 @@ M.file("hud",function()
     if not ready then
       if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then start() end
     elseif event=="PLAYER_REGEN_DISABLED" then
-      body:Hide(); f:SetHeight(32); fold:SetText("MRF  +")
+      body:Hide(); f:SetHeight(32); fold:SetText("MRF +")
     elseif event=="PLAYER_REGEN_ENABLED" or event=="PLAYER_ENTERING_WORLD" then render()
     elseif event=="QUEST_LOG_UPDATE" then M.refreshGoals()
     else schedule() end

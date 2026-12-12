@@ -722,9 +722,9 @@ local function buildClassic()
   if type(pt) == "table" and pt.GetCenter then holder:SetPoint("CENTER", pt, "CENTER", 0, 0)
   else holder:SetPoint("CENTER", win, "TOPLEFT", 24, -22) end
   local face = holder:CreateTexture(nil, "ARTWORK"); face:SetAllPoints()
-  local round = SetPortraitToTexture and pcall(SetPortraitToTexture, face, "Interface\\Icons\\Ability_Hunter_BeastCall")
+  local round = SetPortraitToTexture and pcall(SetPortraitToTexture, face, M.logo)
   if not round then
-    face:SetTexture("Interface\\Icons\\Ability_Hunter_BeastCall"); face:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+    face:SetTexture(M.logo); face:SetTexCoord(0.06, 0.94, 0.06, 0.94)
     if holder.CreateMaskTexture and face.AddMaskTexture then
       local m = holder:CreateMaskTexture()
       m:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -804,14 +804,14 @@ function ns.toast(title, line)
     local accent = toast:CreateTexture(nil, "ARTWORK"); accent:SetWidth(3)
     accent:SetPoint("TOPLEFT", 1, -1); accent:SetPoint("BOTTOMLEFT", 1, 1); accent:SetColorTexture(1, 0.82, 0, 1)
     local ring
-    toast.icon, ring = U.icon(toast, 36, "Interface\\Icons\\Ability_Hunter_BeastCall")
+    toast.icon, ring = U.icon(toast, 36, M.logo)
     ring:SetPoint("LEFT", 10, 0)
     U.popIn(toast, 0.2)
     toast.title = U.text(toast, 14, U.GOLD); toast.title:SetPoint("TOPLEFT", 56, -9)
     toast.line = U.text(toast, 12, U.TEXT); toast.line:SetPoint("TOPLEFT", 56, -29); toast.line:SetWidth(354)
     toast:Hide()
   end
-  toast.icon:SetTexture("Interface\\Icons\\Ability_Hunter_BeastCall")
+  toast.icon:SetTexture(M.logo)
   toast.title:SetText(title or ""); toast.line:SetText(line or "")
   toast:SetAlpha(1); toast:Show()
   toast.until_ = GetTime() + 7

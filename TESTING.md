@@ -1,5 +1,12 @@
 # Test Mug Rootilities Forever (MRF)
 
+### MRF 0.5.1 in-game checks
+
+1. Start WoW from a full exit. Check the logo in AddOns, /mrf, the dock and /mrf talents. Confirm /mrf check shows 0.5.1.
+2. Compare the three totals and several learned and unlearned ranks against the game. Run /mrf talentcheck to see the source counts. Unknown ranks display a question mark. Record the diagnostic lines if the planner shows only the catalog.
+3. Set a Solo target above a known rank. Cycle the named tree button to Planned. Check the Leveling shortcut, switch to PvP and back, right-click to undo, then reload. Confirm the game spent no points.
+4. Verify a normal talent change updates the planner. A free-point estimate carries a tilde. Check that the hunter portrait and Fieldbook buttons remain legible at your UI scale.
+
 ### MRF 0.5.0 in-game checks
 
 1. Run /mrf check and verify 0.5.0. Open /mrf and cycle More tools, New tools and Main tools. Switch themes in /mrf style. Verify the dock fits at your UI scale.

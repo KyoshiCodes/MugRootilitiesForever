@@ -101,7 +101,9 @@ function M.panel(id,title,h)
   strip:SetPoint("TOPLEFT")
   strip:SetSize(610,3)
   M.paint(strip,.86,.57,.27,1)
-  M.label(f,20,19,445,title,"GameFontNormalLarge")
+  local logo=f:CreateTexture(nil,"OVERLAY")
+  logo:SetTexture(M.logo); logo:SetPoint("TOPLEFT",13,-7); logo:SetSize(28,38)
+  M.label(f,49,19,414,title,"GameFontNormalLarge")
   local close=M.control(f)
   close:SetSize(26,26); close:SetText("X")
   close:SetPoint("TOPRIGHT",-4,-6)
@@ -112,7 +114,7 @@ function M.panel(id,title,h)
 end
 
 function M.check()
-  M.say("0.5.0  •  module check")
+  M.say("0.5.1  •  module check")
   if M.loaded("HunterForever") then
     M.say("Standalone HunterForever owns /hf. Disable it and reload for the MRF bar.")
   elseif M.active.bar and M.hunter.fieldBar then

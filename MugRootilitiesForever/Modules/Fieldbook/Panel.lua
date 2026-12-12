@@ -95,7 +95,7 @@ local function build()
     F.db.x,F.db.y = x-a,y-b
   end)
   background(window,0.035,0.065,0.085,0.97)
-  text(window,"GameFontNormalLarge",15,-13,234):SetText("Fieldbook")
+  text(window,"GameFontNormalLarge",12,-10,175):SetText(M.icon(M.logo,22).."Fieldbook")
   button(window,"Refresh",266,-9,75,function() F.refresh() end)
   local close = M.control(window)
   close:SetSize(26,26); close:SetText("X")

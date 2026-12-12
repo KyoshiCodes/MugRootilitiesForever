@@ -1,6 +1,6 @@
 # Mug Rootilities Forever · credits and sources
 
-MRF 0.5.0 · 12 December 2026 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
+MRF 0.5.1 · 12 December 2026 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
 
 The MRF Hunter name identifies the adapted Hunter Forever toolkit. Field Dock, ElvUI Layout, Class Companion, Guide & Travel, Appearance and Guild Discord are MRF additions. [HunterGod](https://www.curseforge.com/wow/addons/huntergod) inspired the tracking status and vendor shortcut. ElvUI, MerathilisUI, OpenXP, Shortest Path Forever and LFGForever are optional integrations. Their code, guide text and player profiles are not distributed in this package.
 
@@ -18,6 +18,12 @@ Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path
 | Vendor Lens and Trail Coordinates | MRF project | Original implementations using client APIs. Better Vendor Price and Leatrix tools inspired these use cases. |
 
 OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
+
+## 0.5.1 additions
+
+Data from talentsforever.com (https://talentsforever.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The planner wraps the December 8 layout, prerequisites and aliases from OneForAll TalentData.lua and spell mappings from TalentSpellIDs.lua by Smoergi. It selects the current class and overlays client ranks. The [upstream notices](Modules/Fieldbook/THIRD_PARTY_LICENSES.txt) remain included. SentinelHunterTools and OneForAll provided local compatibility examples.
+
+Media/MRF.tga was converted from the project owner’s supplied Mug Root Beer Forever artwork for in-game branding. No ownership of third-party marks is claimed.
 
 ## 0.5.0 additions
 

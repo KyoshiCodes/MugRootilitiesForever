@@ -111,3 +111,76 @@ assert "private" not in code
 l.compile(code)("MRF", l.globals().M)
 l.execute('assert(M.snapshot.channels[1].online==1 and not M.snapshot.channels[1].name:find("|",1,true))')
 print("Offline widget channel encoding and member redaction passed.")
+
+# 0.5.1: simulate a Forever client without GetNumTalentTabs.
+from test_mrf import folder
+import struct
+header=(folder/'Media'/'MRF.tga').read_bytes()
+assert header[2]==2 and struct.unpack_from('<HHB',header,12)==(256,256,24)
+assert len(header)>=18+256*256*3
+tal=boot()
+tal.execute("""
+fire("PLAYER_LOGIN")
+local function find(s)
+  for _,b in ipairs(frames) do if rawget(b,"text")==s and b.kind=="Button" and b:IsVisible() then return b end end
+  for _,b in ipairs(frames) do
+    if rawget(b,"text") and b.text:find(s,1,true) and b:IsVisible() then return b end
+  end
+  error("Missing "..s)
+end
+local function click(s)
+  local b=find(s)
+  if not b.scripts.OnClick then b=b.parent end
+  b.scripts.OnClick(b,"LeftButton")
+end
+local cmd=SlashCmdList.MUGROOTILITIESFOREVER
+cmd("talents")
+find("Catalog only")
+find("Deadly Aspects   ? / 5")
+local rank=2
+C_ClassTalents={GetActiveConfigID=function() return 51 end}
+C_Traits={
+ GetConfigInfo=function(c) assert(c==51);return {treeIDs={23}} end,
+ GetTreeNodes=function(tree) return {1,2,3} end,
+ GetNodeInfo=function(c,n)
+  if n==3 then return {entryIDs={33},ranksPurchased=0} end
+  return {activeEntry={entryID=11},currentRank=n==1 and rank or 0,maxRanks=5}
+ end,
+ GetEntryInfo=function(c,e) return {definitionID=e+1} end,
+ GetDefinitionInfo=function(d) return {spellID=d==12 and 19552 or 19583} end
+}
+C_Spell={GetSpellName=function(id) if id==19552 then return "Translated" end end}
+click("Refresh")
+find("Translated   2 / 5")
+find("Endurance Training   0 / 5")
+local d=M.scanTalents()
+assert(d.spent[1]==2 and d.providers.traits==2 and d.live==2)
+click("Translated   2 / 5")
+assert(MRFCharacter.plans.Solo["1-1-Deadly Aspects"]==3)
+C_Timer.After=function(_,fn) fn() end
+rank=4; fire("TRAIT_CONFIG_UPDATED")
+find("Translated   4 / 5")
+C_ClassTalents=nil
+C_SpecializationInfo={GetTalentInfo=function(q)
+ if q.specializationIndex==1 and q.talentIndex==1 then
+  return {name="Improved Aspect of the Hawk",rank=1,maxRank=5,icon=123}
+ end
+end}
+click("Refresh")
+find("Improved Aspect of the Hawk   1 / 5")
+assert(M.scanTalents().providers.spec==1)
+click("Beast Mastery");click("Marksmanship");click("Survival")
+find("Planned")
+find("Improved Aspect of the Hawk   1 / 5")
+cmd("talentcheck")
+assert(logs[#logs-1]:find("spec 1"))
+""")
+for cls in ['HUNTER','MAGE','DRUID','PALADIN','WARLOCK','WARRIOR','SHAMAN','PRIEST','ROGUE']:
+    case=boot('class="'+cls+'"')
+    case.execute("""
+    local data=M.scanTalents()
+    assert(#data.rows==#M.talentRef.talents and #data.rows>30)
+    assert(data.live==0 and data.free==nil)
+    M.planOpen(2)
+    """)
+print('0.5.1 logo, 9 class catalogs, refresh, duplicate nodes, trait IDs, aliases, live events and target persistence passed.')

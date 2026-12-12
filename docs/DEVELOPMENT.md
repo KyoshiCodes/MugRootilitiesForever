@@ -13,7 +13,7 @@ git status --short
 
 The release suite imports test_mrf.py and compiles the live manifest. It simulates the UI and event bus. The fieldbook suite additionally checks the 2,191 source recipes if the original OneForAll/Data tree is present locally. Do not commit that tree. Full visual, protected-frame, localization and event behavior require in-game checks.
 
-Edit normal MRF modules in MugRootilitiesForever. Edit HunterForever and Fieldbook under _Reserve/Parked, then regenerate. The builder adapts the source with checked replacements and rewrites the .toc and wrapped modules. Do not edit generated copies alone. Update the version in the builder, Windows.lua, release notes and credits together. The checked-in timetable is a separate adaptation of attributed source data. Retain the notices and verify every route against M.times.at when refreshing it.
+Edit normal MRF modules in MugRootilitiesForever. Edit HunterForever and Fieldbook under _Reserve/Parked, then regenerate. The builder adapts the source with checked replacements and rewrites the .toc and wrapped modules. Do not edit generated copies alone. Update the version in the builder, Windows.lua, release notes and credits together. The owner-supplied logo is a 256-square uncompressed 24-bit TGA. Preserve the Media folder in every release. The checked-in class talent reference is maintained separately from the builder. The checked-in timetable is a separate adaptation of attributed source data. Retain the notices and verify every route against M.times.at when refreshing it.
 
 ## Release checklist
 

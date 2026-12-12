@@ -81,31 +81,61 @@ M.file("plan",function()
     end
     for _,r in ipairs(ranked) do add(list,r.icon,r.title,r.note) end
   end
-  local function talents(list)
+  local cached
+  local function talents(list,v)
     local plan=db.plans[modes[mode]]
-    local count=read(GetNumTalentTabs) or 0
-    if count==0 then
-      add(list,134400,"Talent data unavailable","Unlock talents or open your talent window and refresh."); return 0
+    cached=cached or M.scanTalents()
+    local d=cached
+    local targets={}
+    local extra,total,unknown=0,0,0
+    for _,t in ipairs(d.rows) do
+      local goal=math.min(t.max,math.max(t.rank or 0,plan[t.key] or plan[t.previous] or 0))
+      targets[t.reference or t.name]=goal
+      if t.rank then extra=extra+goal-t.rank elseif goal>0 then unknown=unknown+goal end
+      total=total+goal
     end
-    local total=0
-    for tab=1,count do
-      local title,second=read(GetTalentTabInfo,tab)
-      if type(title)~="string" then title=second end
-      for i=1,read(GetNumTalents,tab) or 0 do
-        local label,icon,_,_,rank,max=read(GetTalentInfo,tab,i)
-        if label and type(rank)=="number" and type(max)=="number" then
-          local key=tab.."-"..i.."-"..label
-          local goal=math.min(max,math.max(rank,plan[key] or rank))
-          total=total+goal-rank
-          if tab==tree then
-            add(list,icon,label.."   "..rank.." / "..max.."     |cff48dfffTarget "..goal.."|r",
-              (title or "Tree "..tab).."    •    "..(goal==rank and "Click to plan another rank" or "+"..(goal-rank).." ranks planned"),
-              function(mouse) plan[key]=math.min(max,math.max(rank,goal+(mouse=="RightButton" and -1 or 1))) end)
+    for _,t in ipairs(d.rows) do
+      if tree==t.tab or (tree==4 and targets[t.reference or t.name]>(t.rank or 0)) then
+        local goal=targets[t.reference or t.name]
+        local note=d.trees[t.tab] or "Tree "..t.tab
+        local missing=t.tier and (t.tier-1)*5 or 0
+        for _,other in ipairs(d.rows) do
+          if other.tier and other.tab==t.tab and other.tier<(t.tier or 1) then
+            missing=missing-targets[other.reference or other.name]
           end
         end
+        if t.need then
+          local needed=d.byName[t.need]
+          local have=targets[t.need] or 0
+          if not needed or have<needed.max then note=note.."   •   Needs "..t.need end
+        end
+        if missing>0 then note=note.."   •   "..missing.." earlier points needed" end
+        if not t.rank then note=note.."   •   Rank unknown" end
+        local label=t.name.."   "..(t.rank or "?").." / "..t.max.."     |cff48dfffTarget "..goal.."|r"
+        add(list,t.icon or 134939,label,note,function(mouse)
+          local nextGoal=math.min(t.max,math.max(t.rank or 0,goal+(mouse=="RightButton" and -1 or 1)))
+          if nextGoal>goal and total>=51 then M.say("The plan already uses 51 points."); return end
+          plan[t.key]=nextGoal
+        end)
       end
     end
-    return total
+    if #list==0 then add(list,134939,"No additional ranks planned","Click a talent in any tree to add a target.") end
+    v.tree:SetText(tree==4 and "Planned" or d.trees[tree])
+    local modeText=d.live==0 and "|cffffbd67Catalog only|r" or d.live<#d.rows and ("Partial • "..d.live.." ranks") or "Live"
+    local summary=badge.."   "..modeText
+    if d.live>0 then summary=summary.."   "..table.concat(d.spent,"/").."    +"..extra.." planned" end
+    if unknown>0 then summary=summary.."   "..unknown.." unverified" end
+    if d.free then summary=summary.."   "..(d.estimate and "~" or "")..d.free.." free" end
+    return summary
+  end
+  local function nextRank(data)
+    local plan=db.plans[modes[mode]]
+    for _,t in ipairs(data.rows) do
+      local wanted=plan[t.key] or plan[t.previous]
+      if wanted and t.rank and wanted>t.rank then
+        return t
+      end
+    end
   end
   local function build(v)
     local list={}
@@ -114,10 +144,8 @@ M.file("plan",function()
     v.mode:SetShown(v.tab==2); v.tree:SetShown(v.tab==2)
     v.mode:SetText(modes[mode]); v.tree:SetText("Tree "..tree)
     if v.tab==2 then
-      local n=talents(list)
-      local free=read(GetUnspentTalentPoints)
-      title=badge.."   •   "..modes[mode].."    +"..n.." planned    •    "..(free or "?").." unspent"
-      help="Click +1, right-click −1. Targets only. Check prerequisites in the talent book."
+      title=talents(list,v)
+      help="Left/right click +1 / −1. Cycle trees for Planned. ? = unknown. No points spent."
     elseif v.tab==3 then
       equipment(list); help="Low durability and empty slots first, then lower item levels. Check class and set bonuses."
     elseif v.tab==4 then pet(list); help="Pet information is read-only. Recheck after changing pet or food."
@@ -129,8 +157,24 @@ M.file("plan",function()
       add(list,134269,r and r.title or "Choose your next quest",r and r.next or "Pin a quest in Quest Desk for objective guidance.",open("quests"))
       add(list,133469,free.." general slots free    •    Lowest gear "..(low and low.."%" or "unknown"),
         free<4 and "Make bag space before the next pull." or low and low<31 and "Repair at your next stop." or "Open equipment review.",function() v.select(3) end)
-      local points=read(GetUnspentTalentPoints)
-      add(list,134939,points and points.." unspent talent points" or "Plan talents",points and points>0 and "Review your next planned rank." or "Separate Solo, Group and PvP targets",function() v.select(2) end)
+      cached=cached or M.scanTalents()
+      local points=cached.free
+      local nextT=nextRank(cached)
+      local pointLabel=points and (cached.estimate and "~" or "")..points.." unspent talent points" or "Plan talents"
+      local hint=nextT and (modes[mode].." target   •   "..nextT.name.." rank "..(nextT.rank+1).."   •   Review requirements") or
+        "Separate Solo, Group and PvP targets"
+      add(list,nextT and nextT.icon or 134939,pointLabel,hint,function()
+        if nextT then tree=nextT.tab end
+        v.select(2)
+        if nextT then
+          local pos=0
+          for _,row in ipairs(cached.rows) do
+            if row.tab==tree then pos=pos+1 end
+            if row==nextT then break end
+          end
+          v.page=math.floor((pos-1)/7)+1; v.refresh()
+        end
+      end)
       if id=="HUNTER" then
         local _,n,wrong=read(M.hunter.ammo and M.hunter.ammo.slot)
         add(list,132161,wrong and "Check ammunition" or "Ammunition   •   "..(n or "?"),
@@ -146,10 +190,24 @@ M.file("plan",function()
   function M.planOpen(tab)
     if not view then
       view=M.sheet("Planner","MRF   /   Class Planner",{"Leveling","Talents","Equipment","Pet care"},build)
-      view.mode=M.btn(view.frame,275,489,98,"Solo",function() mode=mode%3+1; view.refresh() end)
-      view.tree=M.btn(view.frame,377,489,96,"Tree",function() tree=tree%math.max(1,read(GetNumTalentTabs) or 3)+1; view.select(2) end)
-      M.btn(view.frame,478,489,113,"Refresh",view.refresh)
+      view.mode=M.btn(view.frame,271,489,77,"Solo",function() mode=mode%3+1; view.refresh() end)
+      view.tree=M.btn(view.frame,352,489,143,"Tree",function() tree=tree%4+1; view.select(2) end)
+      M.btn(view.frame,499,489,92,"Refresh",function() cached=nil; view.refresh() end)
+      local pending=false
+      for _,event in ipairs({"PLAYER_TALENT_UPDATE","TRAIT_CONFIG_UPDATED","ACTIVE_TALENT_GROUP_CHANGED","PLAYER_LEVEL_UP","PLAYER_REGEN_ENABLED","SPELLS_CHANGED"}) do
+        pcall(view.frame.RegisterEvent,view.frame,event)
+      end
+      view.frame:SetScript("OnEvent",function()
+        cached=nil
+        if pending or not view.frame:IsShown() or (view.tab~=2 and view.tab~=1) then return end
+        pending=true
+        C_Timer.After(.3,function()
+          pending=false
+          if view.frame:IsShown() and (view.tab==2 or view.tab==1) then cached=nil; view.refresh() end
+        end)
+      end)
     end
+    cached=nil
     view.open(tab or 1)
   end
   M.actions.plan=M.planOpen

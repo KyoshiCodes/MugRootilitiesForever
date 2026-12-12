@@ -1,5 +1,6 @@
 -- Mug Rootilities Forever. GPL-3.0-only.
 local addon, M = ...
+M.logo=[[Interface\AddOns\MugRootilitiesForever\Media\MRF]]
 M.list, M.byID, M.active, M.blocked = {}, {}, {}, {}
 M.hunter = {}
 M.goals = {recipes={},history=function() return {} end}

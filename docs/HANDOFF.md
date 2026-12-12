@@ -2,7 +2,7 @@
 
 ## Checkpoint
 
-The player confirmed 0.4.0 in game. Version 0.5.0 passes Lua 5.1 simulations and needs in-game verification. Start with [the checklist](../TESTING.md). Record client build, role, active modules, UI scale, observed behavior and any exact Lua error. Preserve character data. Never replace an existing local GuildSnapshot.lua with a packaged template during an update.
+The player confirmed 0.5.0 loads but reported missing talent data. Version 0.5.1 adds active trait, specialization and legacy readers and an attributed planning catalog. Confirm /mrf talentcheck in the client. Unknowns are marked and the plan never spends points. Start with [the checklist](../TESTING.md). Record client build, role, active modules, UI scale, observed behavior and any exact Lua error. Preserve character data. Never replace an existing local GuildSnapshot.lua with a packaged template during an update.
 
 ## History
 
@@ -11,6 +11,8 @@ The player confirmed 0.4.0 in game. Version 0.5.0 passes Lua 5.1 simulations and
 * 0.3 added Field Dock and the reversible ElvUI utility and pet bar layout. Preserve the gap for the cast bar. Applying a layout requires the player to click Apply.
 * 0.4 added Quest Desk with filters, pinning, map routes and session leveling estimates.
 * 0.5 adds Class Planner, Transit Board, PvP Watch and Session Meter. Three pages now use the same staging and reload flow. Voice snapshots list public channels with aggregate visible counts. See the [feature guide](../MugRootilitiesForever/README.md) for controls and limitations.
+
+* 0.5.1 adds /mrf talents, /mrf talentcheck, per-tree totals, target review, prerequisite hints, automatic refresh and Media/MRF.tga. Check actual point counts and logo orientation at first login. The class reference lives in Modules/TalentReference.lua. Keep CC BY attribution and aliases intact.
 
 ## Ownership and dependencies
 

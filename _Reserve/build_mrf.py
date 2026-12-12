@@ -16,10 +16,10 @@ toc = r"""## Interface: 16001
 ## Title: Mug Rootilities Forever (MRF)
 ## Notes: Type /mrf to choose your modules and open their tools.
 ## Author: Mug Rootilities project
-## Version: 0.5.0
+## Version: 0.5.1
 ## X-License: GPL-3.0-only
 ## X-Credits: Hunter Forever by Memarised. Data from ForeverDB.net (https://foreverdb.net). Recipe index from OneForAll by Smoergi.
-## IconTexture: Interface\Icons\INV_Drink_05
+## IconTexture: Interface\AddOns\MugRootilitiesForever\Media\MRF
 ## AddonCompartmentFunc: MugRootilitiesForever_Open
 ## OptionalDeps: HunterForever, Fieldbook, BetterVendorPrice, OneForAll, GearQuestForever, Mastercraft, Auctionator, TomTom, HawkTimer, QuestieDB, ElvUI, ElvUI_MerathilisUI, OpenXP, ShortestPathForever, LFGForever
 ## SavedVariables: MRFAccount
@@ -37,6 +37,8 @@ Modules\Guild.lua
 Modules\Dock.lua
 Modules\Layout.lua
 Modules\Quests.lua
+Modules\TalentReference.lua
+Modules\Talents.lua
 Modules\Planner.lua
 Modules\Timetable.lua
 Modules\Transit.lua
@@ -62,6 +64,8 @@ for name, key in [('HunterForever','hunter'),('Fieldbook','goals')]:
         if not entry.endswith('.lua'): continue
         mod = {'FieldBar.lua':'bar','Recipes.lua':'recipes','Journal.lua':'journal'}.get(entry,key)
         code = (src/entry).read_text(encoding='utf-8-sig')
+        if key=='hunter' and entry=='UI.lua':
+            code = code.replace(r'"Interface\\Icons\\Ability_Hunter_BeastCall"', 'M.logo')
         if key=='hunter' and entry=='Core.lua':
             code = code.replace('"Hunter Forever"', '"MRF Hunter"').replace('d9a441Hunter Forever|r','d9a441MRF Hunter|r')
             code = swap(code, 'function ns.waypoint(m, x, y, title)', '''function ns.waypoint(m, x, y, title)
@@ -92,6 +96,7 @@ for name, key in [('HunterForever','hunter'),('Fieldbook','goals')]:
   if M.route and M.route(v.map,v.x/1000,v.y/1000,F.name(id)) then return end
   if not (TomTom and TomTom.AddWaypoint) then return end''')
         if key=='goals' and entry=='Panel.lua':
+            code=swap(code,'15,-13,234):SetText("Fieldbook")','12,-10,175):SetText(M.icon(M.logo,22).."Fieldbook")')
             code = swap(code,'CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")','M.control(parent)')
             code = swap(code,'CreateFrame("Button",nil,window,"UIPanelCloseButton")','M.control(window)\n  close:SetSize(26,26); close:SetText("X")')
             code = swap(code,'function F.refresh()', 'function F.refresh()\n  if M.refreshGoals then M.refreshGoals() end')

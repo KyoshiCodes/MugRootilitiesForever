@@ -1,6 +1,16 @@
 # Mug Rootilities Forever (MRF)
 
-**0.5.0 · WoW Forever · interface 16001**
+**0.5.1 · WoW Forever · interface 16001**
+
+### Talent recovery and branding in 0.5.1
+
+Open /mrf talents. The planner reads active trait nodes, specialization records and legacy ranks. It matches by spell ID and name. Live, Partial and Catalog only identify data coverage. A question mark means the client did not provide that rank. Missing ranks never count as confirmed purchases. A tilde marks an estimated free-point count based on one point per level from 10 through 60, only when the entire reference matches.
+
+Click the named tree button to cycle through the three trees and Planned. Left-click raises a saved target, right-click lowers it. Each mode has a separate plan. Earlier tier and named prerequisite hints use the bundled reference and cannot guarantee a legal build after a game update. The 51-point limit applies to known ranks and targets. Leveling links to the first outstanding known target in tree order. No talent is learned automatically.
+
+Use /mrf talentcheck to print reader counts and visible points. Refresh retries the scan. If only the catalog is available, compare that output with the native talent window before treating a target as an upgrade.
+
+The new logo appears on the addon list, manager, shared panels, Field Dock, Fieldbook and MRF Hunter. Class, ability and item icons keep their original roles. Fully exit and restart WoW when installing new texture files.
 
 ### New in 0.5.0
 
