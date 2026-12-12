@@ -182,5 +182,102 @@ for cls in ['HUNTER','MAGE','DRUID','PALADIN','WARLOCK','WARRIOR','SHAMAN','PRIE
     assert(#data.rows==#M.talentRef.talents and #data.rows>30)
     assert(data.live==0 and data.free==nil)
     M.planOpen(2)
+    local places={}
+    for _,t in ipairs(data.rows) do
+      assert(t.col>=1 and t.col<=4 and t.tier>=1 and t.tier<=7)
+      local k=t.tab*100+t.tier*10+t.col
+      assert(not places[k],t.name)
+      places[k]=true
+    end
+    for tab=1,3 do M.showTree(tab,1) end
     """)
 print('0.5.1 logo, 9 class catalogs, refresh, duplicate nodes, trait IDs, aliases, live events and target persistence passed.')
+
+# 0.6.0: exercise actual button handlers and provider boundaries.
+major=boot("""
+function GetTime() return tick or 20 end
+function GetServerTime() return 123456+(tick or 20) end
+function GetBattlefieldInstanceRunTime() return GetTime()*1000 end
+function GetBattlefieldWinner() return winner end
+function IsInInstance() return true,"pvp" end
+function UnitFullName(u) return u=="player" and "Hero" or "Foe","Realm" end
+function UnitGUID(u) return u=="player" and "Player-1" or "Player-2" end
+function UnitIsPlayer() return true end
+function UnitCanAttack(_,u) return u=="target" end
+function GetNumBattlefieldScores() return 2 end
+function GetBattlefieldScore(i)
+ if i==1 then return "Hero-Elsewhere",100,200,3,0,1 end
+ return "Hero-Realm",3,12,2,90,0,nil,nil,nil,nil,5010,75
+end
+function GetInventoryItemLink(_,i) return ({[11]="item:11",[12]="item:12"})[i] end
+C_Container.GetContainerNumSlots=function(bag) return bag==0 and 2 or 0 end
+C_Container.GetContainerItemLink=function(bag,s) return "item:"..(20+s) end
+C_Item.GetItemInfo=function(link)
+ if not link then return end
+ return "Ring "..link,link,2,30,link=="item:22" and 60 or 1,nil,nil,nil,"INVTYPE_FINGER",123,50
+end
+C_Item.GetItemStats=function(link)
+ return {ITEM_MOD_AGILITY_SHORT=({["item:11"]=8,["item:12"]=3,["item:21"]=5})[link],ITEM_MOD_STAMINA_SHORT=link=="item:12" and 4 or 0}
+end
+C_Timer.NewTicker=function(_,fn) timer=fn; return {Cancel=function() cancelled=true end} end
+function InCombatLockdown() return locked end
+LibQuestieDB={Item={GetAllIds=function() return {101,102,103} end,npcDrops=function(i) return i==103 and {8} or {7} end}}
+""")
+major.execute("""
+fire("PLAYER_LOGIN")
+local cmd=SlashCmdList.MUGROOTILITIESFOREVER
+local function match(s)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text") and f.text:find(s,1,true) then return f end
+ end
+ error("Missing "..s)
+end
+local function click(s)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and f.kind=="Button" and f.text==s then f.scripts.OnClick(f); return end
+ end
+ error("Missing button "..s)
+end
+cmd("tree")
+local function press()
+ for _,f in ipairs(frames) do
+  if f.parent==MRFPanelTree and f.kind=="Button" and f:IsVisible() and f.x==124 and f.y==-123 then f.scripts.OnClick(f,"LeftButton");return end
+ end
+ error("Missing tree node")
+end
+press()
+assert(MRFCharacter.plans.Solo["1-1-Deadly Aspects"]==1)
+click("Undo");assert(not MRFCharacter.plans.Solo["1-1-Deadly Aspects"])
+press();click("List view");match("Target 1")
+MRFPanelPlanner:Hide()
+cmd("meter");click("Start")
+for _,b in ipairs(frames) do
+ if b.parent==MRFPanelMeter and b.kind=="EditBox" then b:SetText("Boars |1"); b.scripts.OnEnterPressed() end
+end
+assert(MRFCharacter.meter.pending.title=="Boars 1")
+click("Save run");MRFPanelMeter:Hide()
+cmd("gear");match("Ring item:21");match("Ring item:12")
+click("PvP");match("No scored improvements")
+MRFPanelGear:Hide()
+M.dropOpen(7,"Boar");click("Build index")
+locked=true;timer();assert(not cancelled)
+locked=false;timer();assert(cancelled)
+local r=match("Ring 101")
+r.parent.scripts.OnClick(r.parent)
+assert(M.goals.db.goals[101]==1 and not M.goals.db.goals[103])
+click("Free index");match("No matching records")
+MRFPanelDrops:Hide()
+cmd("pvp")
+local function ev(name,a,b)
+ for _,f in ipairs(frames) do if f.events.PARTY_KILL and f.events.UPDATE_BATTLEFIELD_SCORE then f.scripts.OnEvent(f,name,a,b) end end
+end
+ev("PLAYER_REGEN_DISABLED");tick=30;ev("PARTY_KILL","Player-1","Player-2");ev("PLAYER_REGEN_ENABLED")
+local d=MRFCharacter.pvp
+assert(#d.history==1 and d.history[1].blows==1 and d.history[1].duration==10)
+ev("UPDATE_BATTLEFIELD_SCORE");assert(#d.matches==0)
+winner=0;ev("UPDATE_BATTLEFIELD_SCORE");tick=75;ev("UPDATE_BATTLEFIELD_SCORE")
+assert(#d.matches==1 and d.matches[1].won and d.matches[1].healing==75)
+click("Matches");match("5010 damage")
+click("Fights");match("Combat ended")
+""")
+print("0.6.0 tree and undo, weaker ring, priority, optional index, Fieldbook, fight timeline and match verification passed.")

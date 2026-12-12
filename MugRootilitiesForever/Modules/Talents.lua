@@ -12,12 +12,17 @@ M.file("plan",function()
     local key=name:lower()
     return ref and ref.aliases[key] or key
   end
+  local icons={}
+  for spell,label in pairs(ref and ref.spells or {}) do
+    local k=canonical(label)
+    if k then icons[k]=math.min(icons[k] or spell,spell) end
+  end
   local index={}
   local counts={}
   for _,row in ipairs(ref and ref.talents or {}) do
     local tab=row[1]
     counts[tab]=(counts[tab] or 0)+1
-    index[canonical(row[5])]={tab=tab,i=counts[tab],name=row[5],max=row[4],tier=row[2],need=row[6]}
+    index[canonical(row[5])]={tab=tab,i=counts[tab],name=row[5],max=row[4],tier=row[2],col=row[3],need=row[6],spell=icons[canonical(row[5])]}
   end
   local function put(data,t)
     local spell=t.spell
@@ -26,7 +31,7 @@ M.file("plan",function()
     a=a or index[canonical(t.name)]
     if a then
       t.tab,t.i,t.tier,t.need=a.tab,a.i,a.tier,a.need
-      t.reference=a.name
+      t.reference=a.name; t.col=a.col; t.spell=t.spell or a.spell
       t.max=t.max or a.max
       t.name=t.name or a.name
     end
@@ -99,10 +104,13 @@ M.file("plan",function()
     for _,a in pairs(index) do
       local key=a.tab.."-"..a.i.."-"..a.name
       if not data.byKey[key] then
-        data.byKey[key]={key=key,tab=a.tab,i=a.i,tier=a.tier,need=a.need,name=a.name,reference=a.name,max=a.max,source="catalog"}
+        data.byKey[key]={key=key,tab=a.tab,i=a.i,tier=a.tier,col=a.col,spell=a.spell,need=a.need,name=a.name,reference=a.name,max=a.max,source="catalog"}
       end
     end
-    for _,t in pairs(data.byKey) do data.rows[#data.rows+1]=t; data.byName[t.reference or t.name]=t end
+    for _,t in pairs(data.byKey) do
+      if not t.icon and t.spell then t.icon=read(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture,t.spell) end
+      data.rows[#data.rows+1]=t; data.byName[t.reference or t.name]=t
+    end
     table.sort(data.rows,function(a,b)
       if a.tab~=b.tab then return a.tab<b.tab end
       if (a.rank~=nil)~=(b.rank~=nil) then return a.rank~=nil end

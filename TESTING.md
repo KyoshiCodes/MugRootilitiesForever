@@ -1,5 +1,13 @@
 # Test Mug Rootilities Forever (MRF)
 
+### MRF 0.6.0 in-game checks
+
+1. Run /mrf check. Open /mrf tree, compare your ranks with the native book, then switch trees. Add two target ranks, undo one, open List view and check the remaining target. Verify independent PvP and Solo targets after reloading. Report unknown live ranks with /mrf talentcheck.
+2. In /mrf gear, compare a known piece in your bags with the equipped piece. Try different priorities and PvP, then compare both rings. Check the hover text and bag slot. Verify GearQuest independently if installed.
+3. Open /mrf meter, start a run, rename it and loot a creature. Compare /mrf drops with and without Build index. Target a second creature. Confirm the Target button changes lookup, the Observed tab shows receipts only, and clicking a drop preserves any existing Fieldbook quantity. Save the named session.
+4. With PvP Alerts enabled, confirm visible threats, time and final blows under Fights. Complete a battleground and stay for the scoreboard. Compare your own Matches row with the final scoreboard. Check no duplicate appears after reopening. Hidden data should stay unknown.
+5. Repeat with optional providers off. Verify ElvUI and classic MRF styles. Exercise the existing tests below if controls move or report errors.
+
 ### MRF 0.5.1 in-game checks
 
 1. Start WoW from a full exit. Check the logo in AddOns, /mrf, the dock and /mrf talents. Confirm /mrf check shows 0.5.1.

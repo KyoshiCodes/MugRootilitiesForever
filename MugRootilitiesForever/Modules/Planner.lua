@@ -86,30 +86,13 @@ M.file("plan",function()
     local plan=db.plans[modes[mode]]
     cached=cached or M.scanTalents()
     local d=cached
-    local targets={}
-    local extra,total,unknown=0,0,0
-    for _,t in ipairs(d.rows) do
-      local goal=math.min(t.max,math.max(t.rank or 0,plan[t.key] or plan[t.previous] or 0))
-      targets[t.reference or t.name]=goal
-      if t.rank then extra=extra+goal-t.rank elseif goal>0 then unknown=unknown+goal end
-      total=total+goal
-    end
+    local targets,extra,total,unknown=M.targetRanks(d,plan)
     for _,t in ipairs(d.rows) do
       if tree==t.tab or (tree==4 and targets[t.reference or t.name]>(t.rank or 0)) then
         local goal=targets[t.reference or t.name]
         local note=d.trees[t.tab] or "Tree "..t.tab
-        local missing=t.tier and (t.tier-1)*5 or 0
-        for _,other in ipairs(d.rows) do
-          if other.tier and other.tab==t.tab and other.tier<(t.tier or 1) then
-            missing=missing-targets[other.reference or other.name]
-          end
-        end
-        if t.need then
-          local needed=d.byName[t.need]
-          local have=targets[t.need] or 0
-          if not needed or have<needed.max then note=note.."   •   Needs "..t.need end
-        end
-        if missing>0 then note=note.."   •   "..missing.." earlier points needed" end
+        local hint=M.requirements(d,targets,t)
+        if hint then note=note.."   •   "..hint end
         if not t.rank then note=note.."   •   Rank unknown" end
         local label=t.name.."   "..(t.rank or "?").." / "..t.max.."     |cff48dfffTarget "..goal.."|r"
         add(list,t.icon or 134939,label,note,function(mouse)
@@ -141,6 +124,8 @@ M.file("plan",function()
     local list={}
     local title=badge.."    •    Level "..UnitLevel("player")
     local help="Live character only. Click a row to open the corresponding tool."
+    v.graph:SetShown(v.tab==2 or v.tab==3)
+    v.graph:SetText(v.tab==3 and "Bag upgrades" or "View tree")
     v.mode:SetShown(v.tab==2); v.tree:SetShown(v.tab==2)
     v.mode:SetText(modes[mode]); v.tree:SetText("Tree "..tree)
     if v.tab==2 then
@@ -190,6 +175,10 @@ M.file("plan",function()
   function M.planOpen(tab)
     if not view then
       view=M.sheet("Planner","MRF   /   Class Planner",{"Leveling","Talents","Equipment","Pet care"},build)
+      view.graph=M.btn(view.frame,456,82,136,"View tree",function()
+        view.frame:Hide()
+        if view.tab==3 then M.gearOpen() else M.showTree(tree,mode) end
+      end)
       view.mode=M.btn(view.frame,271,489,77,"Solo",function() mode=mode%3+1; view.refresh() end)
       view.tree=M.btn(view.frame,352,489,143,"Tree",function() tree=tree%4+1; view.select(2) end)
       M.btn(view.frame,499,489,92,"Refresh",function() cached=nil; view.refresh() end)
@@ -209,6 +198,13 @@ M.file("plan",function()
     end
     cached=nil
     view.open(tab or 1)
+  end
+  M.showTree=function(tab,preset)
+    if view then view.frame:Hide() end
+    M.treeOpen(tab or tree,preset or mode,function(t,m,back)
+      tree,mode,cached=t,m,nil
+      if back then M.planOpen(2) end
+    end)
   end
   M.actions.plan=M.planOpen
 end)

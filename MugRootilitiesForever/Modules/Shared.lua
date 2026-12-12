@@ -2,10 +2,10 @@ local _,M=...
 -- Client data can be missing, especially while loading or in combat.
 function M.read(fn,...)
   if type(fn)=="function" then
-    local ok,a,b,c,d,e,f,g,h,i,j,k=pcall(fn,...)
+    local ok,a,b,c,d,e,f,g,h,i,j,k,l=pcall(fn,...)
     if ok then
       local function value(x) if not issecretvalue or not issecretvalue(x) then return x end end
-      return value(a),value(b),value(c),value(d),value(e),value(f),value(g),value(h),value(i),value(j),value(k)
+      return value(a),value(b),value(c),value(d),value(e),value(f),value(g),value(h),value(i),value(j),value(k),value(l)
     end
   end
   return nil
@@ -56,7 +56,7 @@ function M.sheet(id,title,tabs,build)
   local f=M.panel(id,title,554)
   local v={frame=f,page=1,tab=1}
   local buttons,rows={},{}
-  local summary=M.flat(f,20,90,570,"GameFontNormal")
+  local summary=M.flat(f,20,90,(id=="Planner" or id=="Meter") and 430 or 570,"GameFontNormal")
   local footer=M.flat(f,20,532,570,"GameFontHighlightSmall")
   local page=M.flat(f,110,498,72)
   local prev=M.btn(f,16,489,86,"Back",function() v.page=math.max(1,v.page-1); v.refresh() end)

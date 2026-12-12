@@ -163,6 +163,9 @@ M.file("meter",function()
     v.run:SetText(start and "Pause" or current and "Resume" or "Start")
     v.save:SetEnabled(current~=nil)
     v.show:SetText(db.show and "Hide" or "Show")
+    local rename=v.tab==1 and current and not selected
+    v.name:SetShown(not not rename); v.rename:SetShown(not not rename)
+    if rename then foot="Name your run before saving. Press Enter or click Rename." end
     if v.tab==5 then
       top="Saved runs   •   "..#db.saved.." / 20    •    Left-click to inspect, right-click to compare"
       foot="Newest 20 retained. Select a reference first, then open another run to compare rates."
@@ -236,12 +239,29 @@ M.file("meter",function()
   M.actions.meter=function()
     if not view then
       view=M.sheet("Meter","MRF   /   Session Meter",{"Totals","Items","Enemies","Reputation","Saved","Target"},build)
+      view.name=M.entry(view.frame,24,447,315,40)
+      local function rename()
+        if not current or selected then return end
+        local text=view.name:GetText():gsub("[|%c]",""):match("^%s*(.-)%s*$")
+        if text=="" then M.say("Enter a session name first."); return end
+        current.title=text
+        view.name:ClearFocus(); view.name:SetText(""); view.refresh()
+      end
+      view.name:SetText("")
+      view.name:SetScript("OnEnterPressed",rename)
+      view.rename=M.btn(view.frame,349,447,115,"Rename",rename)
+      M.btn(view.frame,466,82,125,"Drop explorer",function()
+        view.frame:Hide()
+        if enemy and view.tab==3 then M.dropOpen(enemy.id,enemy.name) else M.dropOpen() end
+      end)
       view.run=M.btn(view.frame,275,489,98,"Start",function()
         if start then pause() else begin(); db.show=true end
         selected=nil; enemy=nil; view.select(1); refresh()
       end)
       view.save=M.btn(view.frame,379,489,100,"Save run",function()
         if not current then return end
+        if not selected and view.tab==1 and view.name:GetText()~="" then rename() end
+        view.name:SetText("")
         pause()
         table.insert(db.saved,1,current)
         if #db.saved>20 then local old=table.remove(db.saved); if old==compare then compare=nil end end

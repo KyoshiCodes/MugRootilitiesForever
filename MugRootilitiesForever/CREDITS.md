@@ -1,6 +1,6 @@
 # Mug Rootilities Forever · credits and sources
 
-MRF 0.5.1 · 12 December 2026 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
+MRF 0.6.0 · 12 December 2026 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
 
 The MRF Hunter name identifies the adapted Hunter Forever toolkit. Field Dock, ElvUI Layout, Class Companion, Guide & Travel, Appearance and Guild Discord are MRF additions. [HunterGod](https://www.curseforge.com/wow/addons/huntergod) inspired the tracking status and vendor shortcut. ElvUI, MerathilisUI, OpenXP, Shortest Path Forever and LFGForever are optional integrations. Their code, guide text and player profiles are not distributed in this package.
 
@@ -18,6 +18,10 @@ Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path
 | Vendor Lens and Trail Coordinates | MRF project | Original implementations using client APIs. Better Vendor Price and Leatrix tools inspired these use cases. |
 
 OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
+
+## 0.6.0 additions
+
+Talent Tree uses the same attributed reference as Class Planner. The game supplies its art and spell icons. OneForAll’s TalentPlanner.lua provided a reference for the game texture names. Drop Explorer reads the installed LibQuestieDB Item API on request. Its reverse index exists only in memory. GearQuestForever optionally supplies eligibility checks and weighted scores. PvP Watch reads the client’s scoreboard. Details and Capping informed compatibility checks.
 
 ## 0.5.1 additions
 

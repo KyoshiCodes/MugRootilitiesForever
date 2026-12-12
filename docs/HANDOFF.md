@@ -4,6 +4,8 @@
 
 The player confirmed 0.5.0 loads but reported missing talent data. Version 0.5.1 adds active trait, specialization and legacy readers and an attributed planning catalog. Confirm /mrf talentcheck in the client. Unknowns are marked and the plan never spends points. Start with [the checklist](../TESTING.md). Record client build, role, active modules, UI scale, observed behavior and any exact Lua error. Preserve character data. Never replace an existing local GuildSnapshot.lua with a packaged template during an update.
 
+Version 0.6.0 builds on 0.5.1. Automated checks cover all nine talent layouts, grid/list plan sharing, undo, weaker-ring comparison, session naming, drop indexing and cancellation, combat pauses, goal creation, fight timelines and repeated scoreboard updates. In-game confirmation remains outstanding.
+
 ## History
 
 * 0.1 brought Hunter Forever and Fieldbook into one registry with independent character switches. The hunter bar gained ammo and quiver imagery. The goal tools merge recipes and inventory needs.
@@ -13,6 +15,8 @@ The player confirmed 0.5.0 loads but reported missing talent data. Version 0.5.1
 * 0.5 adds Class Planner, Transit Board, PvP Watch and Session Meter. Three pages now use the same staging and reload flow. Voice snapshots list public channels with aggregate visible counts. See the [feature guide](../MugRootilitiesForever/README.md) for controls and limitations.
 
 * 0.5.1 adds /mrf talents, /mrf talentcheck, per-tree totals, target review, prerequisite hints, automatic refresh and Media/MRF.tga. Check actual point counts and logo orientation at first login. The class reference lives in Modules/TalentReference.lua. Keep CC BY attribution and aliases intact.
+
+* 0.6.0 adds Modules/TalentTree.lua and Gear.lua under plan, plus Drops.lua under meter. Talent reference rows retain their column, tier and a spell ID hint. The grid and list share M.targetRanks and M.requirements. MRFCharacter.gearPriority holds the chosen stat. PvP Watch stores the latest 30 combat windows and 30 team results. Current meter records support a custom title. The optional QuestieDB reverse index runs in batches of up to 100 items with a time budget when profiling is available. No provider rows enter SavedVariables.
 
 ## Ownership and dependencies
 
@@ -27,8 +31,8 @@ Keep OneForAll for unrelated utilities, GearQuest for its hunt data and equipmen
 1. Verify the ten-second meter threshold and the live event signatures in open world, grouped loot and a battleground. Compare a known stack, copper transaction, kill and turn-in to the UI. Track missing data explicitly. Do not infer killers or attach unidentified loot to the current target.
 2. Test real departure cycles at Durotar and Booty Bay. Verify time drift and map boundaries before considering automatic nearby mode by default.
 3. Verify talent ranks, GearQuest score deltas and hunter care at multiple levels. Extend planning with prerequisite validation and per-level paths. Expand non-hunter utilities one class at a time.
-4. Extend PvP with verified scoreboard results, fight timelines, evidence-based rival attribution, opt-in audio and class cooldown priorities. Current totals describe combat windows, observed opponents and explicit events. Damage, healing, wins, full DoT classification and enemy cooldown prediction remain unimplemented.
-5. Add session naming, export, retention controls and a gear-independent farm comparison view. Check multilingual reputation templates, area loot and XP rollover. Target drop results are observations and tracked goal matches, not a full database.
+4. Verify PvP personal scoreboard fields, repeated result updates and fight timelines against real client events. Improve evidence-based rival attribution, opt-in audio and class cooldown priorities. Full DoT classification and enemy cooldown prediction remain future work.
+5. Add session export, retention controls and a gear-independent farm comparison view. Check multilingual reputation templates, area loot and XP rollover. Check memory and coverage for the optional QuestieDB index on the actual client.
 6. Evaluate a separate Discord companion only after owner approval for a specific guild and permissions. See [Discord notes](DISCORD.md).
 
 ## Working agreement

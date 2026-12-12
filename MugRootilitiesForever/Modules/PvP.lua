@@ -3,7 +3,19 @@ M.file("pvp",function()
   local R=M.read
   local db=MRFCharacter.pvp or {rivals={},world={},bg={}}
   MRFCharacter.pvp=db
+  db.history=db.history or {}
+  db.matches=db.matches or {}
   local view,fight,baseline
+  local function push(list,row)
+    table.insert(list,1,row)
+    if #list>30 then table.remove(list) end
+  end
+  local function stamp() return R(date,"%m/%d %H:%M") or "Recent" end
+  local function log(text)
+    if fight and #fight.lines<24 then
+      fight.lines[#fight.lines+1]=("+%ds    %s"):format(GetTime()-fight.start,text)
+    end
+  end
   local warning=M.strip("MRFPvPWarning",db,354,50,0,136)
   local who=M.flat(warning,9,8,336,"GameFontNormal")
   local effect=M.flat(warning,9,28,336,"GameFontHighlightSmall")
@@ -43,6 +55,7 @@ M.file("pvp",function()
     local guid,r=rival(unit)
     if not guid or fight.seen[guid] then return end
     fight.seen[guid]=true
+    log("Sighted "..r.name)
     if not fight.active then fight.active=true; add(fight.stats,"fights") end
     local record=save(guid,r)
     if record then add(record,"seen") end
@@ -95,7 +108,15 @@ M.file("pvp",function()
         end
       end
     end
+    if fight and n>fight.peak then
+      fight.peak=n
+      log(n.." visible targeting you")
+    end
     local debuff=(area() or n>0 or (fight and fight.active)) and auras("HARMFUL")
+    if fight and debuff then
+      local label=debuff:gsub("   %d+s","")
+      if not fight.effects[label] then log(label); fight.effects[label]=true end
+    end
     warning:SetShown(n>0 or not not debuff)
     who:SetText(n>0 and ("|cffff9265Targeting you   •   "..n.." visible opponents|r") or "Harmful effect")
     if star then who:SetText("|cffff875cNemesis targeting you   •   "..star.."|r") end
@@ -115,6 +136,51 @@ M.file("pvp",function()
       end
     end
     if #rows==0 then rows[1]={"No visible long cooldowns","Checks direct spell buttons in slots 1–120. Macros and hidden data are omitted."} end
+  end
+  local function score()
+    if not area() then return end
+    local guid=R(UnitGUID,"player")
+    local info=guid and R(C_PvP and C_PvP.GetScoreInfoByPlayerGuid,guid)
+    if type(info)=="table" then
+      local function stat(key) return R(function() return info[key] end) end
+      if stat("killingBlows")~=nil then
+        return {blows=stat("killingBlows"),deaths=stat("deaths"),hk=stat("honorableKills"),
+          damage=stat("damageDone"),healing=stat("healingDone"),side=stat("faction")}
+      end
+    end
+    local player,realm=R(UnitFullName,"player")
+    player=player or R(UnitName,"player")
+    if not player then return end
+    local full=realm and realm~="" and player.."-"..realm
+    for i=1,R(GetNumBattlefieldScores) or 0 do
+      local name,k,h,d,_,team,_,_,_,_,damage,healing=R(GetBattlefieldScore,i)
+      if name and (name==player or name==full) and k then
+        return {blows=k,hk=h,deaths=d,damage=damage,healing=healing,side=team}
+      end
+    end
+  end
+  local function scoreText(s)
+    return ("%s final   •   %s HK   •   %s deaths   •   %s damage   •   %s healing"):format(
+      s.blows or "?",s.hk or "?",s.deaths or "?",s.damage or "?",s.healing or "?")
+  end
+  local captured
+  local function captureMatch()
+    if not area() then return end
+    local winner=R(GetBattlefieldWinner)
+    if winner~=0 and winner~=1 then return end
+    local s=score()
+    if not s or (s.side~=0 and s.side~=1) then return end
+    s.won=s.side==winner
+    s.area=R(GetRealZoneText) or R(GetZoneText) or "Instance"
+    s.when=stamp()
+    local now=R(GetServerTime)
+    if not now then return end
+    local elapsed=R(GetBattlefieldInstanceRunTime)
+    s.start=elapsed and now-elapsed/1000 or now
+    local last=db.matches[1]
+    if last and last.area==s.area and (captured==last or math.abs(last.start-s.start)<30) then db.matches[1]=s
+    else push(db.matches,s) end
+    captured=s
   end
   local function build(v)
     local rows={}
@@ -143,7 +209,7 @@ M.file("pvp",function()
       rows[#rows+1]={M.classBadge(cls,"Before engaging"),tips[cls] or "Review your defensive cooldowns."}
       local session=R(GetPVPSessionStats)
       rows[#rows+1]={"Client session    •    "..(session or "?").." HK","Lifetime honorable kills    "..(R(GetPVPLifetimeStats) or "?")}
-      if M.active.plan then rows[#rows+1]={"Equipment review","Check durability, empty slots and low item levels before queuing.",function() v.frame:Hide(); M.planOpen(3) end} end
+      if M.active.plan then rows[#rows+1]={"Equipment review","Review PvP bag comparisons and stamina before queuing.",function() v.frame:Hide(); M.gearOpen(2) end} end
       rows[#rows+1]={"How encounters count","Combat with a visible hostile player as your target or seen targeting you. Hover for scope.",nil,
         "A visible opponent is evidence of proximity, not proof of damage. Deaths and time belong to combat windows. Confirmed final blows require both player GUIDs."}
     elseif v.tab==2 then
@@ -155,6 +221,24 @@ M.file("pvp",function()
           ("%d sightings in combat    •    %d final blows against    •    %s"):format(r.seen or 0,r.blows or 0,r.zone),function() r.star=not r.star end}
       end
       foot="Click to mark or unmark a nemesis. Up to 100 rivals per character. Marked entries stay first."
+    elseif v.tab==6 then
+      top="Recent encounters    •    "..#db.history.." retained"
+      foot="Hover for the timeline. Targeting and harmful effect samples require Alerts on."
+      for _,record in ipairs(db.history) do
+        rows[#rows+1]={record.when.."    •    "..record.area.."    •    "..record.duration.."s",
+          record.ending.."    •    "..record.blows.." final blows    •    "..(record.peak or "—").." peak targeting",
+          nil,table.concat(record.lines,"\n")}
+      end
+    elseif v.tab==7 then
+      local wins=0
+      local live=score()
+      if live then rows[1]={"Current scoreboard",scoreText(live)} end
+      for _,m in ipairs(db.matches) do
+        if m.won then wins=wins+1 end
+        rows[#rows+1]={(m.won and "|cff90df7eWin|r" or "|cffff9468Loss|r").."    "..m.area.."    "..m.when,scoreText(m)}
+      end
+      top=("Last %d scored matches    •    %d wins    •    %d losses"):format(#db.matches,wins,#db.matches-wins)
+      foot="Stay through the final scoreboard. Missing fields show ?. Only verified team results are saved."
     elseif v.tab==3 then readiness(rows)
     else auras(v.tab==4 and "HARMFUL" or "HELPFUL",rows) end
     if #rows==0 then rows[1]={"No visible entries","Only data exposed by the client appears here."} end
@@ -162,7 +246,7 @@ M.file("pvp",function()
   end
   M.actions.pvp=function()
     if not view then
-      view=M.sheet("PvP","MRF   /   PvP Watch",{"Overview","Nemeses","Cooldowns","Debuffs","Buffs"},build)
+      view=M.sheet("PvP","MRF   /   PvP Watch",{"Overview","Nemeses","Cooldowns","Debuffs","Buffs","Fights","Matches"},build)
       view.alert=M.btn(view.frame,282,489,140,"Alerts off",function() db.alerts=not db.alerts; check(); view.refresh() end)
       M.btn(view.frame,430,489,159,"Refresh",view.refresh)
     end
@@ -174,27 +258,37 @@ M.file("pvp",function()
     if baseline and n>baseline then add(area() and db.bg or db.world,"hk",n-baseline) end
     baseline=n
   end
-  local function finish()
-    if fight and fight.active then add(fight.stats,"seconds",math.max(0,GetTime()-fight.start)) end
+  local function finish(reason)
+    if fight and fight.active then
+      local elapsed=math.max(0,GetTime()-fight.start)
+      add(fight.stats,"seconds",elapsed)
+      push(db.history,{when=stamp(),duration=math.floor(elapsed),area=fight.area,ending=reason or "Combat ended",
+        blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines})
+    end
     fight=nil
   end
   local f=CreateFrame("Frame")
-  for _,ev in ipairs({"PLAYER_LOGIN","PLAYER_PVP_KILLS_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_DEAD","PARTY_KILL","PLAYER_TARGET_CHANGED","PLAYER_ENTERING_WORLD"}) do pcall(f.RegisterEvent,f,ev) end
+  for _,ev in ipairs({"PLAYER_LOGIN","PLAYER_PVP_KILLS_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_DEAD","PARTY_KILL","PLAYER_TARGET_CHANGED","PLAYER_ENTERING_WORLD","UPDATE_BATTLEFIELD_SCORE","PVP_MATCH_COMPLETE"}) do pcall(f.RegisterEvent,f,ev) end
   f:SetScript("OnEvent",function(_,ev,a,b)
     if ev=="PLAYER_LOGIN" or ev=="PLAYER_PVP_KILLS_CHANGED" then hk()
+    elseif ev=="UPDATE_BATTLEFIELD_SCORE" or ev=="PVP_MATCH_COMPLETE" then captureMatch()
     elseif ev=="PLAYER_REGEN_DISABLED" then
-      fight={seen={},stats=area() and db.bg or db.world,start=GetTime()}; notice("target")
+      fight={seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target")
     elseif ev=="PLAYER_TARGET_CHANGED" then notice("target")
     elseif ev=="PLAYER_DEAD" then
       if fight and fight.active then add(fight.stats,"deaths") end
-      finish()
+      finish("Died")
     elseif ev=="PARTY_KILL" then
       if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return end
       if a and a==R(UnitGUID,"player") and type(b)=="string" and b:match("^Player%-") then
         add(area() and db.bg or db.world,"blows")
         local r=db.rivals[b]; if r then add(r,"blows") end
+        if fight then
+          if not fight.active then fight.active=true; add(fight.stats,"fights") end
+          add(fight,"blows"); log("Final blow   •   "..(r and r.name or "Opponent"))
+        end
       end
-    else finish() end
+    elseif ev=="PLAYER_ENTERING_WORLD" then captured=nil; finish("Zone changed") else finish() end
   end)
   C_Timer.NewTicker(1,function()
     if db.alerts then check() end

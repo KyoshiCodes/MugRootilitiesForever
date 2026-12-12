@@ -1,6 +1,16 @@
 # Mug Rootilities Forever (MRF)
 
-**0.5.1 · WoW Forever · interface 16001**
+**0.6.0 · WoW Forever · interface 16001**
+
+### New in 0.6.0
+
+The new screens use the existing Class Planner, PvP Watch and Session Meter switches. Disable their parent module from /mrf to turn them off.
+
+* **/mrf tree** opens a seven-tier talent grid with native class artwork. Select a tree and a Solo, Group or PvP preset. Hover for rank and prerequisite details. Left-click adds a target rank, right-click removes one, and Undo reverses the latest grid edit during this visit. Green shows current investment, cyan shows planned ranks and orange identifies plans needing prerequisites. Numbers down the left show required points in earlier tiers. List view and the grid share targets. The grid uses reference positions and may omit new or unmatched client talents. Check /mrf talents and /mrf talentcheck when ranks are unknown. The planner never spends points.
+* **/mrf gear** checks bag equipment outside combat. Choose Leveling, PvP or GearQuest and cycle the saved stat priority. Hunter and rogue start with Agility, warrior and paladin with Strength, and the other classes with Intellect. Leveling uses the priority stat plus 0.25 times Stamina. PvP adds full Stamina. Choosing Stamina counts it only once. GearQuest uses the installed provider’s active weights. Hover for the equipped item, bag position, item-level change and core stat differences. Comparisons cover populated armor, jewelry, trinket and ranged slots. For dual slots MRF uses the weaker scored item. Empty slots, unavailable data, main-hand and off-hand combinations are skipped. Check restrictions, special effects and set bonuses before equipping anything.
+* **/mrf pvp** adds Fights and Matches. Hover a fight for up to 24 timestamped observations. Enable Alerts to include visible targeting peaks and harmful effect samples. A sighting does not identify an attacker. The scoreboard shows your personal final blows, honorable kills, deaths, damage and healing when exposed. Stay through the final scoreboard. Only a known winning side and your own verified side produce a saved result. MRF keeps 30 fights and 30 match results per character. Missing fields are unknown.
+* **/mrf drops** opens the current creature or the local history. Click Build index with QuestieDB enabled to check possible drops beyond tracked goals. The optional scan pauses during combat, can be canceled, and stays in memory until you free it or reload. Click an item to add a personal Fieldbook goal without replacing an existing quantity. Quantities and units per recorded group kill describe your loot receipts. They are not drop probabilities. Some items and creature sources may be missing from the database.
+* **/mrf meter** now accepts a run name on Totals. Press Enter or Rename and then Save run. Use Saved to compare routes. The current and most recent 20 saved sessions supply Drop Explorer history.
 
 ### Talent recovery and branding in 0.5.1
 
