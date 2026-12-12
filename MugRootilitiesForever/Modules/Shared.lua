@@ -58,6 +58,8 @@ function M.sheet(id,title,tabs,build)
   local f=M.panel(id,title,554)
   local v={frame=f,page=1,tab=1}
   local buttons,rows,marks={},{},{}
+  local side=id=="Center"
+  local offset=side and 119 or 0
   local summary=M.flat(f,20,90,(id=="Planner" or id=="Meter") and 430 or 570,"GameFontNormal")
   local footer=M.flat(f,20,532,570,"GameFontHighlightSmall")
   local page=M.flat(f,110,498,72)
@@ -66,15 +68,16 @@ function M.sheet(id,title,tabs,build)
   function v.select(i) v.tab=i; v.page=1; v.refresh() end
   local width=math.floor(580/#tabs)
   for i,label in ipairs(tabs) do
-    buttons[i]=M.btn(f,16+(i-1)*width,52,width-4,label,function() v.select(i) end)
+    buttons[i]=M.btn(f,side and 16 or 16+(i-1)*width,side and 115+(i-1)*53 or 52,side and 112 or width-4,label,function() v.select(i) end)
+    if side then buttons[i]:SetHeight(50) end
     local mark=buttons[i]:CreateTexture(nil,"ARTWORK")
     mark:SetPoint("BOTTOMLEFT",1,1); mark:SetPoint("BOTTOMRIGHT",-1,1); mark:SetHeight(2)
     M.paint(mark,.84,.69,.32,1)
     marks[i]=mark
   end
   for i=1,7 do
-    local b=M.control(f); b:SetSize(578,50); b:SetPoint("TOPLEFT",16,-115-(i-1)*53)
-    local row={button=b,title=M.flat(b,10,8,555),note=M.flat(b,10,29,555,"GameFontHighlightSmall")}
+    local b=M.control(f); b:SetSize(578-offset,50); b:SetPoint("TOPLEFT",16+offset,-115-(i-1)*53)
+    local row={button=b,title=M.flat(b,10,8,555-offset),note=M.flat(b,10,29,555-offset,"GameFontHighlightSmall")}
     rows[i]=row
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     b:SetScript("OnClick",function(_,mouse)
@@ -105,7 +108,7 @@ function M.sheet(id,title,tabs,build)
           row.fill:SetPoint("BOTTOMLEFT",1,1); row.fill:SetHeight(3)
           M.paint(row.fill,.84,.69,.32,.92)
         end
-        row.fill:SetWidth(math.max(1,576*math.min(1,r.progress))); row.fill:Show()
+        row.fill:SetWidth(math.max(1,(576-offset)*math.min(1,r.progress))); row.fill:Show()
       elseif row.fill then row.fill:Hide() end
     end
   end

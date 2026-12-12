@@ -880,7 +880,9 @@ local a={guid="Player-2",id=1,name="Enemy",class="MAGE",spell="Spell",duration=1
 local before=#logs
 M.observeAbility(a);M.observeAbility(a);assert(#logs==before+1)
 fire("PLAYER_REGEN_DISABLED");M.observeAbility(a);fire("PLAYER_REGEN_ENABLED")
-assert(p.recent[1].summary.n==1)
+assert(p.recent[1].summary.n==1 and p.recent[1].summary.times[1]==0)
+assert(p.recent[1].reportID==MRFCharacter.pvp.history[1].reportID)
+cmd("recap");tap("Enemy");tap("observations");assert(MRFPanelCommand:IsShown())
 """)
 off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
 off.execute(ui7+"""cmd("character");tap("Gear");tap("Stats");cmd("world");tap("Layers")""")
@@ -1004,3 +1006,46 @@ cmd("yields");cmd("audit");tap("Compare")
 off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
 off.execute(ui7+"""cmd("hub");cmd("timeline");cmd("wishlist");cmd("harvest");cmd("yields")""")
 print("0.18.0 local snapshots, bag retention, trades, stat deltas, timelines, gathering, circuits and weighted returns passed.")
+l=boot()
+l.execute(ui7+"""
+local player="Main"
+function UnitFullName() return player,"Realm" end
+function GetMoney() return 50000 end
+function GetInventoryItemLink(_,i) if i==1 then return "item:77:0:0:" end end
+function C_Item.GetItemInfo(id) return "Hat",id,2,30,10,"Armor","Cloth",1,"INVTYPE_HEAD",123 end
+C_Container.GetContainerNumSlots=function(i) return (i==0 or i==-1) and 1 or 0 end
+C_Container.GetContainerItemInfo=function(i) return {itemID=2770,stackCount=i==-1 and 4 or 3} end
+cmd("center");tap("Edit cards");tap("Transfers");assert(MRFCharacter.hub.cards[4]);tap("Done")
+assert(not M.captureBank())
+fire("BANKFRAME_OPENED");cmd("bank");tap("Save main bank")
+local r=MRFAccount.roster["Main-Realm"]
+assert(r.bank[2770]==4 and r.worn[1].id==77)
+C_Container.GetContainerNumSlots=function(i) return i==0 and 1 or 0 end
+assert(not M.captureBank() and r.bank[2770]==4)
+fire("BANKFRAME_CLOSED");assert(not M.captureBank())
+player="Alt";assert(M.captureAlt())
+player="Other";function UnitFullName() return player,"Elsewhere" end
+assert(M.captureAlt())
+function UnitFullName() return "Main","Realm" end
+assert(M.captureAlt() and MRFAccount.roster["Main-Realm"].bank[2770]==4)
+local plans=M.transferPlan({[2770]=12})
+assert(plans[1].left==5 and #plans[1].lines==2)
+cmd("loadouts");cmd("transfers")
+local p=M.saveOpponent("Player-2",{name="Rival",class="MAGE"})
+p.recent={{when="Now",area="Town",duration=18,ending="Died",summary={names={"Fireball","Blink"},times={2,9},n=2}}}
+cmd("recap");tap("Rival");tap("All rivals")
+MRFCharacter.hub.nodes={{name="Mining",map=4,x=.2,y=.2,zone="Hill",visits=3},{name="Mining",map=4,x=.201,y=.203,zone="Hill",visits=2}}
+local cells=M.gatherCells();assert(#cells==1 and cells[1].heat==5)
+local tag={key="abc",name="Mining loop"}
+MRFCharacter.meter.saved={{circuit=tag,elapsed=1800,items={{id=2770,n=6}}},{circuit=tag,elapsed=1800,items={}}}
+local best=M.materialRates({[2770]=3})
+assert(best[2770].minutes==30 and best[2770].rate==6)
+MRFCharacter.meter.shopping={[2770]=6}
+cmd("heat");tap("Gathering clusters");assert(MRFCharacter.hub.eta)
+M.addWish(88,"Boss","Cavern")
+cmd("hunts");tap("Cavern");tap("Owned");assert(MRFCharacter.hub.wishes[88].done)
+tap("Gear targets");assert(MRFPanelCenter:IsShown())
+""")
+off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
+off.execute(ui7+"""cmd("center");cmd("recap");cmd("hunts");cmd("heat");cmd("transfers")""")
+print("0.19.0 bank guards, equipment, realm isolation, recaps, heat cells, material ETA and hunts passed.")

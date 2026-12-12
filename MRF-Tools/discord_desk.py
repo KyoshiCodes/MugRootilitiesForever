@@ -100,6 +100,14 @@ def mount(root):
     box.configure(xscrollcommand=scroll.set)
     label("Send as bot    •    Mention notifications disabled")
     draft=tk.Text(root,height=3); draft.pack(fill="x",padx=14)
+    def prepare(text):
+        if draft.get("1.0","end-1c").strip() and not messagebox.askyesno("Replace draft","Replace your current Discord draft with the selected run totals?"):
+            return False
+        draft.delete("1.0","end")
+        draft.insert("1.0",text)
+        status.set("Local draft only. Check server, channel and totals before choosing Review and send.")
+        return True
+    root.prepare_summary=prepare
     pool=ThreadPoolExecutor(max_workers=1)
     state={"busy":False,"items":[]}
     def pick(_):

@@ -19,13 +19,14 @@ M.file("home",function()
     if not realm or realm=="" then realm=R(GetRealmName) end
     if name and realm and realm~="" then return name.."-"..realm end
   end
-  local function bags()
+  M.altKey=key
+  local function containers(ids)
     local api=C_Container or {}
     if not (api.GetContainerItemInfo or GetContainerItemInfo) then return end
     local items={}
-    for bag=0,4 do
+    for i,bag in ipairs(ids) do
       local slots=R(api.GetContainerNumSlots or GetContainerNumSlots,bag)
-      if not slots or (bag==0 and slots==0) then return end
+      if not slots or (i==1 and slots==0) then return end
       for slot=1,slots do
         local id,n
         if api.GetContainerItemInfo then
@@ -44,6 +45,7 @@ M.file("home",function()
     end
     return items
   end
+  M.scanContainers=containers
   function M.captureAlt()
     local k=key()
     if not k or R(InCombatLockdown) then return end
@@ -54,7 +56,7 @@ M.file("home",function()
     local money=R(GetMoney)
     local level=R(UnitLevel,"player")
     local xp,cap=R(UnitXP,"player"),R(UnitXPMax,"player")
-    local items=R(bags)
+    local items=R(containers,{0,1,2,3,4})
     if not level or level<1 or not money then return end
     local stamp=R(date,"%Y-%m-%d %H:%M") or "Unknown time"
     roster[k]={level=level,class=class,xp=xp,cap=cap,money=money,when=stamp,
@@ -63,6 +65,12 @@ M.file("home",function()
       skills=next(skills) and skills or (old and old.skills) or {},
       skillTime=next(skills) and stamp or (old and old.skillTime),
       stale=not items,skillsStale=not next(skills) and old and next(old.skills)~=nil}
+    local saved=roster[k]
+    saved.bank=old and old.bank
+    saved.bankTime=old and old.bankTime
+    local worn=R(M.equipmentSnapshot)
+    saved.worn=worn or (old and old.worn)
+    saved.wornTime=worn and stamp or (old and old.wornTime)
     return true
   end
   local events=CreateFrame("Frame")
@@ -229,7 +237,7 @@ M.file("home",function()
     if not view then
       view=M.sheet("Hub","MRF   /   Adventure hub",{"Alts","Bags","Trades","Timeline","Wishlist","Harvest","Yields"},build)
       M.btn(view.frame,276,489,101,"Field desk",go(M.deskOpen))
-      M.btn(view.frame,383,489,101,"Audit",go(M.auditOpen))
+      M.btn(view.frame,383,489,101,"Center",go(M.centerOpen))
       M.btn(view.frame,490,489,101,"Refresh",view.refresh)
     end
     filter,confirm,enemy,query=nil,nil,nil,search

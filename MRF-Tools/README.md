@@ -1,4 +1,11 @@
-# MRF Companion · 0.16.0
+# MRF Companion · 0.19.0
+
+**Sessions** shows the change in XP, net gold and item rates for the newest three timed runs compared with the preceding three. Keep the original newest-first export order. Each rate divides total activity by combined active time. Untimed rows are excluded.
+
+Use Ctrl or Shift to select runs, then **Draft Discord summary**. This prepares a local, editable draft with combined totals and rates only. It omits character, location, run and farm labels. Review server, channel and final text before any send. Drafting requires no bot or network. The existing Review and send action requires bot access and confirmation. No desktop data is automatically transmitted to WoW.
+
+**Inbox** can filter unread or acknowledged findings by dependencies, borrowed sources, releases and inventory changes. Restore selected returns an acknowledged item to Unread. Run Update Watch for fresh checks.
+
 
 **Compare** uses the totals pasted into Sessions. Choose two character labels and an hourly metric. The chart aligns the latest runs on the right and shows gaps for untimed runs. Hover for values. The summary compares time-weighted rates across timed runs in each current import. Snapshots shows up to 24 changed aggregates per character by import time. Existing sessions start with a baseline on first use. Overlapping exports are never summed together.
 

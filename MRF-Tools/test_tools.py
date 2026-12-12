@@ -118,3 +118,10 @@ for i in range(30):
 charts.snapshot(history,[fixture(3600,-290000)])
 assert len(history)==24 and history[0]["rates"]["net"]==-6
 print("0.16.0 comparison rates, gaps, history cap and duplicate imports passed.")
+runs=[dict(fixture(1800,10000),title="Private",farm="Secret")]*3+[fixture(3600,-10000)]*3
+assert "+3.00 net g/h" in library.session_trend(runs)
+draft=library.run_draft(runs+[fixture(0,10000)])
+assert "6 timed runs" in draft and "Private" not in draft and "Secret" not in draft and "+0.00 net gold" in draft
+assert not library.run_draft([fixture(0,10000)])
+assert library.category("Missing required")=="Dependencies"
+print("0.19.0 session trends, anonymous drafts and maintenance categories passed.")

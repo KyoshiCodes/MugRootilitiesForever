@@ -46,6 +46,30 @@ def store(path,data):
     temp.replace(path)
 
 
+def session_trend(rows):
+    timed=[r for r in rows if r["seconds"]>0]
+    if len(timed)<6:return "Import six timed runs for a three-run trend."
+    a,b=[totals(group)[1] for group in (timed[:3],timed[3:6])]
+    return (f"Latest 3 vs previous 3    •    {a['xp']-b['xp']:+,.0f} XP/h    •    "
+            f"{(a['net']-b['net'])/10000:+.2f} net g/h    •    {a['items']-b['items']:+.1f} items/h")
+
+
+def run_draft(rows):
+    timed=[r for r in rows if r["seconds"]>0]
+    if not timed:return ""
+    s,r=totals(timed)
+    return (f"**MRF · {len(timed)} timed runs · {s['seconds']/60:.1f} min**\n"
+            f"{s['xp']:,} XP ({r['xp']:,.0f}/h) · {s['net']/10000:+.2f} net gold ({r['net']/10000:+.2f}/h)\n"
+            f"{s['items']:,} items · {s['kills']:,} group kills · {s['rep']:+,} reputation")
+
+
+def category(note):
+    if note.startswith(("Missing required","Verify in client")):return "Dependencies"
+    if note.startswith(("Embedded ","Review input changes")):return "Borrowed"
+    if note.startswith(("New release","Release lookup","Feed was")):return "Releases"
+    return "Inventory"
+
+
 def notifications(data):
     rows=[]
     for name,d in sorted(data.items()):

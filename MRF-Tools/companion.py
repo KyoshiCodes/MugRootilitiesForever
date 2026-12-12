@@ -48,7 +48,7 @@ class Companion:
         self.emblem=self.brand.subsample(5)
         tk.Label(bar,image=self.emblem,bg=BG).pack(side="left",padx=(0,12))
         tk.Label(bar,text="MRF   /   Companion",fg=LIME,bg=BG,font=("Segoe UI",18,"bold")).pack(side="left")
-        tk.Label(bar,text="FOREVER     •     0.16.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
+        tk.Label(bar,text="FOREVER     •     0.19.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
         self.tabs=ttk.Notebook(root)
         self.tabs.pack(fill="both",expand=True,padx=18,pady=(0,16))
         def tab(name):
@@ -58,6 +58,7 @@ class Companion:
         watch=tab("Update Watch")
         discord=tab("Discord Desk")
         music=tab("Music")
+        self.discord=discord
         self.close_desk=discord_desk.mount(discord)
         style=ttk.Style()
         style.configure("TNotebook",background=BG,borderwidth=0)

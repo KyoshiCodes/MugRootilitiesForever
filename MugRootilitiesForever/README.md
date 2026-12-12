@@ -1,6 +1,17 @@
 # Mug Rootilities Forever (MRF)
 
-**0.18.0 · WoW Forever · interface 16001**
+**0.19.0 · WoW Forever · interface 16001**
+
+### New in 0.19.0
+
+Open **/mrf center** with Dashboard enabled. Use the Operations center sidebar to switch sections. Choose Edit cards and click a shortcut to hide or restore it on Overview. Sidebar entries stay accessible. Center, Recap and Heatmap can also occupy compact dock slots.
+
+* **/mrf bank** scans the main character bank pane only when you open the bank and click Save main bank and character. This also saves your normal character snapshot. Bank bags, shared storage, mail and guild storage are excluded. An unavailable pane leaves the prior bank record intact. Refresh by scanning again after moving items. Use Alts to forget the entire character snapshot.
+* **/mrf loadouts** compares equipment by slot from character snapshots saved in this version. Click A or B to cycle. A positive difference means A has higher item level. Blank or uncached slots stay unknown. Click an item row to wishlist A's item with Planner enabled. This view does not equip anything.
+* **/mrf transfers** checks direct or base material shortages against your saved main bank, then other same-realm characters' carried items and main banks. Hover for a pick list with dates. The bar shows estimated coverage. Click an uncovered item for farm suggestions. Verify counts, binding, faction and transfer eligibility. Snapshots can count the same stack twice if you moved it between scans. No mail, trade or inventory actions are performed.
+* **/mrf recap** selects a rival for targeting counts, repeated first observations and up to eight observed casts per fight. Hover for relative timestamps when available. Enable PvP alerts to sample visible casts. The first observed ability may be mid-fight. Whole-fight control and defensive counts include other opponents. Click a new encounter for full review while its report is among the last 30. Older encounters have no report link.
+* **/mrf heat** groups recorded Harvest observations by type in a 50 × 50 grid per map. Map a zone or right-click a cluster to save the latest observed point to your circuit. Click the first row to switch to material estimates. Each direct shortage uses the fastest saved tagged circuit by total receipts divided by total active time, including runs without the item. These are independent estimates. A short lucky run can bias the result.
+* **/mrf hunts** groups saved targets by supplied dungeon or zone. Click through to check items off manually. Click the first row for enchant recommendations with confirmed empty enchants first. Check actual gear, skill and cost before choosing materials.
 
 ### New in 0.18.0
 

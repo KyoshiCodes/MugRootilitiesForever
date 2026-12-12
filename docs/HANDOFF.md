@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.17.0 is live with all 90 previous files backed up. Check /mrf today, /mrf war, /mrf circuit and /mrf stock. Keep 0.18.0 separate until requested.
+0.18.0 is live with all 91 previous files backed up. Check /mrf hub, /mrf timeline, /mrf wishlist and /mrf harvest. Keep 0.19.0 separate until requested.
+
+0.19.0 adds Center.lua and Reports.lua under Dashboard. Main bank scans and equipped slots extend MRFAccount.roster. PvP report IDs associate new encounters with retained full reports. Heatmaps use local gathering observations. Transfer lists are advisory only. Companion 0.19.0 adds anonymous local drafts, session trends and maintenance filters. Verify real bank events and container IDs, item cache, report links, map pins and desktop layout with TESTING.md. No Discord send is required. Do not commit local inventory, snapshots or credentials.
 
 0.18.0 adds Modules/Hub.lua and Harvest.lua after FieldDesk under Dashboard. Account snapshots use MRFAccount.roster by character and realm. MRFCharacter.hub stores recording options, targets and gathering positions. Meter tags fresh runs only. Keep SavedVariables private. Verify real bag reads at logout, gathering spell IDs, map threshold, gear caching and auction coverage using TESTING.md. Existing external providers remain installed. Companion stays at 0.16.0.
 

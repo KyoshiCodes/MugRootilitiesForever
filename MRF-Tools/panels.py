@@ -82,11 +82,25 @@ class Extras:
         button(row,"Forget character",self.forget)
         self.input=tk.Text(f,height=4,bg="#0e161b",fg=WHITE,insertbackground=WHITE,wrap="none")
         self.input.pack(fill="x",padx=15,pady=3)
+        controls=bar(f)
+        button(controls,"Draft Discord summary",self.draft)
+        button(controls,"Select all runs",lambda:self.runs.selection_set(*self.runs.get_children()))
+        tk.Label(controls,text="Selected timed runs only. Review the draft in Discord Desk.",bg=PANEL,fg=WHITE).pack(side="left",padx=5)
         self.summary=line(f,"",GOLD)
+        self.trend=line(f,"",LIME)
         self.runs=table(f,{"Run":216,"Farm":151,"Min":62,"XP":80,"Net g":78,"Items":65,"Kills":65,"Rep":65})
+        self.runs.configure(selectmode="extended")
         self.rate=line(f,"",WHITE)
         self.runs.bind("<<TreeviewSelect>>",lambda _:self.selected_run())
         self.display()
+
+    def draft(self):
+        rows=[self.current[int(i)] for i in self.runs.selection()]
+        text=library.run_draft(rows)
+        if not text:
+            messagebox.showinfo("Sessions","Select one or more timed runs first.")
+        elif self.app.discord.prepare_summary(text):
+            self.app.tabs.select(self.app.discord)
 
     def import_runs(self):
         name=self.character.get().strip()
@@ -120,6 +134,7 @@ class Extras:
     def display(self):
         self.runs.delete(*self.runs.get_children())
         self.current=self.sessions.get(self.character.get(),[])
+        self.trend.config(text=library.session_trend(self.current) if self.current else "")
         if not self.current:
             self.summary.config(text="Choose a saved character or enter a new label above. Only the pasted totals are imported.")
             self.rate.config(text="Snapshots stay on this computer.")
@@ -133,20 +148,29 @@ class Extras:
     def selected_run(self):
         selected=self.runs.selection()
         if selected:
-            _,rates=library.totals([self.current[int(selected[0])]])
-            self.show_rates("Selected run",rates)
+            rows=[self.current[int(i)] for i in selected]
+            _,rates=library.totals([r for r in rows if r["seconds"]>0])
+            self.show_rates(f"{len(rows)} selected",rates)
+        elif self.current:
+            self.show_rates("All runs",library.totals(self.current)[1])
 
     def show_rates(self,title,r):
         self.rate.config(text=title+"    /    "+(f"{r['xp']:,.0f} XP/h    •    {r['net']/10000:+.2f} net g/h    •    {r['items']:.1f} items/h    •    {r['rep']:.1f} rep/h" if r["xp"] is not None else "No active time"))
 
     def inbox(self):
         line(self.notes,"UPDATE INBOX     /     Findings from your last scan. Acknowledge a row to hide it until its details change.",LIME)
+        self.seen=False
+        self.category=ttk.Combobox(bar(self.notes),state="readonly",values=["All","Dependencies","Borrowed","Releases","Inventory"])
+        self.category.current(0)
+        self.category.pack(side="left",padx=4)
+        self.category.bind("<<ComboboxSelected>>",lambda _:self.refresh(self.seen))
         self.alerts=table(self.notes,{"Addon":220,"Review":560})
         row=bar(self.notes)
         button(row,"Review addon",self.review)
         button(row,"Acknowledge",self.ack)
         button(row,"Show acknowledged",lambda:self.refresh(True))
         button(row,"Unread",self.refresh)
+        button(row,"Restore selected",self.restore)
         self.description=line(self.notes,"",GOLD)
         self.alerts.bind("<<TreeviewSelect>>",lambda _:self.describe())
         self.refresh()
@@ -169,12 +193,20 @@ class Extras:
         library.store(self.path,self.state)
         self.refresh()
 
+    def restore(self):
+        if not self.seen or not self.alerts.selection():return
+        self.state["ack"]=sorted(set(self.state.get("ack",[]))-set(self.alerts.selection()))
+        library.store(self.path,self.state)
+        self.refresh(True)
+
     def refresh(self,seen=False):
+        self.seen=seen
         entries=library.notifications(self.app.data)
         self.alerts.delete(*self.alerts.get_children())
         ack=set(self.state.get("ack",[]))
         unread=sum(k not in ack for k,_,_ in entries)
         for key,name,note in entries:
+            if self.category.get() not in ("All",library.category(note)):continue
             if (key in ack)==seen:self.alerts.insert("","end",iid=key,values=(name,note))
         self.app.tabs.tab(self.notes,text=f"Inbox ({unread})")
         self.description.config(text="Acknowledged findings" if seen else f"{unread} unread findings. Run Update Watch for a fresh check.")

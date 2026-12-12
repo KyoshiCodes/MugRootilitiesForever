@@ -1,6 +1,16 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.18.0 development package
+### 0.19.0 development package
+
+1. Open /mrf center and hide a card. Reopen, use its sidebar entry, restore the card and compare both appearance styles.
+2. Open /mrf bank away from a banker and confirm the scan refuses. Open the bank, scan and compare stacks against the main pane. Reopen after closing the bank. Confirm a regular alt snapshot preserves the bank date. Save another equipped character. Compare loadout A and B, then add an item to the wishlist.
+3. Add a shopping target larger than carried stock. Check /mrf transfers uses the main bank first and only same-realm alts. Verify each source quantity by hovering. Verify closed and empty bank behavior separately.
+4. With PvP alerts enabled, inspect /mrf recap after combat. Check observed timestamps, opening patterns and full fight review. Verify old encounters without reports remain readable.
+5. Record gathering locations and save two timed sessions with the same circuit tag. Include a run with zero receipts of the target. Compare /mrf heat clusters and the material estimate to totals divided by both durations. Verify map pin colors and saved positions.
+6. Save targets from different sources and check /mrf hunts grouping, completion after reload, enchant sorting and recipe links.
+7. In Companion import six timed runs, compare the two three-run windows and draft a summary from selected rows. Check the absence of labels and decline overwriting a draft. No sending required. Filter the Inbox, acknowledge one item and restore it.
+
+### 0.18.0 live package
 
 1. Use /mrf alts on two characters. Confirm no capture by default, then save both. Compare the level bars, balances, skills and /mrf find results with each character. Enable logout updates on one, move a stack, log out and check the timestamp from the other. Disable updates afterward.
 2. Review /mrf timeline after PvP. Change scope and size. Check repeat threats against confirmed deaths and inspect a retained profile.
@@ -9,7 +19,7 @@
 5. Turn on /mrf yields tagging, start a new Meter session, save after one minute, then repeat at a different duration. Verify net gold per total active hour and unpriced loot. Check a changed circuit stays separate. Turn tagging off.
 6. Check /mrf audit → Compare, active tab accents, folded cards, both themes and disabled module fallbacks. Leave standalone addons installed during verification.
 
-### 0.17.0 live package
+### 0.17.0 regression checks
 
 1. Enable Dashboard. In /mrf today mark and fold a task, reload, then restore it. Review a profession, gain a point and refresh. Check the next day’s baseline. Switch appearance themes and verify the active tab indicator.
 2. Open /mrf upgrades. Compare the top candidate with /mrf gear in both modes and check the enchant and source links.

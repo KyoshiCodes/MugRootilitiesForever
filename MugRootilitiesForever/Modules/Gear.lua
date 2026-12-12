@@ -92,8 +92,8 @@ M.file("plan",function()
         local enchant=tonumber(link:match("item:%d+:(%d+):"))
         local state=not enchant and "Unknown enchant" or enchant==0 and "No enchant" or "Enchanted #"..enchant
         list[#list+1]={M.icon(R(GetInventoryItemTexture,"player",slot))..recipe[1],state.."    •    "..link,function()
-          view.frame:Hide(); M.goals.query=recipe[1]:lower(); M.goals.open("Recipes")
-        end}
+          if view then view.frame:Hide() end; M.goals.query=recipe[1]:lower(); M.goals.open("Recipes")
+        end,missing=enchant==0,recipeName=recipe[1]}
       end
     end
     if #list==0 then list[1]={"No matching slots","Equip chest, bracers, gloves, boots or a cloak and refresh."} end

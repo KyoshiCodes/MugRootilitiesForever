@@ -17,6 +17,8 @@ local function command(msg)
   if query and M.active.home then M.hubOpen(2,query:gsub("[|%c]",""):sub(1,60)); return end
   local wish=arg:match("^wish%s+(%d+)$")
   if wish and M.active.home and M.active.plan then M.addWish(wish); M.hubOpen(5); return end
+  local centerTabs={center=1,bank=2,loadouts=3,transfers=4,recap=5,heat=6,hunts=7}
+  if centerTabs[arg] and M.active.home then M.centerOpen(centerTabs[arg]); return end
   local hubTabs={hub=1,alts=1,inventory=2,trades=3,timeline=4,wishlist=5,harvest=6,yields=7}
   if hubTabs[arg] and M.active.home then M.hubOpen(hubTabs[arg]); return end
   local deskTabs={today=1,upgrades=2,war=3,circuit=4,stock=5,market=6}
@@ -67,7 +69,7 @@ local function command(msg)
       M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
     end
   elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
-  else M.say("/mrf • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • economy • guide • builds • training • scout • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+  else M.say("/mrf • center • bank • loadouts • transfers • recap • heat • hunts • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • economy • guide • builds • training • scout • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
 end
 function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
 frame:RegisterEvent("ADDON_LOADED")

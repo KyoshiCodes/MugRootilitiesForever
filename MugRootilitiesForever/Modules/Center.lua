@@ -1,0 +1,185 @@
+local _,M=...
+local R=M.read
+M.file("home",function()
+  local roster=MRFAccount.roster
+  local c=MRFCharacter
+  local db=c.hub
+  db.cards=db.cards or {}
+  local view,bankOpen,who,compare
+  local function go(fn,...)
+    local args={...}
+    return function() view.frame:Hide(); fn(unpack(args)) end
+  end
+  local function item(id)
+    return R(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id
+  end
+  local function keys(field)
+    local list={}
+    for k,s in pairs(roster) do if s[field] then list[#list+1]=k end end
+    table.sort(list)
+    return list
+  end
+  local function cycle(list,current)
+    for i,k in ipairs(list) do if current==k then return list[i%#list+1] end end
+    return list[1]
+  end
+  local events=CreateFrame("Frame")
+  events:RegisterEvent("BANKFRAME_OPENED")
+  events:RegisterEvent("BANKFRAME_CLOSED")
+  events:SetScript("OnEvent",function(_,event) bankOpen=event=="BANKFRAME_OPENED" end)
+  function M.captureBank()
+    if not bankOpen or R(InCombatLockdown) then return end
+    local main=BANK_CONTAINER or (Enum and Enum.BagIndex and Enum.BagIndex.Characterbanktab) or -1
+    local items=R(M.scanContainers,{main})
+    if not items or not M.captureAlt() then return end
+    local k=M.altKey()
+    local s=roster[k]
+    s.bank=items; s.bankTime=s.when
+    return k
+  end
+  local slots={"Head","Neck","Shoulders","Shirt","Chest","Waist","Legs","Feet","Wrists","Hands","Ring 1","Ring 2","Trinket 1","Trinket 2","Back","Main hand","Off hand","Ranged","Tabard"}
+  function M.equipmentSnapshot()
+    local result={}
+    for i=1,#slots do
+      local link=R(GetInventoryItemLink,"player",i)
+      local id=R(GetInventoryItemID,"player",i) or (link and tonumber(link:match("item:(%d+)")))
+      if id then
+        local _,_,_,level=R(C_Item and C_Item.GetItemInfo or GetItemInfo,link or id)
+        result[i]={id=id,level=level}
+      end
+    end
+    if next(result) then return result end
+  end
+  local function bank(v)
+    local list=keys("bank")
+    if not who or not roster[who] or not roster[who].bank then who=list[1] end
+    local s=roster[who]
+    local rows={{"Save main bank and character","Open your bank first. Bank bags, mail and guild storage excluded.",function()
+      local k=M.captureBank()
+      if not k then M.say("Open the bank out of combat and wait for items to load. No bank scan saved."); return end
+      who=k; v.page=1
+    end}}
+    if s then
+      rows[2]={who,"Click to change character    •    "..s.bankTime,function() who=cycle(list,who); v.page=1 end}
+      local ids={}
+      for id in pairs(s.bank) do ids[#ids+1]=id end
+      table.sort(ids)
+      for _,id in ipairs(ids) do
+        rows[#rows+1]={item(id).."    ×"..s.bank[id],"#"..id.."    •    Carried at last bag scan "..(s.items and (s.items[id] or 0) or "?")}
+      end
+      if #ids==0 then rows[3]={"No items recorded","Check the bank pane and scan again if necessary."} end
+    end
+    return rows,"Main bank    •    "..#list.." saved","Manual snapshot only. Forget the character under Alts to clear its stored data."
+  end
+  local function gear(v)
+    local list=keys("worn")
+    if #list==0 then return {{"Save an equipped character","Click to open Alts.",go(M.hubOpen,1)}},"Loadouts" end
+    if not roster[who] or not roster[who].worn then who=list[1] end
+    if not roster[compare] or not roster[compare].worn or compare==who then compare=cycle(list,who) end
+    local a,b=roster[who],roster[compare]
+    local rows={{"A    "..M.classBadge(a.class,who),"Click to change    •    "..a.wornTime,function() who=cycle(list,who); v.page=1 end}}
+    if #list>1 then
+      rows[2]={"B    "..M.classBadge(b.class,compare),"Click to change    •    "..b.wornTime,function()
+        repeat compare=cycle(list,compare) until compare~=who
+        v.page=1
+      end}
+    else b=nil end
+    local function describe(entry)
+      return entry and item(entry.id).."   ["..(entry.level or "?").."]" or "No reading"
+    end
+    for i,slot in ipairs(slots) do
+      local x,y=a.worn[i],b and b.worn[i]
+      if x or y then
+        local delta=x and y and x.level and y.level and ("    •    A − B  %+.0f"):format(x.level-y.level) or ""
+        rows[#rows+1]={slot..delta,"A   "..describe(x)..(b and "    /    B   "..describe(y) or ""),
+          x and M.active.plan and function() M.addWish(x.id,slot.." on "..who); go(M.hubOpen,5)() end}
+      end
+    end
+    return rows,"Equipped item levels    •    "..#list.." saved characters","Click to wishlist A's item. Item level alone does not predict a stat upgrade."
+  end
+  function M.transferPlan(short)
+    local result={}
+    local me=M.altKey()
+    if not me then return result end
+    local realm=me:match("^[^-]+%-(.+)$")
+    local owners=keys("when")
+    for id,want in pairs(short) do
+      local left=want
+      local lines={}
+      local function allocate(k,counts,stamp,kind)
+        local n=math.min(left,counts and counts[id] or 0)
+        if n>0 then
+          lines[#lines+1]=k.."   "..kind.." ×"..n.."   "..(stamp or "?")
+          left=left-n
+        end
+      end
+      if roster[me] then allocate(me,roster[me].bank,roster[me].bankTime,"Bank") end
+      for _,k in ipairs(owners) do
+        if k~=me and k:match("^[^-]+%-(.+)$")==realm then
+          local s=roster[k]
+          allocate(k,s.items,s.bagTime,"Bags")
+          allocate(k,s.bank,s.bankTime,"Bank")
+        end
+      end
+      result[#result+1]={id=id,want=want,left=left,lines=lines}
+    end
+    table.sort(result,function(a,b) return a.id<b.id end)
+    return result
+  end
+  local function transfers(v)
+    local _,short,_,_,unknown,skipped=M.deskStock(db.base)
+    local rows={{db.base and "Base ingredients" or "Direct ingredients","Click to switch. Right-click for shopping targets.",function(mouse)
+      if mouse=="RightButton" then go(M.craftOpen,4)() else db.base=not db.base; v.page=1 end
+    end}}
+    for _,r in ipairs(M.transferPlan(short)) do
+      rows[#rows+1]={item(r.id).."   •   Need "..r.want.."   •   Uncovered "..r.left,
+        r.lines[1] or "No saved stock. Click to look for farms.",function()
+          if r.left>0 then go(M.routesOpen,{[r.id]=r.left})() else go(M.hubOpen,2)() end
+        end,table.concat(r.lines,"\n").."\nCheck stock dates, faction and binding before moving items.",progress=1-r.left/r.want}
+    end
+    if #rows==1 then rows[2]={"No confirmed shortages","Check /mrf stock for missing data and quantities."} end
+    return rows,"Same realm    •    "..unknown.." unknown counts or prices    •    "..skipped.." skipped plans",
+      "Hover for the pick list. Saved stock can be stale. Nothing moves automatically."
+  end
+  local titles={"Overview","Bank","Loadouts","Transfers","PvP recap","Heatmap","Hunts"}
+  local notes={"","Scan the main bank and compare carried stock.","Compare two saved outfits by slot.","Find crafting supplies on this realm.","Review rival spells and matchup history.","Map gathering clusters and estimate material time.","Group gear targets and prioritize unenchanted slots."}
+  local function build(v)
+    local t=v.tab
+    v.layout:SetShown(t==1)
+    v.layout:SetText(t==1 and v.edit and "Done" or "Edit cards")
+    if t==1 then
+      local rows={}
+      for i=2,#titles do
+        if v.edit or not db.cards[i] then
+          rows[#rows+1]={M.icon(({134400,133784,132624,133633,132336,134269,134939})[i])..titles[i]..(v.edit and (db.cards[i] and "   •   Hidden" or "   •   Visible") or ""),
+            notes[i],function() if v.edit then db.cards[i]=not db.cards[i] or nil else v.select(i) end end}
+        end
+      end
+      if #rows==0 then rows[1]={"No cards selected","Choose Edit cards to restore them."} end
+      return rows,v.edit and "Click a card to change visibility" or "Character shortcuts","The sidebar always shows every section. Card settings are per character."
+    end
+    v.edit=false
+    if t==2 then return bank(v) end
+    if t==3 then return gear(v) end
+    local dep=({[4]="meter",[5]="pvp",[7]="plan"})[t]
+    if dep and not M.active[dep] then return {{"Enable "..M.byID[dep].title,"Open Modules.",go(M.toggle)}},"Optional module" end
+    if t==4 then return transfers(v) end
+    return M.reportRows(v,go)
+  end
+  function M.centerOpen(i)
+    if not view then
+      view=M.sheet("Center","MRF   /   Operations center",titles,build)
+      view.layout=M.btn(view.frame,16,52,112,"Edit cards",function()
+        view.edit=not view.edit; view.layout:SetText(view.edit and "Done" or "Edit cards"); view.refresh()
+      end)
+      M.btn(view.frame,137,52,108,"Alts",go(M.hubOpen,1))
+      M.btn(view.frame,252,52,108,"Field desk",go(M.deskOpen,1))
+      M.btn(view.frame,367,52,108,"World atlas",go(M.worldOpen))
+      M.btn(view.frame,482,52,111,"Wishlist",go(M.hubOpen,5))
+      M.btn(view.frame,276,489,101,"Hub",go(M.hubOpen))
+      M.btn(view.frame,383,489,101,"Audit",go(M.auditOpen))
+      M.btn(view.frame,490,489,101,"Refresh",view.refresh)
+    end
+    view.open(i or 1)
+  end
+end)

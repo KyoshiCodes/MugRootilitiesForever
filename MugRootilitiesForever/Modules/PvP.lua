@@ -129,7 +129,11 @@ M.file("pvp",function()
     fight.byRival=fight.byRival or {}
     local item=fight.byRival[guid] or {n=0,at=math.floor(GetTime()-fight.start),names={}}
     item.n=item.n+1
-    if #item.names<8 then item.names[#item.names+1]=a.spell end
+    if #item.names<8 then
+      item.names[#item.names+1]=a.spell
+      item.times=item.times or {}
+      item.times[#item.names]=math.max(0,math.floor(GetTime()-fight.start))
+    end
     fight.byRival[guid]=item
   end
   function M.currentReport()
@@ -431,6 +435,7 @@ M.file("pvp",function()
   local function finish(reason)
     if fight and fight.active then
       local elapsed=math.max(0,GetTime()-fight.start)
+      db.reportID=(db.reportID or 0)+1
       add(fight.stats,"seconds",elapsed)
       for guid in pairs(fight.seen) do
         local p=db.rivals[guid]
@@ -438,11 +443,11 @@ M.file("pvp",function()
           p.recent=p.recent or {}
           table.insert(p.recent,1,{when=stamp(),area=fight.area,kind=fight.stats==db.bg and "BG / arena" or "World",
             duration=math.floor(elapsed),ending=reason or "Combat ended",focus=fight.focus[guid],blows=fight.final[guid] or 0,
-            summary=fight.byRival and fight.byRival[guid]})
+            reportID=db.reportID,summary=fight.byRival and fight.byRival[guid]})
           if #p.recent>12 then table.remove(p.recent) end
         end
       end
-      push(db.history,{when=stamp(),duration=math.floor(elapsed),area=fight.area,ending=reason or "Combat ended",
+      push(db.history,{reportID=db.reportID,when=stamp(),duration=math.floor(elapsed),area=fight.area,ending=reason or "Combat ended",
         combined=true,report=fight.report,blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines})
     end
     fight=nil
