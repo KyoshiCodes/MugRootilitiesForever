@@ -3,7 +3,7 @@ from pathlib import Path
 import importlib.util, json, queue, threading, tkinter as tk, webbrowser
 from tkinter import ttk
 from urllib.parse import urlencode, urlsplit
-import discord_desk, updates
+import discord_desk, updates, panels
 
 HERE=Path(__file__).resolve().parent
 BG="#0e161b"
@@ -43,8 +43,12 @@ class Companion:
         self.messages=queue.Queue()
         bar=tk.Frame(root,bg=BG)
         bar.pack(fill="x",padx=22,pady=14)
+        self.brand=panels.logo(root)
+        root.iconphoto(True,self.brand)
+        self.emblem=self.brand.subsample(5)
+        tk.Label(bar,image=self.emblem,bg=BG).pack(side="left",padx=(0,12))
         tk.Label(bar,text="MRF   /   Companion",fg=LIME,bg=BG,font=("Segoe UI",18,"bold")).pack(side="left")
-        tk.Label(bar,text="FOREVER     •     0.14.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
+        tk.Label(bar,text="FOREVER     •     0.15.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
         self.tabs=ttk.Notebook(root)
         self.tabs.pack(fill="both",expand=True,padx=18,pady=(0,16))
         def tab(name):
@@ -63,6 +67,7 @@ class Companion:
         style.configure("Treeview.Heading",background="#273d42",foreground=WHITE)
         self.build_watch(watch)
         self.build_music(music)
+        self.extras=panels.Extras(self)
         root.protocol("WM_DELETE_WINDOW",self.close)
 
     def build_watch(self,f):
@@ -160,6 +165,7 @@ class Companion:
                 if kind=="done":
                     self.data=value
                     self.redraw()
+                    self.extras.refresh()
                     self.status.set("Scan complete. Review flagged rows and check compatibility before installing.")
                 else:self.status.set("Scan failed • "+value+" • Check the installation path and report folder.")
         if self.busy:self.root.after(150,self.poll)

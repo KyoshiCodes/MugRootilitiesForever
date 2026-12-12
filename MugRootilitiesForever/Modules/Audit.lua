@@ -35,6 +35,25 @@ M.auditChecks=checks
 local view
 local function build(v)
   local rows,n={},0
+  if v.tab==4 then
+    local pairsToCheck={
+      {"HunterForever","hunter","Pet care, bestiary, reminders and /hf","Verify each hunter and custom settings. Never run both copies."},
+      {"Fieldbook","goals","Shopping, recipes and local loot journal","Check plans and journal migration. Confirm the Recipes and Journal switches."},
+      {"HunterAmmoForever","bar","Ammo, bag icon and slots","Keep the standalone addon if using auto-buy or broker display."},
+      {"BetterVendorPrice","vendor","Tooltip sell prices","Keep for restacking and extra bag advice."},
+      {"GatheringTracker","meter","Solo sessions, exports and historic routes","Keep for shared gathering sessions."},
+      {"HeadHunter","pvp","Rivals, observed abilities and personal results","Keep for shared bounties."},
+      {"OneForAll","transit","Transport timing, recipe data and talent references","Keep other OneForAll features. Compare individual popups."}
+    }
+    for i,a in ipairs(pairsToCheck) do
+      local id=a[2]
+      local m=M.byID[id]
+      local state=M.active[id] and "On" or M.blocked[id] or "Off"
+      local ext=M.loaded(a[1]) and "Loaded" or "Not loaded"
+      rows[i]={a[1].." ("..ext..")    /    "..m.title.." ("..state..")",a[3],nil,a[4].."    •    "..(i<=2 and "Optional desktop parking after verification." or "Manual comparison only.")}
+    end
+    return rows,"Standalone    /    MRF    •    Hover for differences","Read only. Desktop parking affects every character. Verify all affected characters first."
+  end
   for _,a in ipairs(checks[v.tab]) do
     local loaded=M.loaded(a[1])
     if loaded then n=n+1 end
@@ -48,7 +67,7 @@ local function build(v)
 end
 function M.auditOpen()
   if not view then
-    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary"},build)
+    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare"},build)
     M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
     M.btn(view.frame,454,489,135,"Refresh",view.refresh)
   end

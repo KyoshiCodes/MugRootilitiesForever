@@ -167,7 +167,7 @@ M.file("meter",function()
       for _,s in ipairs(db.saved) do
         rows[#rows+1]={s.title,"Copy items, enemy drops, group kills and reputation.",function() copy(s) end}
       end
-      foot="Attributed drops are a subset of receipts. Paste parts in order into a spreadsheet."
+      foot="Attributed drops are a subset of receipts. Paste totals into Companion Sessions or a spreadsheet."
     elseif v.tab==4 then
       for _,n in ipairs({10,20,30,50}) do
         rows[#rows+1]={n.." runs"..(db.limit==n and "    •    Current" or ""),n<#db.saved and "Remove runs first. Changing limits never deletes data." or "Click to choose this limit.",function()

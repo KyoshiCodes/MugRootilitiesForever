@@ -82,19 +82,23 @@ local function inspect(cell)
   chosen=cell
   view.open(4)
 end
-local function showMap(cells,selected)
+function M.rivalMap(cells,selected,owner)
   local stops={}
   for _,c in ipairs(cells) do
     if c.map==selected.map and c.events[1].mode==selected.events[1].mode then
       c.open=function()
         if R(InCombatLockdown) then return end
         if HideUIPanel then HideUIPanel(WorldMapFrame) end
-        inspect(c)
+        M.openCell(c)
       end
       if c==selected then table.insert(stops,1,{r=c}) else stops[#stops+1]={r=c} end
     end
   end
-  if M.drawMap(stops) then view.frame:Hide() end
+  if M.drawMap(stops) then owner:Hide() end
+end
+function M.openCell(cell)
+  if not view then M.intelOpen() end
+  inspect(cell)
 end
 local function build(v)
   local rows,top,foot={},"",""
@@ -111,7 +115,7 @@ local function build(v)
     foot="Click for results. Right-click for map pins. Redder cells have more recorded deaths."
     for _,c in ipairs(cells) do
       rows[#rows+1]={(c.d>0 and "|cffff916e" or "|cff9ad873")..c.name.."|r",c.detail,function(mouse)
-        if mouse=="RightButton" then showMap(cells,c) else inspect(c) end
+        if mouse=="RightButton" then M.rivalMap(cells,c,v.frame) else inspect(c) end
       end}
     end
     if #rows==0 then rows[1]={"No mapped results","New kills and attributed deaths need visible map coordinates. Earlier records stay in Statistics."} end

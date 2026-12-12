@@ -16,7 +16,7 @@ toc = r"""## Interface: 16001
 ## Title: Mug Rootilities Forever (MRF)
 ## Notes: Type /mrf to choose your modules and open their tools.
 ## Author: Mug Rootilities project
-## Version: 0.14.0
+## Version: 0.15.0
 ## X-License: GPL-3.0-only
 ## X-Credits: Hunter Forever by Memarised. Data from ForeverDB.net (https://foreverdb.net). Recipe index from OneForAll by Smoergi.
 ## IconTexture: Interface\AddOns\MugRootilitiesForever\Media\MRF
@@ -36,6 +36,7 @@ Modules\Companion.lua
 Modules\Travel.lua
 Modules\Appearance.lua
 Modules\Guild.lua
+Modules\QuickDock.lua
 Modules\Dock.lua
 Modules\Layout.lua
 Modules\Quests.lua
@@ -65,6 +66,7 @@ Modules\Economy.lua
 Modules\Outputs.lua
 Modules\Craft.lua
 Modules\Progress.lua
+Modules\Battle.lua
 Modules\FieldGuide.lua
 GuildSnapshot.lua
 """

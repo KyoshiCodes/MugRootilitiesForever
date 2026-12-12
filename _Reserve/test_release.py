@@ -806,3 +806,42 @@ assert(seen)
 off=boot("MRFCharacter={enabled={recipes=false,pvp=false,plan=false}}")
 off.execute(ui7+"""cmd("craft");tap("Materials");tap("Watches");assert(not M.outputs and not M.trendsOpen and not M.roadmapOpen)""")
 print("0.14.0 crafting, price crossings, matchup windows, roadmap, dependency and disabled paths passed.")
+l=boot()
+l.execute(ui7+"""
+fire("PLAYER_LOGIN")
+cmd("audit");tap("Compare");assert(MRFPanelAudit:IsShown())
+cmd("hud compact")
+assert(MRFFieldDock.height==186)
+cmd("dock");tap("Battle");tap("Radar","RightButton")
+assert(MRFCharacter.dock.slots[2][1]==6)
+tap("Reset page");assert(not MRFCharacter.dock.slots[2][1])
+tap("Compact")
+local p=MRFCharacter.pvp
+p.matches={{area="Gulch",when="Today",won=true,duration=300,damage=4000},{area="Gulch",when="Prior",won=false,damage=2000}}
+local rival=M.saveOpponent("Player-2",{name="Enemy",class="MAGE",star=true})
+assert(rival.guid=="Player-2")
+p.stats.recent={{map=2,x=.2,y=.4,mode="world",guid="Player-2",name="Enemy",zone="Vale",kind="k"},{map=2,x=.2,y=.4,mode="world",guid="Player-3",zone="Vale",kind="d"}}
+local cells=M.rivalCells()
+assert(#cells==1 and cells[1].k==1 and cells[1].d==0)
+for i=1,125 do M.observeAbility({guid="Player-2",name="Enemy",class="MAGE",id=i,spell="Spell "..i,duration=10}) end
+assert(#p.observed==120 and p.observed[120].id==6)
+cmd("battle");tap("Gulch");tap("Rival map");tap("Abilities");tap("Spell 125");tap("Map / spells")
+assert(MRFPanelBattle:IsShown())
+M.goals.db.plan[2659]=5
+local db=MRFCharacter.meter
+db.shopping={[2840]=6,[3576]=2}
+Auctionator={API={v1={GetAuctionPriceByItemID=function(_,id) if id==2840 then return 10 end end}}}
+local items,need,cost,unpriced=M.shoppingList()
+assert(#items==2 and need[2840]==3 and need[3576]==2 and cost==30 and unpriced==1)
+db.saved={{elapsed=1200,net=0,count=8,xp=1,title="Test farm",mobs={{id=1,name="Mob",zone="Vale",n=2,drops={[2840]=7}}}}}
+local farms=M.farms(1,need)
+assert(#farms==1 and farms[1].value==3)
+cmd("shop");tap("Find farms");tap("Test farm")
+assert(MRFPanelRoutes:IsShown())
+cmd("shop");tap("Targets")
+local field
+for _,f in ipairs(frames) do if f.parent==MRFPanelCraft and f.kind=="EditBox" then field=f end end
+field:SetText("200 12");tap("Save");assert(db.shopping[200]==12)
+field:SetText("200 12");tap("Remove");assert(not db.shopping[200])
+""")
+print("0.15.0 compact dock, rivals, battle reports, cast retention, shopping and route filtering passed.")

@@ -38,6 +38,7 @@ M.file("pvp",function()
   }
   local function build(v)
     local rows={}
+    v.battle:SetShown(v.tab==4)
     v.mode:SetShown(v.tab<4); v.size:SetShown(v.tab<4)
     v.mode:SetText(labels[scope].."   >"); v.size:SetText(size.." results   >")
     if v.tab==4 then
@@ -93,6 +94,7 @@ M.file("pvp",function()
   function M.trendsOpen()
     if not view then
       view=M.sheet("Trends","MRF   /   PvP trends",{"Classes","Opponents","Zones","Defensive review"},build)
+      view.battle=M.btn(view.frame,285,489,183,"Battle reports",function() view.frame:Hide(); M.battleOpen() end)
       view.mode=M.btn(view.frame,275,489,110,"",function() scope=scope%3+1; view.select(view.tab) end)
       view.size=M.btn(view.frame,390,489,114,"",function() size=size%30+10; view.select(view.tab) end)
       M.btn(view.frame,509,489,84,"Refresh",view.refresh)

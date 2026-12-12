@@ -1,0 +1,95 @@
+local _,M=...
+local R=M.read
+function M.compactDock(parent,db)
+  local panel=CreateFrame("Frame",nil,parent)
+  panel:SetPoint("TOPLEFT",0,-32); panel:SetSize(310,154); panel:EnableMouse(true)
+  local _,class=UnitClass("player")
+  local summary=M.flat(panel,10,8,290,"GameFontHighlightSmall")
+  local profiles={"Journey","Battle","Farming"}
+  local defaults={{1,2,3,4,5,6},{7,8,9,10,11,12},{13,14,15,16,17,18}}
+  local tools={
+    {"Quests","quests"},{"Roadmap","plan","roadmapOpen"},{"Goals","goals"},
+    {"Travel","travel"},{"Coach","plan","coachOpen"},{"Transit","transit"},
+    {"Radar","pvp","radarOpen"},{"Trends","pvp","trendsOpen"},{"Reports","pvp","battleOpen"},
+    {"Last kill","pvp","statsOpen",2},{"Rivals","pvp","intelOpen",2},{"Command","pvp","commandOpen"},
+    {"Meter","meter"},{"Shopping","meter","craftOpen",4},{"Routes","meter","routesOpen"},
+    {"Craft","meter","craftOpen"},{"Prices","meter","economyOpen",2},{"Runs","meter","runsOpen"},
+    {"Discord","guild"},{"Music","music"},{"Hunter","hunter"},{"Home","home"},{"Editor","editor"},
+    {"Gear","plan","gearOpen"},{"Talents","plan","showTree"},{"Recipes","recipes"}
+  }
+  db.slots=db.slots or {{},{},{}}
+  local buttons,tabs,view={},{}
+  local function context()
+    if db.page then return db.page end
+    local _,kind=R(IsInInstance)
+    if M.active.pvp and (kind=="pvp" or kind=="arena") then return 2 end
+    if M.active.meter and M.dockRun() then return 3 end
+    return 1
+  end
+  local function tool(p,i) return tools[db.slots[p][i] or defaults[p][i]] end
+  local auto
+  local function draw()
+    auto:SetText(db.page and "Auto" or "|cffb5ed78Auto|r")
+    local p=context()
+    local title=R(GetZoneText) or "Journey"
+    if p==2 and M.active.pvp then
+      local stats=MRFCharacter.pvp.stats
+      title=("%d kills    •    %d deaths    •    %d streak"):format(stats.all.k or 0,stats.all.d or 0,stats.streak)
+    elseif p==3 and M.active.meter then title=M.dockRun() or "Start a session in Meter"
+    else title="Lv "..UnitLevel("player").."    •    "..title end
+    summary:SetText(M.classBadge(class,title))
+    for j,b in ipairs(tabs) do
+      b:SetText(j==p and "|cffb5ed78"..profiles[j].."|r" or profiles[j])
+    end
+    for i,b in ipairs(buttons) do
+      local t=tool(p,i)
+      b.choice=t
+      b:SetText(M.icon(M.byID[t[2]].icon,13)..t[1])
+      b:SetEnabled(not not M.active[t[2]])
+    end
+  end
+  for i,title in ipairs(profiles) do
+    tabs[i]=M.btn(panel,8+(i-1)*99,30,96,title,function() db.page=i; draw() end)
+  end
+  for i=1,6 do
+    buttons[i]=M.btn(panel,8+((i-1)%3)*99,60+math.floor((i-1)/3)*29,96,"",function(self)
+      if R(InCombatLockdown) then return end
+      local t=self.choice
+      if not M.active[t[2]] then return end
+      if db.collapse then M.dock() end
+      if t[3] then M[t[3]](t[4]) else M.action(t[2]) end
+    end)
+  end
+  auto=M.btn(panel,8,119,96,"Auto",function() db.page=nil; draw() end)
+  M.btn(panel,107,119,96,"Full dock",function() M.dock("full") end)
+  M.btn(panel,206,119,96,"Configure",function() M.dockSettings() end)
+  local elapsed=0
+  panel:SetScript("OnUpdate",function(_,dt)
+    elapsed=elapsed+dt
+    if elapsed>=2 then elapsed=0; draw() end
+  end)
+  local function build(v)
+    local p=v.tab
+    local rows={}
+    for i=1,6 do
+      local t=tool(p,i)
+      rows[i]={M.icon(M.byID[t[2]].icon)..i.."    •    "..t[1],M.byID[t[2]].title.."    •    "..(M.active[t[2]] and "Enabled" or "Module off"),function(mouse)
+        local n=db.slots[p][i] or defaults[p][i]
+        db.slots[p][i]=(n-1+(mouse=="RightButton" and -1 or 1))%#tools+1
+        draw()
+      end}
+    end
+    rows[7]={db.collapse and "Fold after launching a tool" or "Keep dock open after launching","Click to change this for all three pages.",function() db.collapse=not db.collapse end}
+    return rows,"Compact dock    •    "..profiles[p].."    •    Six shortcuts","Click to cycle forward, right-click to go back. Auto follows battlegrounds, then active farms."
+  end
+  function M.dockSettings()
+    if not view then
+      view=M.sheet("QuickDock","MRF   /   Field Dock",profiles,build)
+      M.btn(view.frame,275,489,118,"Reset page",function() db.slots[view.tab]={}; draw(); view.refresh() end)
+      M.btn(view.frame,399,489,94,"Compact",function() view.frame:Hide(); M.dock("compact") end)
+      M.btn(view.frame,499,489,94,"Full dock",function() view.frame:Hide(); M.dock("full") end)
+    end
+    view.open(context())
+  end
+  return panel,draw
+end

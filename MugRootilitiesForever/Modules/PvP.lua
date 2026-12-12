@@ -47,6 +47,7 @@ M.file("pvp",function()
       db.rivals[guid]=entry
     end
     local r=db.rivals[guid]
+    r.guid=guid
     for k,v in pairs(entry) do if v~="Unknown" then r[k]=v end end
     r.last=stamp()
     r.time=R(GetServerTime) or GetTime()
@@ -103,6 +104,7 @@ M.file("pvp",function()
     end
     if not record then M.say("Target a hostile player or right-click a saved nemesis. Unmark an entry if all 100 are marked."); return end
     if view then view.frame:Hide() end
+    if not record.guid then for guid,p in pairs(db.rivals) do if p==record then p.guid=guid; break end end end
     person=record
     if not dossier then
       dossier=M.sheet("Rival","MRF   /   Nemesis profile",{"Profile","Encounters","Zones","Head to head"},profile)
@@ -112,6 +114,7 @@ M.file("pvp",function()
         person.note=text~="" and text or nil
         self:SetText(text); self:ClearFocus(); dossier.refresh()
       end)
+      M.btn(dossier.frame,275,489,153,"Map / spells",function() dossier.frame:Hide(); M.battleOpen(person) end)
       M.btn(dossier.frame,435,489,155,"All nemeses",function() dossier.frame:Hide(); M.action("pvp"); view.select(2) end)
     end
     dossier.note:SetText(person.note or ""); dossier.open(1)
@@ -327,6 +330,7 @@ M.file("pvp",function()
     local now=R(GetServerTime)
     if not now then return end
     local elapsed=R(GetBattlefieldInstanceRunTime)
+    s.duration=elapsed and elapsed>0 and elapsed/1000 or nil
     s.start=elapsed and now-elapsed/1000 or now
     local last=db.matches[1]
     if last and last.area==s.area and (captured==last or math.abs(last.start-s.start)<30) then db.matches[1]=s

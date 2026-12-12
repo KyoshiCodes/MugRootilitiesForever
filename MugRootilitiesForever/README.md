@@ -1,6 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**0.14.0 · WoW Forever · interface 16001**
+**0.15.0 · WoW Forever · interface 16001**
+
+### New in 0.15.0
+
+- **/mrf hud compact** opens the compact Field Dock. Auto shows Battle in battlegrounds and arenas, Farming while the meter is running, and Journey otherwise. Choose a page to pin it or Auto to resume. The header folds the dock, Shift-drag moves it and **/mrf hud full** restores the original controls. The expanded dock folds during combat.
+- **/mrf dock** configures six shortcuts per page. Click to cycle forward, right-click to go back. Reset page restores just that page. Shortcuts for disabled modules are dimmed. The HUD editor still controls position, scale and visibility.
+- **/mrf battle** shows the last 30 verified team results. Right-click to filter by map. Click for stats against earlier matches on that map. Per-minute rates use full match length when reported. Rival map filters the last 60 personal results to marked opponents. In an individual profile choose Map / spells to filter to that opponent. Right-click a cell outside combat for map pins. Pins show your position when the result arrived. Abilities counts up to 120 recent visible successful casts with a reported base cooldown of at least five seconds while PvP sampling is enabled.
+- **/mrf shop** combines recipe materials with up to 100 custom bag targets. On Targets enter an item ID and quantity such as 2840 20. Needs use the larger of the manual target and total recipe requirements, less bag stock. Unknown counts stay out of totals and routes. Click a shortage for a 10% price watch. Right-click for per-item farms or choose Find farms for the list. Reopen Shopping to refresh shortages. Estimates require saved sessions of at least one active minute with attributed drops. Use Capture prices after an auction scan.
+- **/mrf audit → Compare** reviews seven overlaps. No automatic changes. The desktop Companion supports local run snapshots, an update inbox and optional parking of standalone HunterForever and Fieldbook. See the desktop guide before moving any folder.
 
 ### New in 0.14.0
 

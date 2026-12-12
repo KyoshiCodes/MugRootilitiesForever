@@ -321,6 +321,8 @@ local status=find("|cff39dcff25%|r   Bags |cff39dcff20|r   Gear |cffff995510%|r"
 assert(status.lines==1)
 M.goals.collect=function() return {{id=5,title="Copper"},{quest=5,title="Adventure"}} end
 cmd("hud")
+assert(f.height==186)
+cmd("hud full")
 assert(f.height==339)
 click(">")
 assert(MRFCharacter.dock.pin=="q5")

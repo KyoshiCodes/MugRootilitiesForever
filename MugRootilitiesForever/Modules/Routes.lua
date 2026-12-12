@@ -1,11 +1,13 @@
 local _,M=...
 M.file("meter",function()
   local labels={"Goal units","XP","Net gold","Items","Auction"}
-  local view,selected
-  function M.farms(sort)
+  local view,selected,shopping
+  function M.farms(sort,requested)
     local need,results,prices={},{},{}
     local api=Auctionator and Auctionator.API and Auctionator.API.v1
-    if sort==1 and M.active.goals then
+    if sort==1 and requested then
+      for id,n in pairs(requested) do if n>0 then need[id]=n end end
+    elseif sort==1 and M.active.goals then
       for _,g in ipairs(M.read(M.goals.collect) or {}) do
         if not g.quest and g.id and g.have and g.want and g.want>g.have then need[g.id]=g.want-g.have end
       end
@@ -89,7 +91,7 @@ M.file("meter",function()
       end
       return rows,run.title,selected.sorted and "Approximate nearest stops on each map. Terrain and obstacles are excluded." or "First mapped receipts in time order. Map shows up to 40 stops per zone."
     end
-    for i,a in ipairs(M.farms(v.tab)) do
+    for i,a in ipairs(M.farms(v.tab,shopping)) do
       local s=a.run
       local line=("%.2f %s/h    •    %.1f min    •    %d stops    •    %s"):format(a.rate,labels[v.tab],s.elapsed/60,#a.stops,a.stops[1].r.zone)
       rows[i]={"|cff55daff#"..i.."|r    "..s.title..(s.elapsed<300 and "    |cffffbd67Short sample|r" or ""),line,
@@ -101,9 +103,10 @@ M.file("meter",function()
       if v.tab==1 then rows[2]={"No confirmed matches","Track missing items in Fieldbook and record their single-source drops."} end
     end
     if v.tab==5 then return rows,"Estimated auction gold per active hour","Current Auctionator prices. Unpriced items and fees excluded. Open a run to check coverage." end
+    if shopping and v.tab==1 then return rows,"Shopping list    •    Matching drops per active hour","Needs are fixed when opened. Reopen from Shopping after bag changes." end
     return rows,"Saved runs ranked by "..labels[v.tab].." per active hour",v.tab==1 and "Confirmed drops capped at current need per goal. Click a run for matching enemies." or "Whole-run rates include all activities. Net gold includes spending. Click to review stops."
   end
-  function M.routesOpen()
+  function M.routesOpen(requested)
     if not view then
       view=M.sheet("Routes","MRF   /   Farm routes",{"Fieldbook","XP","Net gold","Items","Auction"},build)
       view.economy=M.btn(view.frame,280,489,170,"Economy",function() view.frame:Hide(); M.economyOpen() end)
@@ -125,7 +128,8 @@ M.file("meter",function()
       view.rank=M.btn(view.frame,465,489,125,"Rank again",function() selected=nil; view.select(view.tab) end)
       if M.active.travel then view.stop=M.btn(view.frame,285,489,170,"Stop MRF route",M.cancelRoute) end
     end
+    shopping=type(requested)=="table" and requested or nil
     selected=nil
-    view.open(M.active.goals and 1 or 2)
+    view.open((shopping or M.active.goals) and 1 or 2)
   end
 end)

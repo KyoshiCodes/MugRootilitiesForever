@@ -19,7 +19,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def fetch(url,headers):
-    request=urllib.request.Request(url,headers={"User-Agent":"MRF-Review/0.14",**headers})
+    request=urllib.request.Request(url,headers={"User-Agent":"MRF-Review/0.15",**headers})
     with urllib.request.build_opener(NoRedirect()).open(request,timeout=8) as response:
         return json.loads(response.read(5000000))
 

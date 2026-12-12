@@ -65,3 +65,43 @@ with tempfile.TemporaryDirectory() as t:
         report=updates.report({"Capping":{"version":"v2.2.0","hash":"a"}},{"Capping":{"hash":"a","version":"v2.2.0","feed":"v2.2.1"}},True)
         assert "Feed was v2.2.1" in report and "Newer listed" in report
 print("Companion link, dependency and release change checks passed.")
+import library
+text=library.HEADER+"\nR1\tMarsh\t\t1200\t100\t-4000\t0\t20\t12\t40\nR2\tHills\t10\t600\t150\t5000\t9000\t30\t8\t10\n"
+rows=library.parse_runs(text)
+sums,rates=library.totals(rows)
+assert sums["seconds"]==1800 and rates["xp"]==500 and rates["net"]==2000
+for bad in ("not an export",library.HEADER,text.replace("1200","nan"),text.replace("1200","-1")):
+    try: library.parse_runs(bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+data={"Test":{"missing":["Core"],"client":["Blizzard_Map"],"status":"Newer listed","reference":"v2"}}
+assert len(library.notifications(data))==3
+with tempfile.TemporaryDirectory() as t:
+    root=Path(t).resolve()/"Interface"/"AddOns"
+    name="HunterForever"
+    mrf=root/"MugRootilitiesForever"
+    (mrf/"Modules"/name).mkdir(parents=True)
+    (mrf/"Modules"/name/"Core.lua").write_text("-- fixture")
+    meta=mrf/"MugRootilitiesForever.toc"
+    meta.write_text("## Dependencies: HunterForever")
+    (root/name).mkdir()
+    (root/name/(name+".toc")).write_text("## Version: 1")
+    with patch.object(updates,"DEFAULT",root),patch.object(library,"closed",return_value=True):
+        for candidate in ("../HunterForever","MugRootilitiesForever",name):
+            try: library.park(candidate)
+            except ValueError: pass
+            else: raise AssertionError("unsafe move")
+        meta.write_text("## OptionalDeps: HunterForever")
+        with patch.object(library,"closed",return_value=False):
+            try: library.park(name)
+            except ValueError: pass
+            else: raise AssertionError("client not closed")
+        parked=library.park(name)
+        assert parked.is_dir() and not (root/name).exists()
+        (root/name).mkdir()
+        try: library.park(name,True)
+        except ValueError: pass
+        else: raise AssertionError("overwrite")
+        (root/name).rmdir()
+        assert library.park(name,True)==root/name
+print("0.15.0 safe session parsing, weighted rates, notices, retirement gates and round trip passed.")

@@ -43,6 +43,7 @@ M.file("hud",function()
   local count=label(body,205,59,94,"")
   count:SetJustifyH("RIGHT")
   local note=label(body,11,79,289,"","GameFontHighlightSmall")
+  local pinned
   local rows,index={},1
   local function key(r) return r.id and "i"..r.id or "q"..tostring(r.quest) end
   local function showGoal()
@@ -88,7 +89,6 @@ M.file("hud",function()
     showGoal()
   end
   local function color(v,warn) return (warn and "|cffff9955" or "|cff39dcff")..v.."|r" end
-  local pinned
   local function objective(r)
     local text=r.next=="See quest log" and r.title or r.next
     local name,progressText=text:match("^(.-)%s*:?%s*(%d+%s*/%s*%d+)%s*$")
@@ -126,16 +126,22 @@ M.file("hud",function()
   end
   function M.updateDock() refresh() end
   local function combat() return InCombatLockdown and InCombatLockdown() end
+  local compact,paintCompact=M.compactDock(f,db)
   local function render()
     local open=db.open and not combat()
     M.hudShow(f,not db.hidden)
-    body:SetShown(not not open)
-    f:SetHeight(open and 339 or 32)
+    local small=db.compact~=false
+    body:SetShown(not not open and not small)
+    compact:SetShown(not not open and small)
+    if open and small then paintCompact() end
+    f:SetHeight(open and (small and 186 or 339) or 32)
     fold:SetText(open and "MRF -" or "MRF +")
     refresh()
   end
   function M.dock(arg)
-    if arg=="reset" then db.x,db.y,db.hidden,db.open=nil,nil,nil,false; place()
+    if arg=="compact" then db.compact=true; db.open=true; db.hidden=false
+    elseif arg=="full" then db.compact=false; db.open=true; db.hidden=false
+    elseif arg=="reset" then db.x,db.y,db.hidden,db.open=nil,nil,nil,false; place()
     elseif arg=="hide" then db.hidden=true
     elseif arg=="show" then db.hidden=false
     elseif not arg then
@@ -197,7 +203,8 @@ M.file("hud",function()
         {"Layout","bars"},{"Style","style"},{"Modules"}}) do
       shortcut(9+98*((i-1)%3),133+30*math.floor((i-1)/3),96,item[1],item[2])
     end
-    label(body,11,227,288,"Toggle other trackers","GameFontNormalSmall")
+    label(body,11,227,170,"Toggle other trackers","GameFontNormalSmall")
+    M.btn(body,205,217,96,"Compact",function() M.dock("compact") end)
     local function toggle(x,name,available,fn)
       local button=M.btn(body,x,244,96,name,function()
         if combat() then return end
@@ -237,7 +244,7 @@ M.file("hud",function()
     if not ready then
       if event=="PLAYER_LOGIN" or event=="PLAYER_ENTERING_WORLD" then start() end
     elseif event=="PLAYER_REGEN_DISABLED" then
-      body:Hide(); f:SetHeight(32); fold:SetText("MRF +")
+      compact:Hide(); body:Hide(); f:SetHeight(32); fold:SetText("MRF +")
     elseif event=="PLAYER_REGEN_ENABLED" or event=="PLAYER_ENTERING_WORLD" then render()
     elseif event=="QUEST_LOG_UPDATE" then M.refreshGoals()
     else schedule() end

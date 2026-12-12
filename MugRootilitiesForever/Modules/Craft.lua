@@ -17,6 +17,7 @@ M.file("meter",function()
   end
   function M.addWatchItems(add)
     for id in pairs(watches) do add(id) end
+    for id in pairs(db.shopping or {}) do add(id) end
     for spell in pairs(plan()) do
       local recipe=M.goals.recipes[spell]
       add(M.outputs[spell])
@@ -67,13 +68,44 @@ M.file("meter",function()
     end
     return best,which
   end
+  db.shopping=db.shopping or {}
+  function M.shoppingList()
+    local wanted,missing,items={},{},{}
+    for spell,n in pairs(plan()) do
+      local r=M.goals.recipes[spell]
+      if r then
+        for j=3,#r,2 do wanted[r[j]]=(wanted[r[j]] or 0)+n*r[j+1] end
+      end
+    end
+    for id,n in pairs(db.shopping) do wanted[id]=math.max(n,wanted[id] or 0) end
+    local total,unpriced,unknown=0,0,0
+    for id,n in pairs(wanted) do
+      local have=M.read(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
+      local need=have and math.max(0,n-have)
+      if not need or need>0 then
+        local p=M.marketPrice(id)
+        if not need then unknown=unknown+1
+        else
+          missing[id]=need
+          if p then total=total+need*p else unpriced=unpriced+1 end
+        end
+        items[#items+1]={id=id,need=need,have=have,want=n,price=p}
+      end
+    end
+    table.sort(items,function(a,b) return a.id<b.id end)
+    return items,missing,total,unpriced,unknown
+  end
   local function build(v)
     local rows={}
     local title="Auctionator cache    •    "..fee.."% sale fee"
     local foot="All inputs valued at market prices, including owned stock. Check skill, binding and demand."
+    v.route:SetShown(v.tab==4)
+    if v.tab~=5 then v.entry:ClearFocus() end
+    v.entry:SetShown(v.tab==5); v.save:SetShown(v.tab==5); v.remove:SetShown(v.tab==5)
+    v.capture:SetShown(v.tab<5)
     v.fee:SetShown(v.tab==1)
     v.fee:SetText("Fee "..fee.."%   >")
-    v.catalog:SetShown(v.tab~=1)
+    v.catalog:SetShown(v.tab==2 or v.tab==3)
     local function watch(id,high)
       local p=M.marketPrice(id)
       if not p then M.say("Refresh Auctionator before setting a target."); return end
@@ -127,6 +159,30 @@ M.file("meter",function()
       end
       if selected then table.insert(rows,1,{"All materials","Click to clear the recipe filter.",function() selected=nil; v.page=1 end}) end
       if #rows==0 then rows[1]={"No planned materials","Select a recipe in Fieldbook first."} end
+    elseif v.tab==4 then
+      local items,_,total,unknown,bags=M.shoppingList()
+      title=money(total).." priced subtotal    •    "..unknown.." unpriced    •    "..bags.." unknown counts"
+      foot="Click to watch a price drop. Right-click to find farms for one item. Refresh after bag changes."
+      for _,a in ipairs(items) do
+        local value=a.need and a.price and a.need*a.price
+        rows[#rows+1]={name(a.id).."    •    Missing "..(a.need or "?").." / "..a.want,
+          "In bags "..(a.have or "?").."    •    "..(not a.need and "Count unavailable" or money(value)),
+          function(mouse)
+            if mouse=="RightButton" then
+              if a.need then v.frame:Hide(); M.routesOpen({[a.id]=a.need}) end
+            else watch(a.id,false) end
+          end}
+      end
+      if #rows==0 then rows[1]={"No known shortages","Add a recipe or enter an item and quantity on Targets."} end
+    elseif v.tab==5 then
+      title="Manual bag targets    •    Enter item ID and quantity below"
+      foot="Example 2840 20. Uses the larger of recipe need and manual target. Click a row to edit."
+      for id,n in pairs(db.shopping) do
+        rows[#rows+1]={name(id).." ×"..n,"Item #"..id.."    •    "..money(M.marketPrice(id)).." each",function()
+          v.entry:SetText(id.." "..n); v.entry:SetFocus(); v.entry:HighlightText()
+        end}
+      end
+      if #rows==0 then rows[1]={"No custom targets","Enter an item ID and target count separated by a space. Save to add or replace."} end
     else
       title="Price watches    •    Alerts on manual capture"
       foot="Click to adjust the target by another 5%. Right-click to remove. Capture after a market scan."
@@ -145,13 +201,35 @@ M.file("meter",function()
     end
     return rows,title,foot
   end
-  function M.craftOpen()
+  function M.craftOpen(tab)
     if not view then
-      view=M.sheet("Craft","MRF   /   Crafting desk",{"Planned","Materials","Watches"},build)
+      view=M.sheet("Craft","MRF   /   Crafting desk",{"Planned","Materials","Watches","Shopping","Targets"},build)
+      view.entry=M.entry(view.frame,278,489,136,18)
+      view.entry:SetText("")
+      local function change(remove)
+        local id,n=view.entry:GetText():match("^%s*(%d+)%s+(%d+)%s*$")
+        id,n=tonumber(id),tonumber(n)
+        if not id or id<1 or id>99999999 or n<1 or n>999999 then M.say("Enter item ID and quantity, e.g. 2840 20."); return end
+        if remove then db.shopping[id]=nil
+        else
+          local count=0
+          for _ in pairs(db.shopping) do count=count+1 end
+          if count>=100 and not db.shopping[id] then M.say("Remove a target first. The limit is 100."); return end
+          db.shopping[id]=n
+        end
+        view.entry:SetText(""); view.entry:ClearFocus(); view.refresh()
+      end
+      view.save=M.btn(view.frame,422,489,74,"Save",function() change(false) end)
+      view.remove=M.btn(view.frame,500,489,92,"Remove",function() change(true) end)
+      view.route=M.btn(view.frame,275,489,125,"Find farms",function()
+        local _,missing=M.shoppingList()
+        if not next(missing) then M.say("No confirmed shortages."); return end
+        view.frame:Hide(); M.routesOpen(missing)
+      end)
       view.fee=M.btn(view.frame,275,489,125,"",function() fee=fee==5 and 15 or fee==15 and 0 or 5; view.refresh() end)
       view.catalog=M.btn(view.frame,275,489,125,"Fieldbook",function() if M.active.recipes then view.frame:Hide(); M.action("recipes") end end)
-      M.btn(view.frame,409,489,181,"Capture prices",function() M.capturePrices(); view.refresh() end)
+      view.capture=M.btn(view.frame,409,489,181,"Capture prices",function() M.capturePrices(); view.refresh() end)
     end
-    selected=nil; view.open(1)
+    selected=nil; view.open(tab or 1)
   end
 end)

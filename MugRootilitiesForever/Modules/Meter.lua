@@ -20,6 +20,9 @@ M.file("meter",function()
     local t=seconds(s)
     return ("%02d:%02d:%02d"):format(math.floor(t/3600),math.floor(t/60)%60,math.floor(t)%60)
   end
+  function M.dockRun()
+    if start and current then return duration(current).."   "..current.count.." items   "..rate(current,current.net/10000).."g/h" end
+  end
   local function baseline()
     last,cap,level,money=R(UnitXP,"player"),R(UnitXPMax,"player"),UnitLevel("player"),R(GetMoney)
   end

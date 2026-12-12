@@ -34,6 +34,7 @@ M.file("pvp",function()
     local _,class=R(UnitClass,unit)
     table.insert(history,1,{guid=guid,id=id,cast=cast,at=now,duration=ms/1000,
       name=R(UnitName,unit) or "Opponent",class=class,spell=R(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id) or "#"..id})
+    M.observeAbility(history[1])
     if #history>40 then table.remove(history) end
     if ms>=60000 then M.pvpSound(nil,nil,nil,true) end
   end)

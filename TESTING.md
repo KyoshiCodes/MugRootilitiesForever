@@ -1,6 +1,14 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.14.0 development package
+### 0.15.0 development package
+
+1. Open /mrf hud compact. Switch pages, adjust /mrf dock slots and reset one page. Use Auto, start the meter, enter combat and check the dock after combat. Check both appearance options and the return to /mrf hud full.
+2. Open /mrf battle after a scored match. Compare a row to earlier results on that map. With alerts enabled, check Abilities after a visible enemy cooldown. Review a profile with Map / spells. Test right-click pins outside combat and verify they show your result position.
+3. Plan five Bronze Bar crafts. Add 2840 6 in /mrf shop → Targets. Confirm six Copper Bars before subtracting stock. Check a shortage, price watch and farm route. Reopen after bag changes. Remove the manual target.
+4. Run MRF Companion. Copy an all-run totals export into Sessions and check the row count, net gold and weighted XP/hour. Reimport to verify replacement. Review Inbox and acknowledge one alert. Confirm local persistence after reopening.
+5. Compare /mrf audit → Compare with the desktop checklist. Use python -B MRF-Tools/test_tools.py for the reversible folder test in a temporary directory. No live retirement is required.
+
+### 0.14.0 live package
 
 1. Open /mrf trends. Compare two windows against History, then change modes. Check repeated opponents, small samples, and a sampled encounter with control. Verify the defensive actions against actual spell buttons.
 2. Plan four Bronze Bar crafts in Fieldbook. In /mrf craft check eight bars against four Copper Bars and four Tin Bars. Compare fee choices and bag shortages. Check an unpriced recipe. Set a watch, refresh Auctionator, capture twice and verify one notification per threshold crossing. Remove with right-click.
@@ -8,7 +16,7 @@
 4. Compare /mrf updates Dependencies with Update Watch. Test Local scan first. Verify an optional provider is distinct from a missing requirement. Select a Borrowed row and inspect the recorded version.
 5. Start MRF Companion and switch tabs. Try a copied playlist and confirm browser playback manually. Check Discord channel links without using bot credentials. Never test live actions without authorization.
 
-### 0.13.0 live package
+### 0.13.0 regression checks
 
 1. Open /mrf updates and compare Installed with the AddOns menu. Save the baseline. After reload, Changes should be empty if versions are unchanged. Review active overlaps against /mrf audit. Run Check Updates.cmd twice and inspect the second report.
 2. With PvP alerts enabled, use /mrf radar. Target a visible enemy already on a nameplate. Confirm a single row and check threat history when they target you. Mark a rival and toggle sight alerts. Turn sampling off and confirm the visible list clears.

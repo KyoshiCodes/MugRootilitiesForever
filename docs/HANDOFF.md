@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.13.0 is installed with all 81 prior files backed up. Test /mrf updates, /mrf radar, /mrf profit and /mrf coach. Keep 0.14.0 separate until requested.
+0.14.0 is live with all 82 previous files backed up. Check /mrf trends, /mrf craft and /mrf roadmap. Keep 0.15.0 separate until requested.
+
+0.15.0 uses QuickDock.lua inside the existing Field Dock. Battle.lua consumes stored matches and Scout observations. Shopping combines Fieldbook recipes and meter.shopping targets. Routes gets a snapshot of missing items. Companion panels.py and library.py import totals, store private snapshots and acknowledgment keys, and gate optional standalone parking. Never commit local data. No live retirement performed. Run MRF-Tools/test_tools.py for temporary folder tests and the Lua suites for addon regressions. Validate appearance, shopping data, scoreboard and real casting events next.
 
 0.14.0 adds Craft.lua, Outputs.lua and Progress.lua. Price watches live in meter.watches and trigger on captures. Trend windows filter before counting. Roadmap uses the selected leveling path and gear data. Use _Reserve/build_outputs.py --check with the original OneForAll/Data workspace files and lupa to verify 2,021 output IDs. The bundled table remains available without upstream sources. The 6.15.0 installed inputs matched 6.14.0 except a map revision comment. MRF Companion uses both sibling folders. Keep local scan results and tokens private. Test actual auction quotes, talent ranks, combat observations and playback next.
 

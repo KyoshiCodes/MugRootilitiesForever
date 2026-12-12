@@ -97,7 +97,10 @@ M.file("editor",function()
   end
   M.actions.editor=function()
     if moving then finish(false); return end
-    view=view or M.sheet("Editor","MRF   /   HUD editor",{"Move","Size","Visibility","Fold / reset"},build)
+    if not view then
+      view=M.sheet("Editor","MRF   /   HUD editor",{"Move","Size","Visibility","Fold / reset"},build)
+      if M.active.hud then M.btn(view.frame,446,489,144,"Dock settings",function() view.frame:Hide(); M.dockSettings() end) end
+    end
     view.open(1)
   end
   local events=CreateFrame("Frame")

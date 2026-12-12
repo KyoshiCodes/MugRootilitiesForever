@@ -1,4 +1,14 @@
-# MRF Companion · 0.14.0
+# MRF Companion · 0.15.0
+
+## New pages
+
+**Sessions** imports character totals from the existing run library. Use /mrf runs → Export → Copy all run totals. Paste every part in order, one row per line, into the input box. Enter a unique character and realm label and confirm the row count. Import replaces the local snapshot for this label. It does not append duplicates or edit the game. Detail exports are unsupported. Rates divide totals by active time. Select a run for its own rates or reselect the character for overall rates.
+
+**Inbox** lists findings from the latest Update Watch scan. Acknowledge a row to hide that finding. Changed details or a different source hash produce a new notice. Use Review addon to open the filtered inventory. Session labels, totals and acknowledgment keys are stored locally in companion-local.json. Keep the file private. Forget character removes that snapshot.
+
+**Consolidate** optionally moves a standalone HunterForever or Fieldbook folder to Interface/MRF-Retired. This affects all characters. Use /mrf audit → Compare, verify the MRF replacement on every affected character with the standalone copy disabled and close WoW before proceeding. The Windows helper checks folder names, replacement files, required manifest dependencies and client process state. It cannot verify settings or feature parity. Restore standalone moves it back without overwriting a newer folder. Close WoW first. Check module conflicts after restoring. No saved variables are moved. Other providers and partial overlaps are excluded. A permissions error leaves the operation incomplete.
+
+## Getting started
 
 Extract both **MRF-Tools** and **MRF-Music** into the same parent directory outside WoW. Double-click **MRF-Tools/Start MRF Companion.cmd**. The standalone launchers still work.
 
