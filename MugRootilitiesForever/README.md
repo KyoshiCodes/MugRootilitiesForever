@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.22.0 · WoW Forever · interface 16001**
+**0.23.0 · WoW Forever · interface 16001**
+
+### New in 0.23.0
+
+After checking a provider in **/mrf provider review**, right-click its row to set the result and click **Export results**. Press Ctrl+C in the selected field, then use **Paste in-game results** in Companion. The export includes matching loaded providers and omits character names. Companion retains the most recent imported result for each provider on this computer. Results are matched against the latest completed scan.
 
 ### New in 0.22.0
 

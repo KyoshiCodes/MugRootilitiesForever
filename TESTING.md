@@ -1,12 +1,17 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.22.0 development package
+### 0.23.0 development package
+
+1. Complete a provider check in /mrf provider review. Click Export results, press Ctrl+C, and use Paste in-game results in Companion. Check the provider detail, counts, and baseline confirmation. Close and reopen Companion to confirm persistence.
+2. Attempt an import after refreshing the desktop scan against changed provider files. Check that stale rows are skipped and matching rows are retained. Paste malformed text and confirm prior results survive.
+
+### 0.22.0 live package
 
 1. In Companion, run a local scan against a baseline with a supported changed provider. Copy the in-game checks. Paste and import from /mrf provider review.
 2. Click a row to open its MRF feature. Test the provider and mark the result with a right-click. Reload and reimport the same batch. Verify the result persists. Try an invalid paste and confirm the existing checklist stays intact.
 3. Change a supported provider or language module in a fixture while keeping its version. Scan and copy again. Verify its old result clears and unchanged results survive. Test mismatched or unloaded providers.
 
-### 0.21.0 live package
+### 0.21.0 regression checks
 
 1. In /mrf updates, inspect Providers. Select an OpenXP guide, try a route from /mrf world, add a Mastercraft target and check /mrf goals, review known drops, and switch MRF appearance. Compare with each provider's own view.
 2. In Companion, review a changed fixture or current installation twice. Confirm the local changes remain visible across both scans. Verify provider guidance and the HTML baseline. Use Accept baseline only after reviewing the changes.

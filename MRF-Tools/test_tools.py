@@ -156,3 +156,14 @@ new=updates.game_review_batch(base)
 assert old.split(";")[1]==new.split(";")[1] and old!=new
 assert not updates.game_review_batch({"QuestieDB":{"version":"bad;payload","providerCheck":"Check"}})
 print("0.22.0 provider export groups submodules and fingerprints changes.")
+
+rows=old.split(";")[1:]
+batch="MRF23;"+rows[0]+":A;"+rows[1]+":V"
+matched,stale=updates.parse_game_results(batch,base)
+assert stale==1 and matched["QuestieDB"]["code"]=="A" and "OpenXP" not in matched
+assert updates.parse_game_results("MRF23;"+new.split(";")[2]+":P",base)[0]["OpenXP"]["code"]=="P"
+for invalid in ("MRF23",batch+";",batch+";"+rows[0]+":P",batch.replace(":A",":unknown"),"MRF22;"+rows[0]):
+    try: updates.parse_game_results(invalid,base)
+    except ValueError: pass
+    else: raise AssertionError(invalid)
+print("0.23.0 imports matching results, skips stale families and rejects malformed batches.")

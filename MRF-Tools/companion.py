@@ -3,7 +3,7 @@ from pathlib import Path
 import importlib.util, json, queue, threading, tkinter as tk, webbrowser
 from tkinter import ttk, messagebox
 from urllib.parse import urlencode, urlsplit
-import discord_desk, updates, panels
+import discord_desk, updates, panels, library
 
 HERE=Path(__file__).resolve().parent
 BG="#0e161b"
@@ -48,7 +48,7 @@ class Companion:
         self.emblem=self.brand.subsample(5)
         tk.Label(bar,image=self.emblem,bg=BG).pack(side="left",padx=(0,12))
         tk.Label(bar,text="MRF   /   Companion",fg=LIME,bg=BG,font=("Segoe UI",18,"bold")).pack(side="left")
-        tk.Label(bar,text="FOREVER     •     0.22.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
+        tk.Label(bar,text="FOREVER     •     0.23.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
         self.tabs=ttk.Notebook(root)
         self.tabs.pack(fill="both",expand=True,padx=18,pady=(0,16))
         def tab(name):
@@ -69,6 +69,7 @@ class Companion:
         self.build_watch(watch)
         self.build_music(music)
         self.extras=panels.Extras(self)
+        self.redraw()
         root.protocol("WM_DELETE_WINDOW",self.close)
 
     def build_watch(self,f):
@@ -86,6 +87,9 @@ class Companion:
         batch=tk.Frame(f,bg=PANEL)
         batch.pack(fill="x",padx=14,pady=(5,0))
         ttk.Button(batch,text="Copy in-game checks",command=self.copy_game_review).pack(side="left")
+        ttk.Button(batch,text="Paste in-game results",command=self.paste_game_results).pack(side="left",padx=6)
+        self.provider_summary=tk.StringVar()
+        tk.Label(batch,textvariable=self.provider_summary,bg=PANEL,fg=LIME).pack(side="left",padx=6)
         self.status=tk.StringVar(value="Online scan uses GitHub and optional CurseForge. No addon files are changed.")
         tk.Label(f,textvariable=self.status,fg=GOLD,bg=PANEL).pack(anchor="w",padx=16,pady=10)
         pane=tk.Frame(f,bg=BG)
@@ -131,6 +135,8 @@ class Companion:
             if group=="Dependencies" and not (d.get("missing") or d.get("client")): continue
             self.table.insert("","end",values=(name,d.get("version") or "?",d.get("reference") or "—",d.get("status","Rescan"),d.get("change","—")),tags=("review" if flag else "ok",))
         self.summary.set(f"{len(self.data)} addons    /    {review} to review    /    {len(self.table.get_children())} shown")
+        counts=self.provider_counts()
+        self.provider_summary.set(f"{counts['V']} verified  •  {counts['A']} need attention  •  {counts['P']} pending")
 
     def describe(self,_):
         selection=self.table.selection()
@@ -142,6 +148,13 @@ class Companion:
         for key,text in (("drift","Input differences"),("missing","Required missing"),("client","Check in client"),("absent_optional","Optional absent"),("requires","Required")):
             if d.get(key):lines.append(text+" • "+", ".join(d[key]))
         if d.get("providerCheck"): lines.append(d["providerCheck"])
+        result=self.saved_results().get(name)
+        if result:
+            family=updates.game_provider_families(self.data).get(name)
+            if updates.result_matches(name,result,family):
+                lines.append("In-game result • "+updates.REVIEW_LABELS[result["code"]])
+            else:
+                lines.append("Previous in-game result is for different files")
         self.detail.set("    /    ".join(lines))
 
     def copy_game_review(self):
@@ -153,9 +166,50 @@ class Companion:
         self.root.clipboard_append(batch)
         self.status.set("Copied provider checks. Paste and import in /mrf provider review.")
 
+    def saved_results(self):
+        extras=getattr(self,"extras",None)
+        return extras.state.get("providerResults",{}) if extras else {}
+
+    def provider_counts(self):
+        counts=dict.fromkeys(updates.REVIEW_LABELS,0)
+        saved=self.saved_results()
+        for name,family in updates.game_provider_families(self.data).items():
+            if any(d.get("providerCheck") for d in family.values()):
+                result=saved.get(name)
+                code=result["code"] if result and updates.result_matches(name,result,family) else "P"
+                counts[code]+=1
+        return counts
+
+    def paste_game_results(self):
+        if self.busy:return
+        try:
+            matched,stale=updates.parse_game_results(self.root.clipboard_get(),self.data)
+        except tk.TclError:
+            self.status.set("Copy the exported result from WoW first.")
+            return
+        except ValueError as error:
+            self.status.set(str(error))
+            return
+        if not matched:
+            self.status.set(f"No matches in the latest scan ({stale} stale). Scan and copy fresh checks.")
+            return
+        state=self.extras.state
+        previous=self.saved_results()
+        state["providerResults"]={**previous,**matched}
+        try:
+            library.store(self.extras.path,state)
+        except OSError:
+            state["providerResults"]=previous
+            self.status.set("Could not save provider results. Check the Companion folder.")
+            return
+        self.redraw()
+        self.status.set(f"Imported {len(matched)} in-game results. {stale} skipped because the scan differs.")
+
     def accept_baseline(self):
         if self.busy or not self.data:return
-        if not messagebox.askyesno("Accept baseline","Use the last scan as the new local review baseline? Borrowed input and dependency findings still apply."):
+        counts=self.provider_counts()
+        detail=f"Provider results for the last scan\n{counts['V']} verified, {counts['A']} need attention, {counts['P']} pending"
+        if not messagebox.askyesno("Accept baseline",detail+"\n\nUse this scan as the new local review baseline?"):
             return
         try:
             self.data=updates.accept_baseline()

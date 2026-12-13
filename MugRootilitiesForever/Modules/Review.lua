@@ -67,6 +67,19 @@ function M.importProviderReview(text)
   return true
 end
 
+local resultCodes={Verified="V",["Needs attention"]="A"}
+local function exportProviderReview(now)
+  local rows={}
+  for _,provider in ipairs(providers) do
+    local name=provider[1]
+    local entry=(MRFCharacter.providerReview or {})[name]
+    if entry and now[name]==entry.version and M.loaded(name) then
+      rows[#rows+1]=table.concat({name,entry.version,entry.hash,resultCodes[entry.result] or "P"},":")
+    end
+  end
+  if #rows>0 then return "MRF23;"..table.concat(rows,";") end
+end
+
 local function reviewRows(v,now)
   local rows,verified={},0
   for _,provider in ipairs(providers) do
@@ -102,13 +115,14 @@ local function versions(v)
   if v.paste then
     v.paste:SetShown(v.tab==7)
     v.import:SetShown(v.tab==7)
+    v.export:SetShown(v.tab==7)
     v.save:SetShown(v.tab~=7)
     v.refreshButton:SetShown(v.tab~=7)
   end
   if v.tab==7 then
     local checks,summary=reviewRows(v,now)
     return checks,summary,
-      "Paste the Companion checklist. Right-click a row after testing. Results follow the imported file fingerprint."
+      "Right-click after testing. Export results, press Ctrl+C, then paste them into Companion."
   elseif v.tab==1 then
     for _,p in ipairs(pins) do
       local version=now[p[1]]
@@ -182,8 +196,8 @@ function M.updatesOpen(tab)
       updates.refresh()
     end)
     updates.refreshButton=M.btn(updates.frame,448,489,140,"Refresh",updates.refresh)
-    updates.paste=M.entry(updates.frame,278,489,213,512)
-    updates.import=M.btn(updates.frame,500,489,90,"Import",function()
+    updates.paste=M.entry(updates.frame,278,489,134,512)
+    updates.import=M.btn(updates.frame,420,489,65,"Import",function()
       if not M.importProviderReview(updates.paste:GetText()) then
         M.say("Paste a valid checklist from Companion. Your previous review is retained.")
         return
@@ -191,6 +205,14 @@ function M.updatesOpen(tab)
       updates.paste:SetText("")
       updates.paste:ClearFocus()
       updates.select(7)
+    end)
+    updates.export=M.btn(updates.frame,493,489,100,"Export results",function()
+      local result=exportProviderReview(inventory())
+      if not result then M.say("Import checks and load matching provider versions first."); return end
+      updates.paste:SetText(result)
+      updates.paste:SetFocus()
+      updates.paste:HighlightText()
+      M.say("Press Ctrl+C and use Paste in-game results in Companion.")
     end)
   end
   updates.open(tab or 1)

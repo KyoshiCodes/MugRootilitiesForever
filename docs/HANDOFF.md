@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.21.0 is live with all 96 previous files backed up. Keep 0.22.0 separate until requested.
+0.22.0 is live with all 96 previous addon files and the 19-file Companion backed up. Keep 0.23.0 separate until requested.
+
+0.23.0 adds in-game export and desktop import for provider results. The desktop retains one latest matching result per provider, stored privately in companion-local.json. The game retains its own list per character. Tests cover clipboard transfer, reopen and stale results. Verify with real providers using TESTING.md.
 
 0.22.0 adds a provider checklist copied from Companion into /mrf provider review. Reviews are per character and keyed by imported provider version and file fingerprint. The normal workspace desktop launcher remains at the verified 0.21.0. Development desktop source lives in this checkout. Validate real check imports and provider actions with TESTING.md.
 

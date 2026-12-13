@@ -43,23 +43,58 @@ GAME_REVIEW = ("Auctionator","GearQuestForever","QuestieDB","OpenXP","ShortestPa
                "Mastercraft","ElvUI_MerathilisUI")
 
 
-def game_review_batch(addons):
-    rows=[]
+def game_provider_families(addons):
+    families={}
     for name in GAME_REVIEW:
-        entry=addons.get(name)
-        if not entry or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,48}",entry.get("version","")):
+        if name not in addons:
             continue
-        family={name:entry}
+        family={name:addons[name]}
         if name in ("OpenXP","GearQuestForever"):
             family.update((key,d) for key,d in addons.items() if key.startswith(name+"_"))
-        if not any(d.get("providerCheck") for d in family.values()):
-            continue
-        signature=hashlib.sha256()
-        for key,d in sorted(family.items()):
-            signature.update((key+":"+d["hash"]+"\n").encode())
-        rows.append(f"{name}:{entry['version']}:{signature.hexdigest()[:16]}")
+        families[name]=family
+    return families
+
+
+def family_fingerprint(family):
+    signature=hashlib.sha256()
+    for key,d in sorted(family.items()):
+        signature.update((key+":"+d["hash"]+"\n").encode())
+    return signature.hexdigest()[:16]
+
+
+def game_review_batch(addons):
+    rows=[]
+    for name,family in game_provider_families(addons).items():
+        version=family[name].get("version","")
+        if re.fullmatch(r"[a-zA-Z0-9_.-]{1,48}",version) and any(d.get("providerCheck") for d in family.values()):
+            rows.append(f"{name}:{version}:{family_fingerprint(family)}")
     message="MRF22;"+";".join(rows)
     return message if rows and len(message)<=512 else ""
+
+
+REVIEW_LABELS={"V":"Verified","A":"Needs attention","P":"Pending"}
+
+
+def result_matches(name, result, family):
+    return (family is not None and result["version"]==family[name].get("version")
+            and result["hash"]==family_fingerprint(family))
+
+
+def parse_game_results(message,addons):
+    message=message.strip()
+    fields=message.split(";")
+    if len(message)>512 or fields[0]!="MRF23" or not 2<=len(fields)<=1+len(GAME_REVIEW):
+        raise ValueError("Copy a 0.23.0 result from /mrf provider review.")
+    parsed={}
+    for field in fields[1:]:
+        match=re.fullmatch(r"([a-zA-Z_][a-zA-Z0-9_]*):([a-zA-Z0-9_.-]{1,48}):([0-9a-f]{16}):([VAP])",field)
+        if not match or match[1] not in GAME_REVIEW or match[1] in parsed:
+            raise ValueError("Invalid or repeated provider result. Copy the full string from WoW.")
+        name,version,digest,code=match.groups()
+        parsed[name]={"version":version,"hash":digest,"code":code}
+    families=game_provider_families(addons)
+    matched={name:result for name,result in parsed.items() if result_matches(name,result,families.get(name))}
+    return matched, len(parsed)-len(matched)
 
 
 def baseline_entries(addons):

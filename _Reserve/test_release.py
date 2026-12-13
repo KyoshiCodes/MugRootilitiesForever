@@ -1100,6 +1100,12 @@ end
 tap("Import")
 tap("OpenXP","RightButton")
 assert(MRFCharacter.providerReview.OpenXP.result=="Verified")
+tap("Export results")
+for _,frame in ipairs(frames) do
+  if frame.parent==MRFPanelUpdates and frame.kind=="EditBox" then
+    assert(frame:GetText()=="MRF23;OpenXP:2.0.17:0123456789abcdef:V"); break
+  end
+end
 assert(M.importProviderReview(batch))
 assert(MRFCharacter.providerReview.OpenXP.result=="Verified")
 assert(not M.importProviderReview(batch..";OpenXP:2.0.17:0123456789abcdef"))
@@ -1109,7 +1115,8 @@ assert(MRFCharacter.providerReview.OpenXP.result=="Verified")
 assert(M.importProviderReview("MRF22;OpenXP:2.0.17:1123456789abcdef"))
 assert(MRFCharacter.providerReview.OpenXP.result==nil)
 installed="2.0.18"
-cmd("provider review");tap("OpenXP","RightButton")
+cmd("provider review");tap("OpenXP","RightButton");tap("Export results")
+assert(logs[#logs]:find("load matching provider versions",1,true))
 assert(MRFCharacter.providerReview.OpenXP.result==nil)
 installed="2.0.17"
 cmd("provider review");tap("OpenXP")

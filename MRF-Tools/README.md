@@ -1,4 +1,6 @@
-# MRF Companion · 0.22.0
+# MRF Companion · 0.23.0
+
+Use **Paste in-game results** after copying an export from /mrf provider review. Results apply only when the provider version and file fingerprint match your latest scan. A changed language or class module can invalidate its parent's result. Update Watch shows matching results on the provider's detail row and summarizes changed providers before accepting the baseline. Companion stores one latest result per provider in companion-local.json. The in-game list still holds separate results per character.
 
 After a local scan, click **Copy in-game checks** in Update Watch. Paste and import the checklist in **/mrf provider review**. It includes changed Auctionator, GearQuest, QuestieDB, OpenXP, ShortestPathForever, Mastercraft and MerathilisUI providers with usable version metadata. OpenXP language and GearQuest class-module updates contribute to their parent's check. Each row opens its MRF feature and stores a manual result on the current character. Copy before accepting the desktop baseline so the changed providers remain in the batch.
 
