@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.19.0 is live with all 93 previous files backed up. Check the Operations Center and keep 0.20.0 separate until requested.
+0.20.0 is live with all 95 previous files backed up. Keep 0.21.0 separate until requested.
+
+0.21.0 adds a Providers tab and durable desktop update baseline. December 13 scan found 50 changed folders including MRF across 188 installed folders, with no missing third-party requirements. Tracked OneForAll changes were comment-only and HunterForever inputs matched. Check real provider behavior using TESTING.md. Do not commit the local inventory or generated report.
 
 0.20.0 shares the Dashboard, Field Desk, Adventure Hub and Operations frame through Shared.lua. OverviewReports.lua handles wealth snapshots, farming forecasts, battleground statistics, combat timelines and initialization timings. Widget presets store one undo in MRFCharacter. Verify panel scale and Escape, client bank-bag IDs and existing saved data with TESTING.md. Companion stays at 0.19.0.
 

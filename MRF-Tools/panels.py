@@ -160,7 +160,7 @@ class Extras:
     def inbox(self):
         line(self.notes,"UPDATE INBOX     /     Findings from your last scan. Acknowledge a row to hide it until its details change.",LIME)
         self.seen=False
-        self.category=ttk.Combobox(bar(self.notes),state="readonly",values=["All","Dependencies","Borrowed","Releases","Inventory"])
+        self.category=ttk.Combobox(bar(self.notes),state="readonly",values=["All","Dependencies","Borrowed","Providers","Releases","Inventory"])
         self.category.current(0)
         self.category.pack(side="left",padx=4)
         self.category.bind("<<ComboboxSelected>>",lambda _:self.refresh(self.seen))

@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as t:
     one=updates.scan(d.parent)
     (d/"Main.lua").write_text("local a=1")
     two=updates.scan(d.parent)
-    assert "Changed from 6.14.0" in updates.report(two,one)
+    assert "Changed files at 6.14.0" in updates.report(two,one)
     with patch.dict("os.environ",MRF_CURSEFORGE_KEY="test"), patch("updates.fetch",return_value={"data":[item]}):
         assert "embedded 6.14.0 • Newer listed" in updates.report(two,one,True)
     with patch("updates.fetch",side_effect=OSError):
@@ -125,3 +125,21 @@ assert "6 timed runs" in draft and "Private" not in draft and "Secret" not in dr
 assert not library.run_draft([fixture(0,10000)])
 assert library.category("Missing required")=="Dependencies"
 print("0.19.0 session trends, anonymous drafts and maintenance categories passed.")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    provider=root/"OpenXP"
+    provider.mkdir()
+    (provider/"OpenXP.toc").write_text("## Version: 1.0")
+    with patch.object(updates,"HERE",root), patch.object(updates,"source_changes",return_value={}):
+        first,_=updates.refresh(root)
+        (provider/"New.lua").write_text("-- same version change")
+        second,_=updates.refresh(root)
+        third,_=updates.refresh(root)
+        assert second["OpenXP"]["change"]==third["OpenXP"]["change"]=="Changed files at 1.0"
+        assert third["OpenXP"]["providerCheck"]
+        assert library.category("Provider check • Check a guide")=="Providers"
+        updates.accept_baseline(root)
+        reviewed,_=updates.refresh(root)
+        assert reviewed["OpenXP"]["change"]=="Unchanged" and not reviewed["OpenXP"]["providerCheck"]
+print("0.21.0 preserves same-version provider findings across scans until baseline acceptance.")

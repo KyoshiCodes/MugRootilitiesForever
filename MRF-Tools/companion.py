@@ -1,7 +1,7 @@
 """One desktop shell for the three optional MRF tools."""
 from pathlib import Path
 import importlib.util, json, queue, threading, tkinter as tk, webbrowser
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from urllib.parse import urlencode, urlsplit
 import discord_desk, updates, panels
 
@@ -48,7 +48,7 @@ class Companion:
         self.emblem=self.brand.subsample(5)
         tk.Label(bar,image=self.emblem,bg=BG).pack(side="left",padx=(0,12))
         tk.Label(bar,text="MRF   /   Companion",fg=LIME,bg=BG,font=("Segoe UI",18,"bold")).pack(side="left")
-        tk.Label(bar,text="FOREVER     •     0.19.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
+        tk.Label(bar,text="FOREVER     •     0.21.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
         self.tabs=ttk.Notebook(root)
         self.tabs.pack(fill="both",expand=True,padx=18,pady=(0,16))
         def tab(name):
@@ -80,8 +80,8 @@ class Companion:
         self.filter=tk.StringVar(value="All")
         tk.Label(line,text="Find",fg=WHITE,bg=PANEL).pack(side="left")
         ttk.Entry(line,textvariable=self.search,width=22).pack(side="left",padx=7)
-        ttk.Combobox(line,textvariable=self.filter,state="readonly",values=("All","Review","Dependencies","Borrowed"),width=15).pack(side="left")
-        for title,fn in (("Report",self.open_report),("Online scan",lambda:self.scan(True)),("Local scan",lambda:self.scan(False))):
+        ttk.Combobox(line,textvariable=self.filter,state="readonly",values=("All","Review","Dependencies","Borrowed","Providers"),width=15).pack(side="left")
+        for title,fn in (("Report",self.open_report),("Online scan",lambda:self.scan(True)),("Local scan",lambda:self.scan(False)),("Accept baseline",self.accept_baseline)):
             ttk.Button(line,text=title,command=fn).pack(side="right",padx=3)
         self.status=tk.StringVar(value="Online scan uses GitHub and optional CurseForge. No addon files are changed.")
         tk.Label(f,textvariable=self.status,fg=GOLD,bg=PANEL).pack(anchor="w",padx=16,pady=10)
@@ -124,6 +124,7 @@ class Companion:
             if self.search.get().casefold() not in name.casefold(): continue
             if group=="Borrowed" and name not in updates.PINS: continue
             if group=="Review" and not flag: continue
+            if group=="Providers" and not d.get("providerCheck"): continue
             if group=="Dependencies" and not (d.get("missing") or d.get("client")): continue
             self.table.insert("","end",values=(name,d.get("version") or "?",d.get("reference") or "—",d.get("status","Rescan"),d.get("change","—")),tags=("review" if flag else "ok",))
         self.summary.set(f"{len(self.data)} addons    /    {review} to review    /    {len(self.table.get_children())} shown")
@@ -137,7 +138,21 @@ class Companion:
         if name in updates.PINS: lines.append("Embedded "+updates.PINS[name][0])
         for key,text in (("drift","Input differences"),("missing","Required missing"),("client","Check in client"),("absent_optional","Optional absent"),("requires","Required")):
             if d.get(key):lines.append(text+" • "+", ".join(d[key]))
+        if d.get("providerCheck"): lines.append(d["providerCheck"])
         self.detail.set("    /    ".join(lines))
+
+    def accept_baseline(self):
+        if self.busy or not self.data:return
+        if not messagebox.askyesno("Accept baseline","Use the last scan as the new local review baseline? Borrowed input and dependency findings still apply."):
+            return
+        try:
+            self.data=updates.accept_baseline()
+        except (OSError,ValueError,KeyError):
+            self.status.set("Run a local scan for this installation first.")
+            return
+        self.redraw()
+        self.extras.refresh()
+        self.status.set("Baseline accepted. Run a fresh scan to regenerate the HTML report.")
 
     def open_report(self):
         file=HERE/"Update Watch.html"

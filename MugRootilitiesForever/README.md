@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.20.0 · WoW Forever · interface 16001**
+**0.21.0 · WoW Forever · interface 16001**
+
+### New in 0.21.0
+
+Open **/mrf updates → Providers** after updating other addons. The panel shows installed versions, load state and whether selected interfaces used by MRF are visible. Hover each entry for a gameplay check. A visible interface does not validate actual data or actions. The desktop Companion now keeps a review baseline across scans and highlights changed providers.
 
 ### New in 0.20.0
 

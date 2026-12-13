@@ -732,7 +732,7 @@ l.execute(ui7+"""
 function GetNumAddOns() return 2 end
 function GetAddOnInfo(i) return i==1 and "OneForAll" or "HunterForever" end
 function GetAddOnMetadata(name) return name=="OneForAll" and "6.14.0" or "1.8.15" end
-cmd("updates");tap("Installed");tap("Save baseline");tap("Changes");tap("Overlap")
+cmd("updates");tap("Providers");tap("Installed");tap("Save baseline");tap("Changes");tap("Overlap")
 assert(MRFAccount.versionBaseline.HunterForever=="1.8.15")
 cmd("coach");tap("Refresh");assert(MRFPanelCoach:IsShown())
 local db=MRFCharacter.meter

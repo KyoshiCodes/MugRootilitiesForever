@@ -64,6 +64,7 @@ def run_draft(rows):
 
 
 def category(note):
+    if note.startswith("Provider check"):return "Providers"
     if note.startswith(("Missing required","Verify in client")):return "Dependencies"
     if note.startswith(("Embedded ","Review input changes")):return "Borrowed"
     if note.startswith(("New release","Release lookup","Feed was")):return "Releases"
@@ -74,6 +75,7 @@ def notifications(data):
     rows=[]
     for name,d in sorted(data.items()):
         notes=[]
+        if d.get("providerCheck"): notes.append("Provider check • "+d["providerCheck"])
         if d.get("missing"): notes.append("Missing required • "+", ".join(d["missing"]))
         if d.get("client"): notes.append("Verify in client • "+", ".join(d["client"]))
         if d.get("drift"): notes.append("Review input changes • "+", ".join(d["drift"]))

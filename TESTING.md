@@ -1,6 +1,11 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.20.0 development package
+### 0.21.0 development package
+
+1. In /mrf updates, inspect Providers. Select an OpenXP guide, try a route from /mrf world, add a Mastercraft target and check /mrf goals, review known drops, and switch MRF appearance. Compare with each provider's own view.
+2. In Companion, review a changed fixture or current installation twice. Confirm the local changes remain visible across both scans. Verify provider guidance and the HTML baseline. Use Accept baseline only after reviewing the changes.
+
+### 0.20.0 live package
 
 1. Open /mrf home, drag the window and switch among all four sections. Return to a tab, open an external panel from a row and check Escape. Repeat in both appearance styles.
 2. Open /mrf hud presets. Apply all three presets, test transitions into combat and a battleground, then undo. Confirm saved widget positions and supported fold controls.

@@ -13,6 +13,46 @@ GITHUB = {"BetterVendorPrice":"mooreatv/BetterVendorPrice","AuctionDB":"mooreatv
 SOURCES = {"HunterForever":"hunter-forever","OneForAll":"oneforall-forever","Auctionator":"auctionator"}
 
 
+PROVIDERS = {
+    "Auctionator": "Refresh its prices and check /mrf workshop and /mrf forecast.",
+    "QuestieDB": "Check possible drops for a known enemy in /mrf drops.",
+    "GearQuestForever": "Track a hunt and check /mrf wishlist.",
+    "Mastercraft": "Check Mastercraft material counts in /mrf goals.",
+    "OpenXP": "Select a guide and check the current step in /mrf travel.",
+    "ShortestPathForever": "Set directions from a saved /mrf world location.",
+    "ElvUI": "Check both MRF themes and the HUD editor next to your action bars.",
+    "ElvUI_MerathilisUI": "Check the Merathilis appearance and saved HUD positions.",
+    "BetterVendorPrice": "Check one vendor tooltip for duplicate price lines.",
+    "TomTom": "Check waypoint fallback from a saved journal position.",
+    "HawkTimer": "Check the Hunter Hawk timer handoff in /mrf hunter.",
+    "LFGForever": "Check the group finder shortcut in Class Companion.",
+    "Fieldbook": "Review goal, recipe and journal ownership in /mrf audit.",
+}
+
+
+def provider_check(name):
+    if name in PROVIDERS:
+        return PROVIDERS[name]
+    for family in ("OpenXP", "GearQuestForever"):
+        if name.startswith(family+"_"):
+            return PROVIDERS[family]
+    return ""
+
+
+def baseline_entries(addons):
+    return {name:{"version":d.get("version",""),"hash":d.get("hash","")}
+            for name,d in addons.items()}
+
+
+def local_change(entry,old,has_baseline):
+    if not entry:return "Absent"
+    if not has_baseline:return "First scan"
+    if not old:return "Added"
+    if old["hash"]==entry["hash"]:return "Unchanged"
+    if old["version"]==entry["version"]:return "Changed files at "+(entry["version"] or "unversioned")
+    return "Changed from "+(old["version"] or "?")
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):
         return None
@@ -98,16 +138,22 @@ def scan(root,progress=None):
     return result
 
 
-def report(current,prior,online=False,changes=None):
+def report(current,prior,online=False,changes=None,*,baseline=None,baseline_at=""):
+    reference=prior if baseline is None else baseline
+    changed_count=sum(local_change(current.get(n),reference.get(n),bool(reference)) not in ("Unchanged","First scan")
+                      for n in set(current)|set(reference))
+    batch=f"{changed_count} local differences • Comparison baseline {baseline_at or 'previous scan'}"
     key=os.getenv("MRF_CURSEFORGE_KEY") if online else None
     rows=[]
-    for name in sorted(set(current)|set(prior)|set(PINS),key=lambda n:(n not in PINS,n.lower())):
+    for name in sorted(set(current)|set(reference)|set(PINS),key=lambda n:(n not in PINS,n.lower())):
         entry=current.get(name,{})
         old=prior.get(name)
         pin,cid,usage=PINS.get(name,("",entry.get("cf",""),""))
         local=entry.get("version","")
-        change="Absent" if not entry else "First scan" if not prior else "Added" if not old else (
-            "Changed from "+(old["version"] or "?") if old["hash"]!=entry["hash"] else "Unchanged")
+        change=local_change(entry,reference.get(name),bool(reference))
+        check=provider_check(name)
+        if check and change not in ("Unchanged","First scan"):
+            usage=(usage+" • " if usage else "")+check
         latest,source,url="","No feed",""
         if name in SOURCES:
             url="https://www.curseforge.com/wow/addons/"+SOURCES[name]
@@ -152,6 +198,7 @@ def report(current,prior,online=False,changes=None):
             entry["reference"]=latest
             entry["source"]=source
             entry["change"]=change
+            entry["providerCheck"]=check if change.startswith(("Changed","Added")) else ""
             entry["drift"]=(changes or {}).get(name,[])
         missing=", ".join(entry.get("missing",[]))
         optional=", ".join(entry.get("absent_optional",[]))
@@ -165,7 +212,8 @@ def report(current,prior,online=False,changes=None):
 td,th{padding:10px;text-align:left;border-bottom:1px solid #3b494c}th{background:#263837;position:sticky;top:0}
 tr:hover{background:#243435}td:nth-child(6){color:#ffd28b}</style>
 <h1>MRF / Update Watch</h1>"""+datetime.datetime.now().isoformat(timespec="minutes")+(" • Online checks requested" if online else " • Local scan")+"""
-<p>Changes compare Lua, TOC and XML with the previous scan. A version match does not establish compatibility.
+<p>"""+html.escape(batch)+"""</p>
+<p>Changes compare Lua, TOC and XML with the review baseline. A version match does not establish compatibility.
 Dependency checks use folder names, not enable state. Optional absences are informational. Missing or ambiguous versions require manual review. Tracked inputs compare against the project copy, including comments. Check Forever support and dependencies before updating. Embedded versions need separate review.</p>
 <table><thead><tr><th>Addon</th><th>Installed</th><th>Local files</th><th>Reference</th><th>Comparison</th>
 <th>MRF sources</th><th>Interface</th><th>Missing required</th><th>Optional absent</th><th>Verify in client</th><th>Source</th></tr></thead><tbody>"""+"".join(rows)+"</tbody></table>"
@@ -179,12 +227,35 @@ def refresh(root=DEFAULT,online=False,progress=None):
     if not current: raise ValueError("No addon manifests found")
     output=HERE/"Update Watch.html"
     draft=output.with_suffix(".html.tmp")
-    draft.write_text(report(current,previous.get("addons",{}) if previous.get("root")==str(root) else {},online,source_changes(root)),"utf8")
+    if previous.get("root")!=str(root):
+        previous={}
+    prior=previous.get("addons",{})
+    scanned_at=datetime.datetime.now().astimezone().isoformat(timespec="minutes")
+    baseline=previous.get("baseline",baseline_entries(prior or current))
+    baseline_at=previous.get("baselineAt",previous.get("scannedAt") or ("Prior inventory, date unavailable" if prior else scanned_at))
+    draft.write_text(report(current,prior,online,source_changes(root),baseline=baseline,baseline_at=baseline_at),"utf8")
     temp=state.with_suffix(".tmp")
-    temp.write_text(json.dumps({"root":str(root),"addons":current}),"utf8")
+    temp.write_text(json.dumps({"root":str(root),"addons":current,"scannedAt":scanned_at,"baseline":baseline,"baselineAt":baseline_at,"removed":sorted(set(baseline)-set(current))}),"utf8")
     draft.replace(output)
     temp.replace(state)
     return current,output
+
+
+def accept_baseline(root=DEFAULT):
+    state=HERE/"inventory.json"
+    saved=json.loads(state.read_text("utf8"))
+    if Path(saved["root"])!=root.resolve(strict=True) or not saved.get("scannedAt") or not saved["addons"]:
+        raise ValueError("Run a local scan for this installation first.")
+    saved["baseline"]=baseline_entries(saved["addons"])
+    saved["baselineAt"]=saved["scannedAt"]
+    saved["removed"]=[]
+    for entry in saved["addons"].values():
+        entry["change"]="Unchanged"
+        entry["providerCheck"]=""
+    temp=state.with_suffix(".tmp")
+    temp.write_text(json.dumps(saved),"utf8")
+    temp.replace(state)
+    return saved["addons"]
 
 
 def main():

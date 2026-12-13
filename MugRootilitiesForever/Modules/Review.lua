@@ -16,6 +16,23 @@ local function inventory()
   end
   return out
 end
+local providers={
+  {"Auctionator","market prices",function() return Auctionator.API.v1.GetAuctionPriceByItemID end,
+    "Refresh Auctionator and check /mrf workshop."},
+  {"GearQuestForever","tracked hunts",function() return GearQuest.Tracker.GetTrackedEntries end,
+    "Track a hunt and check /mrf wishlist."},
+  {"QuestieDB","drop sources",function() return LibQuestieDB.Item.npcDrops end,
+    "Inspect a known enemy in /mrf drops."},
+  {"OpenXP","saved guide progress",function() return type(OpenXPCharDB.guides)=="table" end,
+    "Pick a guide and check /mrf travel. Use OpenXP's own arrow for live directions if needed.",true},
+  {"ShortestPathForever","route ownership",function()
+    local api=ShortestPathForever.API
+    return type(api.JourneyState)=="function" and api.Navigate
+  end,"Open a saved location in /mrf world and test directions."},
+  {"Mastercraft","shared material list",function() return type(MastercraftDB)=="table" end,
+    "Add a Mastercraft target and check /mrf goals.",true},
+  {"ElvUI_MerathilisUI","optional appearance",nil,"Check both MRF themes and the HUD editor."},
+}
 local function versions(v)
   local now,old=inventory(),MRFAccount.versionBaseline or {}
   local rows={}
@@ -30,6 +47,19 @@ local function versions(v)
     rows[3]={"Azeroth Tripview    •    1.16.3 via OneForAll","Transport intervals. Check upstream notices when refreshing OneForAll."}
     rows[4]={"ForeverDB and talentsforever.com","Review data and licenses manually when refreshing Hunter or OneForAll."}
     rows[5]={"Review addon overlaps","Check which MRF features and external providers are loaded.",function() v.frame:Hide(); M.auditOpen() end}
+  elseif v.tab==6 then
+    for _,provider in ipairs(providers) do
+      local name,feature,probe,tip,isData=unpack(provider)
+      local status="Folder not detected"
+      if M.loaded(name) then
+        local exposed=R(probe)
+        status=not probe and "Loaded" or (type(exposed)=="function" or isData and exposed==true) and "Interface visible" or "Interface unavailable"
+      elseif now[name] then status="Installed, not loaded" end
+      local prior=old[name]
+      local delta=prior and now[name] and prior~=now[name] and ("    •    was "..prior) or ""
+      rows[#rows+1]={name.."    •    "..status,feature.."    •    "..(now[name] or "?")..delta,nil,tip}
+    end
+    foot="Interface checks inspect availability. Hover for a gameplay check after updating."
   elseif v.tab==5 then
     local api=C_AddOns or {}
     local fn=api.GetAddOnDependencies or GetAddOnDependencies
@@ -71,7 +101,7 @@ local function versions(v)
 end
 function M.updatesOpen()
   if not updates then
-    updates=M.sheet("Updates","MRF   /   Update Watch",{"Borrowed","Installed","Changes","Overlap","Dependencies"},versions)
+    updates=M.sheet("Updates","MRF   /   Update Watch",{"Borrowed","Installed","Changes","Overlap","Dependencies","Providers"},versions)
     M.btn(updates.frame,274,489,164,"Save baseline",function()
       local now=inventory()
       if not next(now) then M.say("No versions available."); return end

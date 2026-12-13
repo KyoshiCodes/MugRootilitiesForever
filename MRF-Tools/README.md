@@ -1,4 +1,6 @@
-# MRF Companion · 0.19.0
+# MRF Companion · 0.21.0
+
+Update Watch keeps its comparison baseline across scans. The first scan in this version uses the previous saved inventory if available. **Providers** lists changes to addons that supply MRF features. Select an addon to see its suggested in-game check. The HTML report includes removed folders and the comparison date. Once you have reviewed the changes, **Accept baseline** adopts the last scan. Dependency warnings and embedded-source differences stay visible when applicable. A scan reads addon files without changing them.
 
 **Sessions** shows the change in XP, net gold and item rates for the newest three timed runs compared with the preceding three. Keep the original newest-first export order. Each rate divides total activity by combined active time. Untimed rows are excluded.
 
