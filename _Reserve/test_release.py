@@ -2371,3 +2371,95 @@ assert(#new["First area"].runs==1)
 off=boot('MRFCharacter={enabled={pack=false}}')
 off.execute(ui7+"""cmd("farm zones 81");assert(MRFPanelFarmZones:IsShown())""")
 print("0.46.0 farm zone weighted rates, cross-zone exclusions, material estimates and recording passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local t,xp,cash,area=0,0,100,"West"
+function GetTime() return t end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetMoney() return cash end
+function GetRealZoneText() return area end
+cmd("meter");tap("Start")
+t,xp,cash=80,100,200
+fire("PLAYER_XP_UPDATE")
+fire("CHAT_MSG_LOOT","You receive loot: item:81x2.")
+t,xp,cash,area=85,120,250,"East"
+fire("ZONE_CHANGED_NEW_AREA")
+t,xp,cash=145,240,650
+fire("PLAYER_MONEY")
+fire("CHAT_MSG_LOOT","You receive loot: item:81x3.")
+t=150;tap("Pause")
+t,xp,cash,area=250,270,1000,"Unrecorded"
+fire("ZONE_CHANGED_NEW_AREA")
+t,area=300,"West"
+tap("Resume")
+t,xp,cash=340,330,1050
+fire("PLAYER_XP_UPDATE")
+tap("Zones")
+assert(shown("West") and shown("East") and shown("Unassigned transitions"))
+tap("Save run")
+local run=MRFCharacter.meter.saved[1]
+local split=run.zoneBreakdown
+assert(run.elapsed==190 and run.xp==300 and run.net==600 and run.mixedZones)
+assert(split.areas.West.elapsed==120 and split.areas.West.xp==160 and split.areas.West.net==150)
+assert(split.areas.East.elapsed==65 and split.areas.East.xp==120 and split.areas.East.net==400)
+assert(split.unassigned.elapsed==5 and split.unassigned.xp==20 and split.unassigned.net==50)
+assert(not split.areas.Unrecorded)
+local _,groups,excluded=M.farmZoneStats(81)
+assert(excluded==0 and groups.West.quantity==2 and groups.East.quantity==3)
+assert(groups.West.xpRate==4800 and groups.West.seconds==120 and groups.East.seconds==65)
+cmd("farm zones 81");tap("West");assert(shown("2.0 min here") and shown("160 XP"))
+""")
+restored=boot("""MRFCharacter={meter={saved={},pending={title="Older paused run",elapsed=300,xp=200,net=100,
+  income=100,rep=0,kills=0,count=10,items={["81@West"]={id=81,n=10,zone="West"}},mobs={},factions={}}}}""")
+restored.execute(ui7+"""
+local t,xp,cash=0,200,100
+function GetTime() return t end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetMoney() return cash end
+function GetRealZoneText() return "West" end
+cmd("meter");tap("Resume")
+t,xp,cash=80,300,130
+fire("PLAYER_XP_UPDATE")
+fire("CHAT_MSG_LOOT","You receive loot: item:81x3.")
+tap("Save run")
+local run=MRFCharacter.meter.saved[1]
+local _,groups=M.farmZoneStats(81)
+assert(run.elapsed==380 and run.xp==300 and run.net==130 and run.count==13)
+assert(run.zoneBreakdown.previous.elapsed==300 and groups.West.seconds==80 and groups.West.quantity==3)
+assert(groups.West.xp==100 and groups.West.net==30)
+""")
+print("0.47.0 timed zone splits, repeat visits, pauses, uncertain boundaries and pre-upgrade receipts passed.")
+
+local_data=boot()
+local_data.execute(ui7+"""
+local t,xp,cash,area=0,10,100,"West"
+function GetTime() return t end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetMoney() return cash end
+function GetRealZoneText() return area end
+cmd("meter");tap("Start")
+t,xp,cash=60,70,160
+fire("PLAYER_MONEY")
+t,xp,cash,area=65,nil,nil,"East"
+fire("ZONE_CHANGED_NEW_AREA")
+t,xp,cash=80,110,200
+fire("PLAYER_MONEY")
+t,xp,cash=140,170,260
+fire("PLAYER_MONEY")
+tap("Save run")
+local split=MRFCharacter.meter.saved[1].zoneBreakdown
+assert(split.unassigned.elapsed==5 and split.unassigned.xp==40 and split.unassigned.net==40)
+assert(split.areas.East.elapsed==75 and split.areas.East.xp==60 and split.areas.East.net==60)
+""")
+print("0.47.0 delayed metric samples cannot assign pre-transition gains to the next zone.")

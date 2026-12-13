@@ -27,27 +27,41 @@ M.file("meter",function()
 
   function M.farmZoneStats(itemID)
     local groups,list,excluded={},{},0
-    for _,run in ipairs(MRFCharacter.meter.saved) do
-      local zone=observedZone(run)
-      if zone and type(run.elapsed)=="number" and run.elapsed>=60
-        and type(run.xp)=="number" and type(run.net)=="number" then
-        local group=groups[zone]
-        if not group then
-          group={name=zone,runs={},seconds=0,xp=0,net=0,quantity=0,legacy=0}
-          groups[zone]=group
-          list[#list+1]=group
-        end
-        group.seconds=group.seconds+run.elapsed
-        group.xp=group.xp+run.xp
-        group.net=group.net+run.net
-        group.runs[#group.runs+1]=run
-        if not run.recordedZone then group.legacy=group.legacy+1 end
-        if itemID then
-          for _,item in pairs(run.items or {}) do
-            if item.id==itemID then group.quantity=group.quantity+item.n end
+    local function add(run,zone,bucket,split)
+      if not zone or type(bucket.elapsed)~="number" or bucket.elapsed<60
+        or type(bucket.xp)~="number" or type(bucket.net)~="number" then return false end
+      local group=groups[zone]
+      if not group then
+        group={name=zone,runs={},segments={},seconds=0,xp=0,net=0,quantity=0,legacy=0}
+        groups[zone]=group
+        list[#list+1]=group
+      end
+      group.seconds=group.seconds+bucket.elapsed
+      group.xp=group.xp+bucket.xp
+      group.net=group.net+bucket.net
+      group.runs[#group.runs+1]=run
+      group.segments[run]=bucket
+      if not split and not run.recordedZone then group.legacy=group.legacy+1 end
+      if itemID then
+        local previous=split and split.previous and split.previous.items
+        for key,item in pairs(run.items or {}) do
+          if item.id==itemID and (not split or item.zone==zone) then
+            group.quantity=group.quantity+math.max(0,item.n-(previous and previous[key] or 0))
           end
         end
-      else excluded=excluded+1 end
+      end
+      return true
+    end
+
+    for _,run in ipairs(MRFCharacter.meter.saved) do
+      local split=run.zoneBreakdown
+      local included=false
+      if split then
+        for zone,bucket in pairs(split.areas) do
+          if add(run,zone,bucket,split) then included=true end
+        end
+      else included=add(run,observedZone(run),run) end
+      if not included then excluded=excluded+1 end
     end
     for _,group in ipairs(list) do
       local hours=group.seconds/3600
@@ -75,7 +89,7 @@ M.file("meter",function()
     local stops,seen={},{}
     for _,run in ipairs(group.runs) do
       for _,mob in pairs(run.mobs or {}) do
-        if mob.map and mob.x and mob.y and (not itemID or (mob.drops or {})[itemID]) then
+        if mob.zone==group.name and mob.map and mob.x and mob.y and (not itemID or (mob.drops or {})[itemID]) then
           local key=mob.map.."/"..mob.id
           if not seen[key] then
             seen[key]=true
@@ -106,7 +120,8 @@ M.file("meter",function()
         function() if M.drawMap(mapped) then view.frame:Hide() end end}
     end
     for _,run in ipairs(group.runs) do
-      rows[#rows+1]={run.title,("%.1f min    •    %d XP    •    %.2fg net"):format(run.elapsed/60,run.xp,run.net/10000),
+      local piece=group.segments[run]
+      rows[#rows+1]={run.title,("%.1f min here    •    %d XP    •    %.2fg net"):format(piece.elapsed/60,piece.xp,piece.net/10000),
         function() view.frame:Hide(); M.inspectRun(run) end}
     end
     return rows,group.name,"Open a session to see its individual receipts, enemies and totals."
@@ -158,12 +173,12 @@ M.file("meter",function()
       end
     end
     if #rows==(selectedItem and 1 or 0) then
-      rows[#rows+1]={"No qualifying runs","Save a session of at least one minute in a single zone.",function()
+      rows[#rows+1]={"No qualifying runs","Record at least one minute of active time in a zone.",function()
         view.frame:Hide(); M.action("meter")
       end}
     end
     local top=selectedItem and "Material yields by zone" or v.tab==1 and "Leveling by zone" or "Net gold by zone"
-    return rows,top.."    •    "..excluded.." runs excluded","Rates use total active time. Short, mixed-zone and unattributed runs are excluded."
+    return rows,top.."    •    "..excluded.." runs excluded","Each zone needs at least a minute per run. Unassigned time and older mixed-zone runs stay out."
   end
 
   function M.farmZonesOpen(itemID)

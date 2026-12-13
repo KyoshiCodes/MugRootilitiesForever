@@ -5,8 +5,13 @@ M.file("meter",function()
   MRFCharacter.meter=db
   local current=db.pending
   local start,last,cap,level,money,view,selected,compare,enemy
+  local sampleAt,sampleZone,xpCertain,moneyCertain
   local sources,names,dead={},{},{}
-  local function zone() return R(GetRealZoneText) or R(GetZoneText) or "Unknown area" end
+  local function zone()
+    local name=R(GetRealZoneText)
+    if not name or name=="" then name=R(GetZoneText) end
+    return name and name~="" and name or "Unknown area"
+  end
   local function add(t,k,n) t[k]=(t[k] or 0)+(n or 1) end
   local function seconds(s)
     return s.elapsed+((s==current and start) and math.max(0,GetTime()-start) or 0)
@@ -24,31 +29,80 @@ M.file("meter",function()
     if start and current then return duration(current).."   "..current.count.." items   "..rate(current,current.net/10000).."g/h" end
   end
   local function baseline()
-    last,cap,level,money=R(UnitXP,"player"),R(UnitXPMax,"player"),UnitLevel("player"),R(GetMoney)
+    last,cap,level,money=R(UnitXP,"player"),R(UnitXPMax,"player"),R(UnitLevel,"player"),R(GetMoney)
   end
-  local function recordZone()
-    local area=zone()
+  local function recordZone(area)
     if area=="Unknown area" then return end
     if current.recordedZone and current.recordedZone~=area then current.mixedZones=true
     else current.recordedZone=area end
   end
 
-  local function sample()
-    if not start then return end
-    recordZone()
-    local x,m,l,g=R(UnitXP,"player"),R(UnitXPMax,"player"),UnitLevel("player"),R(GetMoney)
-    if g and money then
-      current.net=current.net+g-money
-      current.income=current.income+math.max(0,g-money)
+  local function zoneBucket()
+    return {elapsed=0,xp=0,net=0}
+  end
+
+  local function startBreakdown()
+    if current.zoneBreakdown then return end
+    local split={areas={},unassigned=zoneBucket()}
+    if current.elapsed>0 or current.xp~=0 or current.net~=0 or next(current.items) then
+      split.previous={elapsed=current.elapsed,xp=current.xp,net=current.net,items={}}
+      for key,item in pairs(current.items) do split.previous.items[key]=item.n end
     end
-    money=g or money
-    if x and last and l==level+1 and cap then current.xp=current.xp+math.max(0,cap-last)+x
-    elseif x and last and l==level and x>=last then current.xp=current.xp+x-last
-    elseif x and last and l==level and x<last then return end
-    if x and m then last,cap,level=x,m,l end
+    current.zoneBreakdown=split
+  end
+
+  local function sample(boundary)
+    if not start then return end
+    local now,area=GetTime(),zone()
+    recordZone(area)
+    local split=current.zoneBreakdown
+    -- Only assign intervals bounded by observations of the same known zone.
+    local stable=not boundary and area~="Unknown area" and area==sampleZone
+    local bucket=split.unassigned
+    if stable then
+      split.areas[area]=split.areas[area] or zoneBucket()
+      bucket=split.areas[area]
+    else
+      xpCertain,moneyCertain=false,false
+    end
+    bucket.elapsed=bucket.elapsed+math.max(0,now-sampleAt)
+    sampleAt,sampleZone=now,area
+
+    local x,m,l,g=R(UnitXP,"player"),R(UnitXPMax,"player"),R(UnitLevel,"player"),R(GetMoney)
+    if g and money then
+      local gain=g-money
+      local wallet=moneyCertain and bucket or split.unassigned
+      wallet.net=wallet.net+gain
+      current.net=current.net+gain
+      current.income=current.income+math.max(0,gain)
+    end
+    if g then money=g; moneyCertain=true end
+
+    local gain
+    if x and last and l and level then
+      if l==level+1 and cap then gain=math.max(0,cap-last)+x
+      elseif l==level then
+        if x<last then return end
+        gain=x-last
+      end
+    end
+    if gain then
+      local xp=xpCertain and bucket or split.unassigned
+      xp.xp=xp.xp+gain
+      current.xp=current.xp+gain
+    end
+    if x and l then
+      if m or l~=level then cap=m end
+      last,level=x,l
+      xpCertain=true
+    end
   end
   local function pause()
-    if start then sample(); current.elapsed=seconds(current); start=nil end
+    if start then
+      sample()
+      current.elapsed=current.elapsed+math.max(0,sampleAt-start)
+      start=nil
+    end
     sources,names,dead={},{},{}
   end
   local function begin()
@@ -58,7 +112,13 @@ M.file("meter",function()
       if M.circuitTag then current.circuit=M.circuitTag() end
       db.pending=current
     end
-    recordZone(); baseline(); start=GetTime(); selected=nil
+    startBreakdown()
+    baseline()
+    start=GetTime()
+    sampleAt,sampleZone=start,zone()
+    recordZone(sampleZone)
+    xpCertain,moneyCertain=true,true
+    selected=nil
   end
   local function npc(guid)
     return type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
@@ -193,6 +253,21 @@ M.file("meter",function()
           else selected=run; enemy=nil; v.select(1) end
         end}
       end
+    elseif s and v.tab==7 then
+      local split=s.zoneBreakdown
+      if split then
+        local function line(label,bucket,note)
+          if not bucket or (bucket.elapsed==0 and bucket.xp==0 and bucket.net==0) then return end
+          list[#list+1]={label,("%.1f min    •    %d XP    •    %.2fg net"):format(
+            bucket.elapsed/60,bucket.xp,bucket.net/10000),nil,note,bucket.elapsed}
+        end
+        for area,bucket in pairs(split.areas) do line(area,bucket) end
+        line("Unassigned transitions",split.unassigned,"Zone boundaries and uncertain metric changes stay out of zone rankings.")
+        line("Before zone splits",split.previous,"Earlier paused data remains in the overall run totals.")
+        foot="Farm Zones uses at least one minute of recorded time in a zone. Paused time is excluded."
+      else
+        list[1]={"No timed zone breakdown","This run was recorded before zone splits were available."}
+      end
     elseif s and v.tab==1 then
       local ref=compare and metrics(compare)
       for i,m in ipairs(metrics(s)) do
@@ -264,7 +339,7 @@ M.file("meter",function()
   end
   M.actions.meter=function()
     if not view then
-      view=M.sheet("Meter","MRF   /   Session Meter",{"Totals","Items","Enemies","Reputation","Saved","Target"},build)
+      view=M.sheet("Meter","MRF   /   Session Meter",{"Totals","Items","Enemies","Reputation","Saved","Target","Zones"},build)
       view.name=M.entry(view.frame,24,447,315,40)
       local function rename()
         if not current or selected then return end
@@ -299,12 +374,15 @@ M.file("meter",function()
     enemy=nil; view.open(1)
   end
   local events=CreateFrame("Frame")
-  for _,ev in ipairs({"PLAYER_LOGOUT","PLAYER_MONEY","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","PLAYER_TARGET_CHANGED","LOOT_OPENED","CHAT_MSG_LOOT","CHAT_MSG_COMBAT_FACTION_CHANGE","PARTY_KILL"}) do pcall(events.RegisterEvent,events,ev) end
+  for _,ev in ipairs({"PLAYER_LOGOUT","PLAYER_MONEY","PLAYER_XP_UPDATE","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","PLAYER_TARGET_CHANGED","LOOT_OPENED","CHAT_MSG_LOOT","CHAT_MSG_COMBAT_FACTION_CHANGE","PARTY_KILL"}) do pcall(events.RegisterEvent,events,ev) end
   events:SetScript("OnEvent",function(_,ev,a,b)
     if ev=="PLAYER_TARGET_CHANGED" and view and view.frame:IsShown() and view.tab==6 then view.refresh() end
     if not start then return end
     if ev=="PLAYER_LOGOUT" then pause()
-    elseif ev=="PLAYER_MONEY" or ev=="ZONE_CHANGED_NEW_AREA" or ev=="PLAYER_ENTERING_WORLD" then sample()
+    elseif ev=="ZONE_CHANGED_NEW_AREA" or ev=="PLAYER_ENTERING_WORLD" then
+      sample(true)
+      sources={}
+    elseif ev=="PLAYER_MONEY" or ev=="PLAYER_XP_UPDATE" then sample()
     elseif ev=="PLAYER_TARGET_CHANGED" then target("target")
     elseif ev=="LOOT_OPENED" then capture()
     elseif ev=="PARTY_KILL" then

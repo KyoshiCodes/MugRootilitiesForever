@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.46.0 · WoW Forever · interface 16001**
+**0.47.0 · WoW Forever · interface 16001**
+
+### New in 0.47.0
+
+Farm Zones can now use a session that crosses zones. Session Meter records active time, XP, and net gold by zone. Each zone needs at least one minute of recorded active time in that run, and repeat visits to the same zone are combined. Material rankings use receipts recorded in the matching zone.
+
+Open **Zones** in Session Meter to review the split for a current or saved run. Time and gains that cross an uncertain transition show under **Unassigned transitions** and stay out of the zone rankings. Older saved runs keep their existing single-zone comparisons. A resumed run from an older release retains its previous totals, and only its newly recorded portions qualify for the zone split.
 
 ### New in 0.46.0
 

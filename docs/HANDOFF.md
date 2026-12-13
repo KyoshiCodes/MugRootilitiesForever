@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.45.0 is live with a verified 0.44.0 backup. Keep 0.46.0 separate until requested.
+0.46.0 is live with a verified 0.45.0 backup. Keep 0.47.0 separate until requested.
+
+0.47.0 records measured zone portions in Session Meter. A time interval is assigned to a zone only when its samples bracket the same known zone without a transition. XP and gold deltas that span a transition or a missing baseline across zones remain unassigned. Pause time is excluded. The new Zones tab reports known portions, transition totals and any pre-upgrade prefix. Farm Zones uses at least one minute of active measured time per zone per run, combines repeat visits, and subtracts earlier receipts from resumed pre-upgrade runs. Legacy full-session inference still works. Check live zone events and multi-zone reconciliation with TESTING.md.
 
 0.46.0 adds /mrf farm zones. Session Meter records the zone when starting or resuming a run and flags a run if it sees more than one zone during active recording. Farm Zones infers a single zone for older runs only if their receipt and enemy evidence agrees. It uses total gains divided by time for runs of at least one minute. Material rates include sessions in that zone with zero receipts for the selected item and never add attributed enemy drops a second time. Entry points include the Dashboard, Field Dock and Supply Run. Verify actual leveling sessions, zone transitions, and map placement in the Forever client using TESTING.md.
 

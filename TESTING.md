@@ -1,13 +1,20 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.46.0 development package
+### 0.47.0 development package
+
+1. Start Session Meter, spend at least a minute in each of two zones, and gain XP or gold in both. Save the run and check Zones plus /mrf farm zones. Confirm each zone uses its own time and totals.
+2. Pause, travel to another zone, resume, and later return to the first area. Check that pause time is excluded and visits to the same zone combine. Check Unassigned transitions against the whole-run totals when crossing a map boundary.
+3. Collect different materials in both zones. Test a material with zero copies in one run and a visit under a minute. Check that Farm Zones maps enemy receipts for the selected zone.
+4. Load an older single-zone saved run and an older paused run. Check that the saved run can still qualify using legacy evidence. Resume the paused run and confirm that only newly recorded zone portions contribute, while whole-run totals retain the pre-upgrade time and gains.
+
+### 0.46.0 live package
 
 1. Save two runs in one zone with different durations and XP or gold results. Compare the Farm zones rates against combined totals and active time. Save a run with XP and no loot or kill records and verify that its recorded zone is available.
 2. Save a shorter-than-one-minute session and a session that crosses zones. Confirm they count as excluded. Try an older saved run whose loot and enemies identify a single zone, and check its inferred-zone note.
 3. Set a material goal in Bag Desk. Use Materials or /mrf farm zones plus an item ID. Check that a longer zero-drop run lowers the reported rate and that the goal ETA reflects your current shortage. Compare the zone detail with the saved sessions and inspect Map stops for an item-linked enemy location.
 4. Try the Dashboard and Field Dock shortcuts and the Compare zones link under Supply Run item sources. Verify the view with Bag Desk disabled, and verify that the command is unavailable with Session Meter disabled.
 
-### 0.45.0 live package
+### 0.45.0 regression checks
 
 1. Save a vendor with several Bag Desk goals and at least one item on a later merchant page. Open its Buy tab and click a quoted item from Trip Shopping. Check that the Buy page changes and the correct native item gets an outline. Repeat from the compact HUD and with the ElvUI merchant grid if enabled.
 2. Switch pages or close the shop after locating an item and check that the outline clears. Try Buyback, combat and a vendor without a complete quote. Check that purchases still use the native item button.
