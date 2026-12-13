@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.35.0 · WoW Forever · interface 16001**
+**0.36.0 · WoW Forever · interface 16001**
+
+### New in 0.36.0
+
+**/mrf lastmatch** opens the latest saved scoreboard in Battle Reports. Add the Last match shortcut to the compact Field Dock if desired.
+
+In **/mrf kd → Display**, turn on **After-match recap** to keep the finished scoreboard on the PvP HUD for 15 seconds after leaving a match. It follows your Match counters and background preferences. Click the recap for the full match, or right-click for HUD settings. It requires the HUD to be enabled and a readable player scoreboard and winning side before leaving. Personal results and the live scoreboard still use separate counters.
 
 ### New in 0.35.0
 

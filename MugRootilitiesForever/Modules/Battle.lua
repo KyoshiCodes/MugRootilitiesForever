@@ -146,8 +146,8 @@ M.file("pvp",function()
     end
     return rows,top,foot
   end
-  function M.battleOpen(person)
-    rival,zone,selected=person,nil,nil
+  function M.battleOpen(person,match)
+    rival,zone,selected=person,nil,match
     if not view then
       view=M.sheet("Battle","MRF   /   Battle reports",{"History","Match details","Rival map","Abilities"},build)
       view.clear=M.btn(view.frame,274,489,112,"",function()
@@ -159,6 +159,11 @@ M.file("pvp",function()
       M.btn(view.frame,541,489,53,"Refresh",view.refresh)
 
     end
-    view.open(person and 3 or 1)
+    view.open(match and 2 or person and 3 or 1)
+  end
+  function M.lastMatchOpen()
+    local match=db.matches[1]
+    if match then M.battleOpen(nil,match)
+    else M.battleOpen() end
   end
 end)

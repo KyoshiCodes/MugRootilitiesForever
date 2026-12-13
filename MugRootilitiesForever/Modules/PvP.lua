@@ -359,9 +359,10 @@ M.file("pvp",function()
     s.duration=elapsed and elapsed>0 and elapsed/1000 or nil
     s.start=elapsed and now-elapsed/1000 or now
     local last=db.matches[1]
-    if last and last.area==s.area and (captured==last or math.abs(last.start-s.start)<30) then db.matches[1]=s
+    if last and last.area==s.area and (captured==last or last.duration and s.duration and math.abs(last.start-s.start)<5) then db.matches[1]=s
     else push(db.matches,s) end
     captured=s
+    if M.noteKDMatch then M.noteKDMatch(s) end
   end
   local function build(v)
     local rows={}
@@ -469,7 +470,9 @@ M.file("pvp",function()
       captureMatch()
       if M.updateKD then M.updateKD(true) end
     elseif ev=="PLAYER_ENTERING_WORLD" then
-      if M.updateKD then M.updateKD() end
+      captured=nil
+      finish("Zone changed")
+      if M.kdWorld then M.kdWorld() end
     elseif ev=="PLAYER_REGEN_DISABLED" then
       fight={controls={},recent={},report={events={},cc=0,used=0,casts=0,area=R(GetZoneText) or "Unknown"},focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target"); M.sampleControls()
     elseif ev=="PLAYER_TARGET_CHANGED" then notice("target")
@@ -488,7 +491,7 @@ M.file("pvp",function()
           add(fight.final,b); add(fight,"blows"); log("Final blow   •   "..(r and r.name or "Opponent"))
         end
       end
-    elseif ev=="PLAYER_ENTERING_WORLD" then captured=nil; finish("Zone changed") else finish() end
+    else finish() end
   end)
   C_Timer.NewTicker(1,function()
     if db.alerts then check() end

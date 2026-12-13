@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.34.0 is live with all 102 previous addon files backed up. Keep 0.35.0 separate until requested.
+0.35.0 is live with all 103 previous addon files backed up. Keep 0.36.0 separate until requested.
+
+0.36.0 reuses saved match rows for a temporary post-match HUD and /mrf lastmatch. PvP.lua runs zone cleanup and distinguishes same-map repeat matches from repeated scoreboard events. Test actual exit order, result attribution and HUD legibility with TESTING.md.
 
 0.35.0 extends KillDeathHUD.lua with a separate match counter set and modes. PvP.lua exposes the existing score reader and guards ambiguous legacy names. Test scoreboard updates, missing fields and arena/battleground transitions in WoW using TESTING.md.
 

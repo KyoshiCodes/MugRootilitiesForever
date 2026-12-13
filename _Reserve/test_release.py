@@ -1710,3 +1710,43 @@ assert(not M.currentMatchScore())
 fire("UPDATE_BATTLEFIELD_SCORE");assert(shown("KB ?") and not shown("KB 5"))
 """)
 print("0.35.0 scoreboard mode, separate counter sets, instance transitions, exact player identity and missing data passed.")
+
+l=boot()
+l.execute(ui7+"""
+local kind,winner,now,blows="pvp",nil,1800,3
+local timers={}
+C_Timer.After=function(t,fn) if t==15 then timers[#timers+1]=fn end end
+function IsInInstance() return kind~="none",kind end
+function GetBattlefieldWinner() return winner end
+function GetServerTime() return now end
+function GetBattlefieldInstanceRunTime() return 120000 end
+function GetRealZoneText() return "Warsong Gulch" end
+C_PvP={GetScoreInfoByPlayerGuid=function()
+  return {killingBlows=blows,deaths=2,honorableKills=8,faction=0}
+end}
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local matches=MRFCharacter.pvp.matches
+cmd("kd");tap("PvP HUD");tap("After-match recap")
+tap("Mode");tap("Mode")
+fire("UPDATE_BATTLEFIELD_SCORE");assert(#matches==0 and shown("KB 3"))
+winner=0;fire("PVP_MATCH_COMPLETE")
+blows=4;fire("UPDATE_BATTLEFIELD_SCORE")
+assert(#matches==1 and matches[1].won and matches[1].blows==4)
+kind="none";fire("PLAYER_ENTERING_WORLD")
+assert(#timers==1 and shown("KB 4") and shown("Win"))
+cmd("lastmatch");assert(MRFPanelBattle:IsShown() and shown("Warsong Gulch") and shown("Final blows    •    4"))
+timers[1]();assert(not MRFKillDeathHUD:IsShown())
+kind,winner,now,blows="pvp",1,2400,7
+fire("PLAYER_ENTERING_WORLD");fire("PVP_MATCH_COMPLETE")
+assert(#matches==2 and matches[1].blows==7 and not matches[1].won and matches[2].blows==4)
+kind="none";fire("PLAYER_ENTERING_WORLD");assert(shown("KB 7"))
+kind,winner="arena",nil;fire("PLAYER_ENTERING_WORLD")
+timers[2]();assert(MRFKillDeathHUD:IsShown())
+""")
+print("0.36.0 finished recap, delayed expiry, repeated map history and latest match inspection passed.")

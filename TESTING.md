@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.35.0 development package
+### 0.36.0 development package
+
+1. Enable PvP HUD and After-match recap. Finish a battleground with a readable scoreboard and leave. Verify the outcome, map and selected counters. Click the recap or open /mrf lastmatch. Confirm it fades after 15 seconds.
+2. Play two matches on the same map. Check both in Battle Reports and that repeated score updates did not add copies of either. Enter another PvP instance before a recap expires and check the live display.
+3. Leave with no readable winning side or scoreboard and check that no recap appears. Try the feature off and both HUD background styles.
+
+### 0.35.0 live package
 
 1. Open /mrf kd and check that Personal records retains the previous scope and counters. Choose Auto switch in matches, then enter a battleground and compare the HUD with your own scoreboard row.
 2. Toggle honorable kills, damage and healing independently. Check the display before scores arrive and when a value is unavailable. Leave the instance and check that personal counters return.
 3. Try Current match only in an arena and outside PvP. Check both themes and size at the default transparent setting. Verify finished match reports still save and match numbers stay separate from /mrf stats.
 
-### 0.34.0 live package
+### 0.34.0 regression checks
 
 1. Open /mrf kd, enable PvP HUD and check that kills, deaths and K/D fit on one transparent line. Try Dim and Dark, both themes, moving it and scaling it with the HUD Editor. Add extra counters, then hide them all.
 2. Compare the HUD with /mrf stats after a confirmed kill and a player-attributed death. Switch the scope and check zero deaths, unattributed deaths and global streak counters. Reload to check settings and the This login scope.

@@ -10,7 +10,8 @@ M.file("pvp",function()
   cfg.match=cfg.match or {k=true,d=true,ratio=true}
   local shades={"Transparent","Dim","Dark"}
   local alphas={0,.35,.78}
-  local hud,view,background,button,labels
+  local hud,view,background,button,labels,summary
+  local finished,recap
   local counters={
     {"k","Kills","K",function(t) return t.k or 0 end,"Confirmed personal final blows within the selected scope."},
     {"d","Deaths","D",function(t) return t.d or 0 end,"Deaths attributed to a player within the selected scope."},
@@ -49,9 +50,9 @@ M.file("pvp",function()
     local _,kind=R(IsInInstance)
     return kind=="pvp" or kind=="arena"
   end
-  local function shownStats(match)
+  local function shownStats(match,result)
     if match then
-      local score=R(M.currentMatchScore) or {}
+      local score=result or R(M.currentMatchScore) or {}
       local result={}
       for _,entry in ipairs(matchCounters) do
         if cfg.match[entry[1]] then result[#result+1]={entry[3],entry[4](score),entry[1]} end
@@ -71,23 +72,53 @@ M.file("pvp",function()
   function M.updateKD(scoreEvent)
     if not hud then return end
     local match=cfg.mode~=1 and inMatch()
+    local result=cfg.recap and recap or nil
     if scoreEvent and not match then return end
     if not cfg.on then M.hudShow(hud,false); return end
-    if cfg.mode==3 and not match then M.hudShow(hud,false); return end
-    local cells=shownStats(match)
-    local width=math.max(1,math.min(3,#cells))*66
+    if cfg.mode==3 and not match and not result then M.hudShow(hud,false); return end
+    local cells=shownStats(match or result~=nil,result)
+    local offset=result and 19 or 0
+    summary:SetShown(result~=nil)
+    if result then
+      local outcome=result.won and "|cff98d97bWin|r" or "|cffff9090Loss|r"
+      summary:SetText(outcome.."    •    "..result.area)
+    end
+    local width=result and 198 or math.max(1,math.min(3,#cells))*66
     local height=math.max(1,math.ceil(#cells/3))*19+4
-    hud:SetSize(width,height)
+    hud:SetSize(width,height+offset)
     M.paint(background,.06,.06,.07,alphas[cfg.shade])
     for i,label in ipairs(labels) do
       local value=cells[i]
       label:SetShown(value~=nil)
       if value then
+        label:ClearAllPoints()
+        label:SetPoint("TOPLEFT",4+((i-1)%3)*66,-3-math.floor((i-1)/3)*19-offset)
         local color=value[3]=="k" and "a4e17c" or value[3]=="d" and "ff9090" or "f3f3e8"
         label:SetText("|cff"..color..value[1].." "..value[2].."|r")
       end
     end
-    M.hudShow(hud,#cells>0)
+    M.hudShow(hud,#cells>0 or result~=nil)
+  end
+
+  function M.noteKDMatch(record)
+    finished=record
+  end
+
+  function M.kdWorld()
+    if inMatch() then
+      recap=nil
+      if finished and finished.area~=(R(GetRealZoneText) or R(GetZoneText) or "Instance") then finished=nil end
+    elseif finished then
+      if cfg.on and cfg.recap and C_Timer and C_Timer.After then
+        local result=finished
+        recap=result
+        C_Timer.After(15,function()
+          if recap==result then recap=nil; M.updateKD() end
+        end)
+      end
+      finished=nil
+    end
+    M.updateKD()
   end
 
   local function makeHUD()
@@ -104,6 +135,7 @@ M.file("pvp",function()
     button:RegisterForDrag("LeftButton")
     button:SetScript("OnClick",function(_,mouse)
       if mouse=="RightButton" then M.kdOpen()
+      elseif cfg.recap and recap then M.battleOpen(nil,recap)
       else M.statsOpen() end
     end)
     button:SetScript("OnDragStart",function()
@@ -115,8 +147,9 @@ M.file("pvp",function()
     end)
     button:SetScript("OnEnter",function()
       GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
-      local match=cfg.mode~=1 and inMatch()
-      GameTooltip:SetText("PvP stats    •    "..(match and "Current match scoreboard" or scopes[cfg.scope]))
+      local result=cfg.recap and recap or nil
+      local match=result~=nil or cfg.mode~=1 and inMatch()
+      GameTooltip:SetText("PvP stats    •    "..(result and "Finished match" or match and "Current match scoreboard" or scopes[cfg.scope]))
       local set=match and matchCounters or counters
       local chosen=match and cfg.match or cfg.show
       for _,entry in ipairs(set) do
@@ -126,6 +159,8 @@ M.file("pvp",function()
       GameTooltip:Show()
     end)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    summary=M.flat(button,4,3,190,"GameFontHighlightSmall")
+    summary:SetShadowOffset(1,-1)
     labels={}
     for i=1,#counters do
       labels[i]=M.flat(button,4+((i-1)%3)*66,3+math.floor((i-1)/3)*19,62,"GameFontHighlightSmall")
@@ -165,6 +200,12 @@ M.file("pvp",function()
         cfg.scope=cfg.scope%#scopes+1
         M.updateKD()
       end},
+      {"After-match recap    •    "..(cfg.recap and "On" or "Off"),
+        "Keep the finished scoreboard on this HUD for 15 seconds after leaving a match.",function()
+          cfg.recap=not cfg.recap
+          if not cfg.recap then recap=nil end
+          M.updateKD()
+        end},
       {"Background    •    "..shades[cfg.shade],"Transparent, Dim, or Dark.",function()
         cfg.shade=cfg.shade%#shades+1
         M.updateKD()
@@ -176,6 +217,7 @@ M.file("pvp",function()
     if not view then
       view=M.sheet("KD","MRF   /   PvP Stats HUD",{"Display","Counters","Match counters"},build)
       M.btn(view.frame,277,489,145,"PvP statistics",function() view.frame:Hide(); M.statsOpen() end)
+      M.btn(view.frame,433,489,159,"Last match",function() view.frame:Hide(); M.lastMatchOpen() end)
     end
     view.open(1)
   end
