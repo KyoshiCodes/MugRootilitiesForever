@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.27.0 is live with all 98 previous addon files backed up. Keep 0.28.0 separate until requested.
+0.28.0 is live with all 99 previous addon files backed up. Keep 0.29.0 separate until requested.
+
+0.29.0 adds QuestRewards.lua under Class Planner and PvPProviders.lua under PvP. Quest rewards use supported stat deltas. Details recap reads provider segments separately from MRF combat. Objectives reads the client top-center set while visible. Use TESTING.md for real client API checks.
 
 0.28.0 adds LootReceipt.lua and shares the localized personal loot parser with Meter. The overlay starts off with a tracked-only option. Counts refresh from real bag state. Tests cover line IDs, burst collection, history, goals and interaction with a running Meter. Use TESTING.md for live placement, visual styling and bag update order. The audit recommends quest reward comparison next.
 
