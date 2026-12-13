@@ -1,6 +1,15 @@
 # Mug Rootilities Forever (MRF)
 
-**0.19.0 · WoW Forever · interface 16001**
+**0.20.0 · WoW Forever · interface 16001**
+
+### New in 0.20.0
+
+* **/mrf home** opens a shared window for Dashboard, Field Desk, Adventure Hub and Operations. Use the top navigation to switch sections and return to the last tab in each. Existing slash commands open their corresponding section.
+* **/mrf hud presets** applies Exploration, Battleground or Minimal visibility and sizes to enabled MRF widgets. Undo last preset restores the previous settings. The regular editor still handles placement, per-widget visibility and folding.
+* **/mrf wealth** shows aggregate recorded gold across 30 snapshot dates. Each day's latest capture includes the last known balances of other saved characters. Changes to roster coverage can affect the graph. Right-click Clear wealth history twice to remove those totals.
+* **/mrf bank** includes bank bags when the client exposes their slot IDs, in addition to the main pane. Scan manually with the bank open. **/mrf forecast** uses carried stock and saved same-realm inventory to estimate remaining shortfalls, then shows the fastest recorded circuit and available Auctionator purchase estimates. Verify current stock, transfer eligibility and market quotes.
+* **/mrf battlegrounds** compares win shares by map and shows final blows and deaths per ten observed minutes. Click a map for individual matches. **/mrf combat** graphs retained event positions within a fight and links to the full review. **/mrf recap** also shows attributed kills, deaths and unanswered results for the rival.
+* **/mrf performance** reports module initialization timings when the client profiling clock is available. The Dashboard refreshes its live overview only while visible.
 
 ### New in 0.19.0
 

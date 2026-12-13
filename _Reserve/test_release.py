@@ -1049,3 +1049,38 @@ tap("Gear targets");assert(MRFPanelCenter:IsShown())
 off=boot('MRFCharacter={enabled={meter=false,plan=false,pvp=false,hunter=false,transit=false,quests=false}}')
 off.execute(ui7+"""cmd("center");cmd("recap");cmd("hunts");cmd("heat");cmd("transfers")""")
 print("0.19.0 bank guards, equipment, realm isolation, recaps, heat cells, material ETA and hunts passed.")
+
+l=boot()
+l.execute(ui7+"""
+cmd("home");assert(MRFWorkspace:IsShown() and MRFPanelHome.parent==MRFWorkspace)
+tap("Field Desk");assert(MRFPanelFieldDesk:IsShown() and not MRFPanelHome:IsShown())
+tap("Adventure Hub");assert(MRFPanelHub:IsShown() and not MRFPanelFieldDesk:IsShown())
+tap("Operations");assert(MRFPanelCenter:IsShown() and not MRFPanelHub:IsShown())
+MRFPanelCenter:Hide();assert(not MRFWorkspace:IsShown())
+cmd("hud presets")
+local prefs=MRFCharacter.widgets.dock
+local priorMode,priorSize=prefs.mode,prefs.size
+tap("Minimal");assert(prefs.mode==2 and prefs.size==80)
+tap("Undo last preset");assert(prefs.mode==priorMode and prefs.size==priorSize)
+function UnitFullName() return "Fixture","Realm" end
+function GetMoney() return 50000 end
+function date() return "2026-12-13" end
+function GetNumBankSlots() return 1 end
+C_Container.GetContainerNumSlots=function(i) return (i==-1 or i==5 or i==0) and 1 or 0 end
+C_Container.GetContainerItemInfo=function(i) return {itemID=2770,stackCount=i==5 and 6 or 3} end
+fire("BANKFRAME_OPENED")
+assert(M.captureBank() and MRFAccount.roster["Fixture-Realm"].bank[2770]==9)
+assert(#MRFAccount.wealth==1 and MRFAccount.wealth[1].gold==50000)
+assert(M.captureAlt() and #MRFAccount.wealth==1)
+cmd("wealth");cmd("forecast")
+local db=MRFCharacter.pvp
+db.matches={{area="Gulch",duration=300,blows=3,deaths=1,won=true,when="Now"},
+            {area="Gulch",duration=600,blows=6,deaths=2,won=false,when="Then"}}
+local s=M.matchSummary(db.matches).Gulch
+assert(s.wins==1 and s.games==2 and s.duration==900 and s.deaths==3)
+cmd("battlegrounds");tap("Gulch")
+db.history={{area="Gulch",duration=20,ending="Ended",when="Now",blows=0,lines={"+5s Test"}}}
+cmd("combat");tap("Gulch");tap("Review full encounter");assert(MRFPanelCommand:IsShown())
+cmd("performance")
+""")
+print("0.20.0 workspace transitions, HUD preset undo, bank bags, wealth, map rates and combat drill-down passed.")

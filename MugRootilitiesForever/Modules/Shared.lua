@@ -54,9 +54,62 @@ function M.strip(name,saved,w,h,x,y)
   return f
 end
 -- Bounded, paged list. Rows contain title, detail, optional click and tooltip.
+local shell,active
+local groups={"Home","FieldDesk","Hub","Center"}
+local labels={"Dashboard","Field Desk","Adventure Hub","Operations"}
+local pages,nav={},{}
+local function initializeShell()
+  shell=CreateFrame("Frame","MRFWorkspace",UIParent)
+  shell:SetSize(610,591)
+  shell:SetPoint("CENTER")
+  shell:SetFrameStrata("DIALOG")
+  shell:SetClampedToScreen(true)
+  shell:EnableMouse(true)
+  shell:SetMovable(true)
+  shell:RegisterForDrag("LeftButton")
+  shell:SetScript("OnDragStart",shell.StartMoving)
+  shell:SetScript("OnDragStop",shell.StopMovingOrSizing)
+  local background=shell:CreateTexture(nil,"BACKGROUND")
+  background:SetAllPoints()
+  M.paint(background,.063,.059,.055,.98)
+  M.styleFrame(shell)
+  table.insert(UISpecialFrames,"MRFWorkspace")
+  for i,key in ipairs(groups) do
+    nav[key]=M.btn(shell,13+(i-1)*147,6,141,labels[i],function()
+      if pages[key] then pages[key].resume()
+      elseif key=="Home" then M.action("home")
+      elseif key=="FieldDesk" then M.deskOpen()
+      elseif key=="Hub" then M.hubOpen()
+      else M.centerOpen() end
+    end)
+  end
+  shell:Hide()
+end
 function M.sheet(id,title,tabs,build)
   local f=M.panel(id,title,554)
   local v={frame=f,page=1,tab=1}
+  local shared
+  for _,key in ipairs(groups) do if key==id then shared=true; break end end
+  if shared then
+    if not shell then initializeShell() end
+    f:SetParent(shell)
+    f:SetFrameStrata("DIALOG")
+    f:SetFrameLevel(shell:GetFrameLevel()+1)
+    f:SetScale(1)
+    if M.unstyleFrame then M.unstyleFrame(f) end
+    f:SetScript("OnDragStart",function() shell:StartMoving() end)
+    f:SetScript("OnDragStop",function() shell:StopMovingOrSizing() end)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT",shell,"TOPLEFT",0,-37)
+    for i,name in ipairs(UISpecialFrames) do
+      if name=="MRFPanel"..id then table.remove(UISpecialFrames,i); break end
+    end
+    f:Hide()
+    f:SetScript("OnHide",function(self)
+      if active==v and not self:IsShown() then shell:Hide() end
+    end)
+    pages[id]=v
+  end
   local buttons,rows,marks={},{},{}
   local side=id=="Center"
   local offset=side and 119 or 0
@@ -112,6 +165,17 @@ function M.sheet(id,title,tabs,build)
       elseif row.fill then row.fill:Hide() end
     end
   end
-  function v.open(tab) f:Show(); v.select(tab or v.tab) end
+  local function activate()
+    if shared then
+      local previous=active
+      active=v
+      if previous and previous~=v then previous.frame:Hide() end
+      for key,button in pairs(nav) do button:SetEnabled(key~=id) end
+      shell:Show()
+    end
+    f:Show()
+  end
+  function v.open(tab) activate(); v.select(tab or v.tab) end
+  function v.resume() activate(); v.refresh() end
   return v
 end

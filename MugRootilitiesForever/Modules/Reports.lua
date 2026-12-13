@@ -39,7 +39,9 @@ M.file("home",function()
       focus.." fights targeting you. Right-click for spell alert settings.",function(mouse)
         if mouse=="RightButton" then go(M.rivalOpen,p)() else selected=nil; v.page=1 end
       end}
-    rows[2]={best and ("First observed    •    "..best.."    "..n.." / "..observed) or "No observed spells",
+    local results=p.duel or {}
+    rows[2]={"Personal results", (results.k or 0).." kills   •   "..(results.d or 0).." deaths   •   "..(results.pending or 0).." unanswered",go(M.rivalOpen,p)}
+    rows[3]={best and ("First observed    •    "..best.."    "..n.." / "..observed) or "No observed spells",
       n>=2 and "Repeated first observation. Review this spell under Patterns." or "Too few repeats to identify a pattern.",
       go(M.rivalOpen,p)}
     for _,f in ipairs(p.recent) do
@@ -97,7 +99,7 @@ M.file("home",function()
     for _,g in pairs(sets) do
       for id,n in pairs(g.items) do
         local rate=n*3600/g.seconds
-        if rate>0 and (not best[id] or rate>best[id].rate) then
+        if rate>0 and (not best[id] or rate>best[id].rate or rate==best[id].rate and g.runs>best[id].group.runs) then
           best[id]={rate=rate,minutes=math.ceil(60*need[id]/rate),group=g}
         end
       end

@@ -36,6 +36,24 @@ end
 M.file("editor",function()
   local view,moving,handle
   local modes={"Normal","Peaceful","Combat","BG / arena","Hidden"}
+  local presetNames={"Exploration","Battleground","Minimal"}
+  local function preset(index)
+    for _,w in ipairs(widgets) do
+      local mode,size=1,100
+      if index==1 then
+        if w.key=="MRFPvPWarning" then mode=3 end
+      elseif index==2 then
+        if w.key=="MRFPvPWarning" then mode,size=4,120
+        elseif w.key=="dock" or w.key=="ammo" then mode,size=1,90
+        else mode=5 end
+      elseif w.key=="dock" then mode,size=2,80
+      elseif w.key=="MRFSupplyWarning" or w.key=="MRFPvPWarning" then mode,size=1,85
+      else mode=5 end
+      w.pref.mode,w.pref.size=mode,size
+      scale(w)
+      show(w)
+    end
+  end
   local function finish(save)
     if not moving then return end
     local w=moving
@@ -76,6 +94,31 @@ M.file("editor",function()
   end
   local function build(v)
     local rows={}
+    if v.tab==5 then
+      local saved=MRFCharacter.widgetUndo
+      local tips={"Full scale with combat-only PvP warnings.","Larger PvP warnings in scored instances. Small dock and Hunter bar.","Small dock out of combat, with supply and PvP warnings."}
+      for i,name in ipairs(presetNames) do
+        rows[i]={name,tips[i],function()
+          if R(InCombatLockdown) then M.say("Edit after combat."); return end
+          local previous={}
+          for _,w in ipairs(widgets) do previous[w.key]={mode=w.pref.mode,size=w.pref.size} end
+          MRFCharacter.widgetUndo=previous
+          preset(i)
+        end}
+      end
+      if saved then rows[4]={"Undo last preset","Restore visibility and size from before the last preset.",function()
+        if R(InCombatLockdown) then return end
+        for _,w in ipairs(widgets) do
+          local prior=saved[w.key]
+          if prior then
+            w.pref.mode,w.pref.size=prior.mode,prior.size
+            scale(w); show(w)
+          end
+        end
+        MRFCharacter.widgetUndo=nil
+      end} end
+      return rows,"HUD presets    •    Current character","Presets change visibility and size. Use Move and Fold / reset for individual widgets."
+    end
     local tips={"Drag the preview to save. Right-click the preview to cancel.","Click to enlarge, right-click to shrink. Range 70–150%.","Click to cycle. Normal follows the module's own visibility rules.","Click to fold or expand. Right-click to reset position, scale and visibility."}
     for _,w in ipairs(widgets) do
       local p=w.pref
@@ -95,14 +138,15 @@ M.file("editor",function()
     if #rows==0 then rows[1]={"No widgets enabled","Enable Field Dock or a strip module first."} end
     return rows,"This character    •    "..#widgets.." MRF widgets    •    Changes save immediately",tips[v.tab]
   end
-  M.actions.editor=function()
+  function M.editorOpen(tab)
     if moving then finish(false); return end
     if not view then
-      view=M.sheet("Editor","MRF   /   HUD editor",{"Move","Size","Visibility","Fold / reset"},build)
+      view=M.sheet("Editor","MRF   /   HUD editor",{"Move","Size","Visibility","Fold / reset","Presets"},build)
       if M.active.hud then M.btn(view.frame,446,489,144,"Dock settings",function() view.frame:Hide(); M.dockSettings() end) end
     end
-    view.open(1)
+    view.open(tab or 1)
   end
+  M.actions.editor=M.editorOpen
   local events=CreateFrame("Frame")
   for _,e in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA"}) do events:RegisterEvent(e) end
   events:SetScript("OnEvent",function()

@@ -178,6 +178,7 @@ M.file("home",function()
       tool("hud","dockSettings","Field Dock settings","Choose compact shortcuts and context.",M.dockSettings)
       tool("pvp","battle","Battle reports","Match history, rival locations and observed spells.",M.battleOpen)
       tool("meter","shop","Shopping list","Plan purchases and find recorded farms.",function() M.craftOpen(4) end)
+      tool("home","review","Reports","Wealth history, farming forecasts, PvP and startup timings.",M.reviewOpen)
       tool("home","center","Operations center","Bank, transfers, loadouts, battle recaps, heatmaps and hunts.",M.centerOpen)
       tool("home","hub","Adventure hub","Account snapshots, rival timelines, wishlist and gathering.",M.hubOpen)
       tool("home","today","Field desk","Daily priorities, War Room, saved circuits and costs.",M.deskOpen)
@@ -205,7 +206,7 @@ M.file("home",function()
         elapsed=elapsed+dt
         if elapsed>=3 then
           elapsed=0
-          if view.tab==1 then view.refresh() end
+          if view.tab==1 and view.frame:IsVisible() then view.refresh() end
         end
       end)
     end

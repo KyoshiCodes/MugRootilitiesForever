@@ -1,6 +1,15 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.19.0 development package
+### 0.20.0 development package
+
+1. Open /mrf home, drag the window and switch among all four sections. Return to a tab, open an external panel from a row and check Escape. Repeat in both appearance styles.
+2. Open /mrf hud presets. Apply all three presets, test transitions into combat and a battleground, then undo. Confirm saved widget positions and supported fold controls.
+3. Capture a bank with an item in an equipped bank bag. Check the combined counts, then confirm closing the bank blocks the scan. Save multiple characters and check /mrf wealth against their known balances.
+4. In /mrf forecast set a shopping shortage covered in part by your recorded stock. Check the remaining need, purchase estimate and circuit link. Try with no tagged receipts or quotes.
+5. Open /mrf battlegrounds after a scored match. Check the map win share and timed rates, then inspect /mrf combat and /mrf recap after a fight. Compare with the full report.
+6. Check /mrf performance and /mrf updates. In Modules, test Dashboard, Meter and PvP off and on. The consolidation audit remains read-only.
+
+### 0.19.0 live package
 
 1. Open /mrf center and hide a card. Reopen, use its sidebar entry, restore the card and compare both appearance styles.
 2. Open /mrf bank away from a banker and confirm the scan refuses. Open the bank, scan and compare stacks against the main pane. Reopen after closing the bank. Confirm a regular alt snapshot preserves the bank date. Save another equipped character. Compare loadout A and B, then add an item to the wishlist.
@@ -10,7 +19,7 @@
 6. Save targets from different sources and check /mrf hunts grouping, completion after reload, enchant sorting and recipe links.
 7. In Companion import six timed runs, compare the two three-run windows and draft a summary from selected rows. Check the absence of labels and decline overwriting a draft. No sending required. Filter the Inbox, acknowledge one item and restore it.
 
-### 0.18.0 live package
+### 0.18.0 regression checks
 
 1. Use /mrf alts on two characters. Confirm no capture by default, then save both. Compare the level bars, balances, skills and /mrf find results with each character. Enable logout updates on one, move a stack, log out and check the timestamp from the other. Disable updates afterward.
 2. Review /mrf timeline after PvP. Change scope and size. Check repeat threats against confirmed deaths and inspect a retained profile.

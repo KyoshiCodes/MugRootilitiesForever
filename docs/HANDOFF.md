@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.18.0 is live with all 91 previous files backed up. Check /mrf hub, /mrf timeline, /mrf wishlist and /mrf harvest. Keep 0.19.0 separate until requested.
+0.19.0 is live with all 93 previous files backed up. Check the Operations Center and keep 0.20.0 separate until requested.
+
+0.20.0 shares the Dashboard, Field Desk, Adventure Hub and Operations frame through Shared.lua. OverviewReports.lua handles wealth snapshots, farming forecasts, battleground statistics, combat timelines and initialization timings. Widget presets store one undo in MRFCharacter. Verify panel scale and Escape, client bank-bag IDs and existing saved data with TESTING.md. Companion stays at 0.19.0.
 
 0.19.0 adds Center.lua and Reports.lua under Dashboard. Main bank scans and equipped slots extend MRFAccount.roster. PvP report IDs associate new encounters with retained full reports. Heatmaps use local gathering observations. Transfer lists are advisory only. Companion 0.19.0 adds anonymous local drafts, session trends and maintenance filters. Verify real bank events and container IDs, item cache, report links, map pins and desktop layout with TESTING.md. No Discord send is required. Do not commit local inventory, snapshots or credentials.
 

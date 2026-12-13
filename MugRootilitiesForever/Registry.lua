@@ -78,6 +78,7 @@ function M.reason(row)
   if (row.id=="bar" or row.id=="hunter") and class~="HUNTER" then return "Hunters only" end
 end
 function M.run()
+  M.loadTimes={}
   for _,row in ipairs(M.list) do
     local id = row.id
     local reason = M.reason(row)
@@ -85,9 +86,11 @@ function M.run()
     M.blocked[id]=reason
     if MRFCharacter.enabled[id] and not reason then
       local ns = M[row.parent or id] or M
+      local started=M.read(debugprofilestop)
       local ok,err=pcall(function()
         for _,fn in ipairs(row.files) do fn(addon,ns) end
       end)
+      if started then M.loadTimes[id]=(M.read(debugprofilestop) or started)-started end
       if ok then M.active[id]=true else
         M.blocked[id]="Load error"
         M.say(row.title.." • "..tostring(err))

@@ -46,7 +46,13 @@ def boot(pre=''):
       function f:UnregisterEvent(k) self.events[k]=nil end
       function f:SetScript(k,v) self.scripts[k]=v end
       function f:Show() self.shown=true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
-      function f:Hide() self.shown=false end
+      function f:Hide()
+        local was=self.shown
+        self.shown=false
+        if was and self.scripts.OnHide then self.scripts.OnHide(self) end
+      end
+      function f:SetParent(p) self.parent=p end
+      function f:GetFrameLevel() return 1 end
       function f:IsShown() return self.shown end
       function f:IsVisible()
         local p=rawget(self,"parent")

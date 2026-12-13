@@ -30,7 +30,16 @@ M.file("home",function()
   function M.captureBank()
     if not bankOpen or R(InCombatLockdown) then return end
     local main=BANK_CONTAINER or (Enum and Enum.BagIndex and Enum.BagIndex.Characterbanktab) or -1
-    local items=R(M.scanContainers,{main})
+    local containers={main}
+    local index=Enum and Enum.BagIndex
+    local first=index and index.CharacterBankTab_1
+    if not first then first=(NUM_BAG_SLOTS or 4)+1 end
+    local count=R(GetNumBankSlots) or NUM_BANKBAGSLOTS or 0
+    if index and index.CharacterBankTab_6 and count==0 then count=index.CharacterBankTab_6-first+1 end
+    for i=first,first+math.min(count,12)-1 do
+      if i~=main then containers[#containers+1]=i end
+    end
+    local items=R(M.scanContainers,containers)
     if not items or not M.captureAlt() then return end
     local k=M.altKey()
     local s=roster[k]
@@ -54,7 +63,7 @@ M.file("home",function()
     local list=keys("bank")
     if not who or not roster[who] or not roster[who].bank then who=list[1] end
     local s=roster[who]
-    local rows={{"Save main bank and character","Open your bank first. Bank bags, mail and guild storage excluded.",function()
+    local rows={{"Save main bank and character","Open your bank first. Includes bank bags when slot IDs are available. Mail and guild storage excluded.",function()
       local k=M.captureBank()
       if not k then M.say("Open the bank out of combat and wait for items to load. No bank scan saved."); return end
       who=k; v.page=1
@@ -69,7 +78,7 @@ M.file("home",function()
       end
       if #ids==0 then rows[3]={"No items recorded","Check the bank pane and scan again if necessary."} end
     end
-    return rows,"Main bank    •    "..#list.." saved","Manual snapshot only. Forget the character under Alts to clear its stored data."
+    return rows,"Character bank    •    "..#list.." saved","Manual snapshot only. Forget the character under Alts to clear its stored data."
   end
   local function gear(v)
     local list=keys("worn")
@@ -175,7 +184,7 @@ M.file("home",function()
       M.btn(view.frame,137,52,108,"Alts",go(M.hubOpen,1))
       M.btn(view.frame,252,52,108,"Field desk",go(M.deskOpen,1))
       M.btn(view.frame,367,52,108,"World atlas",go(M.worldOpen))
-      M.btn(view.frame,482,52,111,"Wishlist",go(M.hubOpen,5))
+      M.btn(view.frame,482,52,111,"Reports",go(M.reviewOpen))
       M.btn(view.frame,276,489,101,"Hub",go(M.hubOpen))
       M.btn(view.frame,383,489,101,"Audit",go(M.auditOpen))
       M.btn(view.frame,490,489,101,"Refresh",view.refresh)

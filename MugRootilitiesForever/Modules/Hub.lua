@@ -71,6 +71,7 @@ M.file("home",function()
     local worn=R(M.equipmentSnapshot)
     saved.worn=worn or (old and old.worn)
     saved.wornTime=worn and stamp or (old and old.wornTime)
+    if M.noteWealth then M.noteWealth(k,money) end
     return true
   end
   local events=CreateFrame("Frame")
