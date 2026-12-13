@@ -1,6 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**0.37.0 · WoW Forever · interface 16001**
+**0.38.0 · WoW Forever · interface 16001**
+
+### New in 0.38.0
+
+Open **/mrf errands** from the Dashboard's All Tools page or add Errands to a Field Dock slot. The planner brings together ready quest turn-ins with saved reward picks, supply shortages, and the active Itinerary. It also links to World Atlas and Workshop.
+
+Stage a mapped turn-in or a vendor with a full recorded offer. Supplies checks what you still need after recorded bank and alt stock, then estimates whole-bundle merchant costs. It prefers a qualifying vendor on your map, then the lowest recorded full cost. Each merchant appears once on the Route tab even when several items point there. Right-click a mapped stop for directions. With Session Meter enabled, shortages without a qualifying merchant link to farming suggestions.
+
+Click Add to trip to append the staged stops to your active itinerary. Existing stops and visit progress are preserved. Duplicates clear from staging, and new stops that exceed the trip capacity remain staged.
 
 ### New in 0.37.0
 

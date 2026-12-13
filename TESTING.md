@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.37.0 development package
+### 0.38.0 development package
+
+1. Save a quest reward plan for a ready quest and another for an unfinished quest. Open /mrf errands from chat, All Tools, and a configured Field Dock slot. Check that only the ready quest appears under Turn-ins. A ready quest with no visible pin should remain in the list without staging.
+2. Set Bag Desk goals with usable bank or alt stock, then record a merchant in Supply Run. Verify that the supply estimate covers the remaining shortage in whole bundles. Check that a stock-limited vendor cannot cover a larger shortage. Test the farm link for a shortage with no qualifying vendor.
+3. Stage two items from the same vendor and a quest. Check that Route has one vendor and one quest. Remove a stop, stage it again, and try right-click directions. Add the stops to a nearly full existing trip and check that duplicates clear, overflow remains staged, and existing visit progress is preserved.
+4. Disable the PvP module and repeat the main flow. Try both MRF themes and turn off each of Travel, Quests and Bag Desk to verify the planner remains usable with partial data.
+
+### 0.37.0 live package
 
 1. Save multiple scored matches. Open /mrf matchcompare. Compare the rows against the current match and earlier games on that map. Change the window and switch to all maps.
 2. Switch to Per 10 minutes. Check the rate using total valid counts and total valid time. Confirm that unknown values and untimed games reduce the metric sample.
 3. Select an older match in History and open Compare recent games. Check that newer records are excluded. Reload to confirm the settings persist.
 
-### 0.36.0 live package
+### 0.36.0 regression checks
 
 1. Enable PvP HUD and After-match recap. Finish a battleground with a readable scoreboard and leave. Verify the outcome, map and selected counters. Click the recap or open /mrf lastmatch. Confirm it fades after 15 seconds.
 2. Play two matches on the same map. Check both in Battle Reports and that repeated score updates did not add copies of either. Enter another PvP instance before a recap expires and check the live display.

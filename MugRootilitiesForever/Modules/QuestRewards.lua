@@ -111,6 +111,8 @@ M.file("plan",function()
     return list
   end
 
+  M.readyRewardTurnIns=readyList
+
   local function turnInRows()
     local rows,points={},{}
     local ready=readyList()

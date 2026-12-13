@@ -26,7 +26,7 @@ M.file("travel",function()
     local stops=trip()
     for _,old in ipairs(stops) do
       if old.map==p.map and old.name==p.name and math.abs(old.x-p.x)+math.abs(old.y-p.y)<.001 then
-        return false
+        return false,true
       end
     end
     if #stops>=limit then return false end
@@ -36,14 +36,15 @@ M.file("travel",function()
   end
 
   function M.itinerarySaveMany(points)
-    local added=0
+    local added,handled=0,{}
     for _,p in ipairs(points) do
-      if #trip()>=limit then break end
-      if save(p) then added=added+1 end
+      local saved,alreadyPresent=save(p)
+      if saved then added=added+1 end
+      if saved or alreadyPresent then handled[p]=true end
     end
     if view and view.frame:IsVisible() then view.refresh() end
     if refreshHUD then refreshHUD() end
-    return added,#trip()
+    return added,#trip(),handled
   end
 
   function M.itinerarySave(p)

@@ -75,11 +75,15 @@ M.file("pack",function()
   end
 
   local function quote(offer,need)
-    if not offer or offer.reason or need<=0 then return end
+    if not offer or offer.reason or need<=0 or type(offer.price)~="number" or offer.price<=0
+      or type(offer.bundle)~="number" or offer.bundle<1
+      or type(offer.left)~="number" or offer.left< -1 then return end
     local packs=math.ceil(need/offer.bundle)
     if offer.left>=0 and packs*offer.bundle>offer.left then return end
     return packs*offer.price,packs*offer.bundle
   end
+
+  M.quoteSupplyOffer=quote
 
   local function record()
     if not merchantOpen or R(InCombatLockdown) then M.say("Open a merchant outside combat first."); return end

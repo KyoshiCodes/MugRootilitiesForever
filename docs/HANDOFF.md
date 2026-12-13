@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.36.0 is live with all 103 previous addon files backed up. Keep 0.37.0 separate until requested.
+0.37.0 is live with a verified 0.36.0 backup. Keep 0.38.0 separate until requested.
+
+0.38.0 adds /mrf errands, available from All Tools and as a configurable Field Dock shortcut. Errands combines Quest Rewards, Bag Desk, Supply Run, account stock and the active Itinerary. It shows what still needs sourcing, prefers qualifying saved merchants on the current map, and stages each vendor once across multiple supply goals. Itinerary batching reports which requested stops were saved or already present, so Errands retains only overflow. Staging lasts for the current login. Test the command, vendor estimates and the layout in the Forever client using TESTING.md.
 
 0.37.0 adds a Battle Reports comparison tab and /mrf matchcompare. Persisted settings live under MRFCharacter.pvp.compare. The sample is earlier saved matches only. Timed rates use the combined valid duration for each metric. Use TESTING.md to check actual match scores and visual layout.
 

@@ -1784,3 +1784,58 @@ tap("Baseline");assert(shown("Last 10 games"))
 cmd("matchcompare");assert(shown("Final blows    •    99.0"))
 """)
 print("0.37.0 earlier-only samples, weighted rates, missing fields, map scope and comparison navigation passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+C_Map={GetBestMapForUnit=function() return 1 end}
+GetCoinTextureString=nil
+C_Item.GetItemInfo=function() end
+local turnIn={map=1,x=.2,y=.3,name="Saved turn-in",zone="City"}
+M.readyRewardTurnIns=function()
+  return {{id=54,pick={title=turnIn.name,itemName="Ring"},stop=turnIn},
+    {id=55,pick={title="Unmapped quest",itemName="Cape"}}}
+end
+M.packShortages=function() return {[41]=9,[42]=1,[43]=4,[44]=1},1 end
+M.transferPlan=function()
+  return {{id=41,want=9,left=6,lines={}},{id=43,want=4,left=0,lines={}}}
+end
+M.supplyMerchants=function()
+  return {
+    {map=1,x=.3,y=.4,name="Low stock",zone="City",
+     offers={{id=41,name="Thread",price=1,bundle=5,left=5}}},
+    {map=2,x=.3,y=.4,name="Far shop",zone="Other",
+     offers={{id=41,name="Thread",price=1,bundle=5,left=-1}}},
+    {map=1,x=.5,y=.6,name="Local shop",zone="City",
+     offers={{id=41,name="Thread",price=100,bundle=5,left=-1},{id=42,name="Lye",price=25,bundle=1,left=2},
+             {id=44,name="Specimen",price=25,bundle=1,left=2,reason="Special cost"}}}
+  }
+end
+local trip=MRFCharacter.itinerary.trips[1]
+assert(M.itinerarySave(turnIn))
+for i=1,11 do assert(M.itinerarySave({map=1,x=.8,y=.8,name="Previous "..i})) end
+local head=trip[1]
+local sent
+M.navigateStop=function(p) sent=p end
+cmd("errands")
+assert(MRFPanelErrands:IsShown() and shown("2 ready turn-ins") and shown("1 awaiting item counts"))
+tap("Turn-ins");assert(shown("No visible turn-in pin"))
+tap("Saved turn-in","RightButton");assert(sent==turnIn)
+tap("Saved turn-in");tap("Supplies")
+assert(shown("200c for 10") and shown("Local shop") and not shown("Far shop") and not shown("Low stock"))
+assert(shown("Covered by recorded") and shown("No qualifying saved merchant"))
+tap("Thread");assert(shown("2 staged"));tap("Lye");assert(shown("1 staged"));tap("Lye")
+tap("Route");assert(shown("2 supply goals") and shown("2 staged"))
+tap("Add to trip");assert(#trip==12 and trip[1]==head and shown("1 staged") and not shown(turnIn.name))
+table.remove(trip)
+tap("Add to trip");assert(#trip==12 and trip[12].name=="Local shop" and shown("No stops staged"))
+""")
+off=boot('MRFCharacter={enabled={travel=false,pack=false,quests=false}}')
+off.execute(ui7+"""cmd("errands");assert(MRFPanelErrands:IsShown());tap("Route");assert(not M.itinerarySaveMany)""")
+print("0.38.0 Errands with PvP off, stock-aware quotes, vendor deduplication, partial capacity and disabled providers passed.")

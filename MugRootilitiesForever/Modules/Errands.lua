@@ -1,0 +1,192 @@
+local _,M=...
+local R=M.read
+M.file("home",function()
+  local view
+  local staged={}
+
+  local function directions(p)
+    return (p.zone or ("Map "..p.map))..("    •    %.1f, %.1f"):format(p.x*100,p.y*100)
+  end
+
+  local function coin(amount)
+    return R(GetCoinTextureString,amount) or (amount.."c")
+  end
+
+  local function merchantKey(vendor)
+    return ("vendor:%d:%s:%.5f:%.5f"):format(vendor.map,vendor.name,vendor.x,vendor.y)
+  end
+
+  local function snapshot()
+    local data={quests={},supplies={},unknown=0,points={},vendors={}}
+    local current=R(C_Map and C_Map.GetBestMapForUnit,"player")
+    if M.active.plan and M.active.quests and M.readyRewardTurnIns then
+      data.quests=M.readyRewardTurnIns()
+      for _,entry in ipairs(data.quests) do
+        if entry.stop then
+          data.points[#data.points+1]={key="quest:"..entry.id,point=entry.stop,note=entry.pick.itemName}
+        end
+      end
+    end
+
+    if not (M.active.pack and M.packShortages and M.supplyPlan) then return data end
+    local shortages
+    shortages,data.unknown=M.packShortages()
+    data.supplies=M.supplyPlan(shortages,{})
+    local offersByItem={}
+    for _,vendor in ipairs(M.supplyMerchants()) do
+      if vendor.map and vendor.name and vendor.x and vendor.y then
+        for _,offer in ipairs(vendor.offers) do
+          local entries=offersByItem[offer.id] or {}
+          offersByItem[offer.id]=entries
+          entries[#entries+1]={vendor=vendor,offer=offer}
+        end
+      end
+    end
+
+    for _,row in ipairs(data.supplies) do
+      local best
+      for _,entry in ipairs(offersByItem[row.id] or {}) do
+        local cost,qty=M.quoteSupplyOffer(entry.offer,row.left)
+        if cost then
+          local near=entry.vendor.map==current
+          if not best or (near and not best.near) or (near==best.near and cost<best.cost) then
+            best={vendor=entry.vendor,offer=entry.offer,cost=cost,qty=qty,near=near}
+          end
+        end
+      end
+      if best then
+        local vendor=best.vendor
+        local key=merchantKey(vendor)
+        local stop=data.vendors[key]
+        if not stop then
+          stop={key=key,point={map=vendor.map,x=vendor.x,y=vendor.y,name=vendor.name,zone=vendor.zone or ("Map "..vendor.map),
+            kind=3,detail="Errand planner    •    Supply vendor"},count=0}
+          data.vendors[key]=stop
+          data.points[#data.points+1]=stop
+        end
+        stop.count=stop.count+1
+        stop.note=stop.count.." supply "..(stop.count==1 and "goal" or "goals")
+        row.errand={stop=stop,offer=best.offer,cost=best.cost,qty=best.qty}
+      end
+    end
+    return data
+  end
+
+  local function selected(data)
+    local points,keys={},{}
+    for _,entry in ipairs(data.points) do
+      keys[entry.key]=true
+      if staged[entry.key] then points[#points+1]=entry end
+    end
+    for key in pairs(staged) do if not keys[key] then staged[key]=nil end end
+    return points
+  end
+
+  local function queue()
+    local entries=selected(snapshot())
+    local points={}
+    for i,entry in ipairs(entries) do points[i]=entry.point end
+    local added,total,handled=M.itinerarySaveMany(points)
+    local pending=0
+    for _,entry in ipairs(entries) do
+      if handled[entry.point] then staged[entry.key]=nil else pending=pending+1 end
+    end
+    local suffix=pending>0 and (" "..pending.." still staged. Free a stop or choose another trip.") or ""
+    M.say(("Added %d to the active itinerary (%d / 12 stops)."):format(added,total)..suffix)
+    view.refresh()
+  end
+
+  local function act(entry,mouse)
+    if mouse=="RightButton" then M.navigateStop(entry.point)
+    else staged[entry.key]=not staged[entry.key] or nil end
+  end
+
+  local function mark(yes)
+    return yes and "|cffb5ed78[Staged]|r    " or ""
+  end
+
+  local function open(fn,...)
+    local args={...}
+    return function() view.frame:Hide(); fn(unpack(args)) end
+  end
+
+  local function rowsFor(v)
+    local data=snapshot()
+    local chosen=selected(data)
+    local rows,footer={}
+    local top=("%d ready turn-ins    •    %d supply goals    •    %d staged"):format(#data.quests,#data.supplies,#chosen)
+    v.queue:SetShown(v.tab==4 and not not M.active.travel)
+    v.queue:SetEnabled(#chosen>0 and not not M.itinerarySaveMany)
+    v.trip:SetShown(v.tab==4 and not not M.active.travel)
+    if v.tab==1 then
+      rows={
+        {M.icon(134939).."Quest turn-ins",M.active.plan and M.active.quests and (#data.quests.." ready with saved reward plans")
+          or "Enable Class Planner and Quests to see ready turn-ins.",function() v.select(2) end},
+        {M.icon(133633).."Bag Desk supply goals",M.active.pack and (#data.supplies.." short    •    "..data.unknown.." awaiting item counts")
+          or "Enable Bag Desk to check supply goals.",function() v.select(3) end},
+        {M.icon(134269).."Staged route",#chosen.." selected stops",function() v.select(4) end}
+      }
+      if M.worldOpen then rows[#rows+1]={M.icon(134269).."World atlas","Browse travel, quest and vendor locations.",open(M.worldOpen)} end
+      if M.active.meter and M.workshopOpen then
+        rows[#rows+1]={M.icon(136241).."Workshop","Review crafting requirements and material costs.",open(M.workshopOpen)}
+      end
+      footer="Stage the errands you want, then add them to the active itinerary."
+    elseif v.tab==2 then
+      for _,entry in ipairs(data.quests) do
+        local key="quest:"..entry.id
+        local point=entry.stop and {key=key,point=entry.stop}
+        rows[#rows+1]={mark(staged[key])..M.icon(134939)..entry.pick.title,
+          (entry.pick.itemName or "Planned reward").."    •    "..(point and directions(entry.stop) or "No visible turn-in pin"),
+          point and function(mouse) act(point,mouse) end}
+      end
+      if M.active.plan and M.rewardOpen then
+        rows[#rows+1]={"Quest rewards","Review or save reward plans.",open(M.rewardOpen,4)}
+      end
+      footer="Click a mapped turn-in to stage it. Right-click for directions."
+    elseif v.tab==3 then
+      for _,row in ipairs(data.supplies) do
+        local rec=row.errand
+        local n,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,row.id)
+        local offer=rec and rec.offer
+        local label=mark(rec and staged[rec.stop.key])..M.icon(icon or (offer and offer.icon))..
+          (n or (offer and offer.name) or ("Item #"..row.id))
+        local note,handler,tip
+        if rec then
+          note=("Need %d after transfers    •    %s    •    %s for %d"):format(row.left,rec.stop.point.name,coin(rec.cost),rec.qty)
+          handler=function(mouse) act(rec.stop,mouse) end
+          tip="Saved vendor estimate. Verify price and availability when you arrive. Click to stage. Right-click for directions."
+        elseif row.left==0 then
+          note="Covered by recorded bank or alt stock    •    "..row.want.." to move"
+        elseif M.active.meter and M.routesOpen then
+          note="Need "..row.left.." after transfers    •    "..(row.farm and ("Recorded farm ~"..row.farm.minutes.." min") or "No qualifying saved merchant")
+          handler=open(M.routesOpen,{[row.id]=row.left})
+        else
+          note="Need "..row.left.." after transfers    •    No qualifying saved merchant"
+        end
+        rows[#rows+1]={label,note,handler,tip,link=link}
+      end
+      if M.active.pack and M.supplyRunOpen then
+        rows[#rows+1]={"Supply Run","Record visited merchants and review transfer options.",open(M.supplyRunOpen)}
+      end
+      footer="Vendor estimates use saved stock and prices. Offers on this map take priority."
+    else
+      for _,entry in ipairs(chosen) do
+        rows[#rows+1]={M.icon(134269)..entry.point.name,(entry.note or "Planned reward").."    •    "..directions(entry.point),
+          function(mouse) act(entry,mouse) end}
+      end
+      if #rows==0 then rows[1]={"No stops staged","Choose mapped turn-ins or supply vendors to build a trip."} end
+      footer=M.active.travel and "Click to remove a stop. Right-click for directions." or "Enable Travel to save staged stops to an itinerary."
+    end
+    return rows,top,footer
+  end
+
+  function M.errandsOpen(tab)
+    if not view then
+      view=M.sheet("Errands","Errand planner",{"Overview","Turn-ins","Supplies","Route"},rowsFor)
+      view.queue=M.btn(view.frame,276,489,102,"Add to trip",queue)
+      view.trip=M.btn(view.frame,382,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen() end)
+      M.btn(view.frame,488,489,102,"Refresh",view.refresh)
+    end
+    view.open(tab)
+  end
+end)

@@ -35,6 +35,7 @@ local function command(msg)
   if arg=="objectives" and M.active.pvp then M.pvpProvidersOpen(1); return end
   if arg=="details recap" and M.active.pvp then M.pvpProvidersOpen(2); return end
   if arg=="receipt settings" and M.active.receipt then M.receiptOpen(3); return end
+  if arg=="errands" and M.active.home then M.errandsOpen(); return end
   if arg=="itinerary hud" and M.active.travel then M.itineraryOpen(5); return end
   if arg=="itinerary progress" and M.active.travel then M.itineraryOpen(4); return end
   if arg=="itinerary" and M.active.travel then M.itineraryOpen(); return end
@@ -89,7 +90,7 @@ local function command(msg)
       M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
     end
   elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
-  else M.say("/mrf • matchcompare • lastmatch • kd • rewards • turnins • objectives • details recap • receipt • itinerary • pack • supplies • supplyrun • merchant • wealth • forecast • battlegrounds • combat • performance • center • bank • loadouts • transfers • recap • heat • hunts • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • economy • guide • builds • training • scout • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+  else M.say("/mrf • matchcompare • lastmatch • kd • rewards • turnins • objectives • details recap • receipt • errands • itinerary • pack • supplies • supplyrun • merchant • wealth • forecast • battlegrounds • combat • performance • center • bank • loadouts • transfers • recap • heat • hunts • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • economy • guide • builds • training • scout • rival • routes • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
 end
 function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
 frame:RegisterEvent("ADDON_LOADED")
