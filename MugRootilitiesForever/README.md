@@ -1,6 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**0.33.0 · WoW Forever · interface 16001**
+**0.34.0 · WoW Forever · interface 16001**
+
+### New in 0.34.0
+
+Open **/mrf kd** and toggle PvP HUD. The default is a transparent, one-line overlay for kills, deaths and K/D. In Counters, choose what to show. The overlay grows only when more rows are needed. Dim and Dark backgrounds are available for readability. Shift-drag to move it, or use HUD Editor for scale and visibility. Left-click it for PvP statistics. Right-click for configuration.
+
+All PvP, World, BG / arena and This login scopes apply to the kill, death and ratio counters. Kills are confirmed final blows. Deaths count only when attributed to a player. Streak, best streak, revenge and unattributed deaths are character totals across scopes. K/D shows a dash until there's an attributed death.
+
+In **/mrf itinerary**, the Names tab lets you give each saved list a short name. The trip panel, Progress and optional travel HUD use it. Save a blank name to restore the default. The stops and visit markers stay with the list.
 
 ### New in 0.33.0
 

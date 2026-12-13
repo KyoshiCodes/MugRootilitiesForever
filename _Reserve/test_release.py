@@ -1615,3 +1615,51 @@ hud.scripts.OnClick(hud,"LeftButton");assert(shown("Saved itinerary progress"))
 cmd("itinerary hud");tap("Travel HUD");assert(canceled and not tick and not MRFTripHUD:IsShown())
 """)
 print("0.33.0 opt-in itinerary HUD, current stop, owner guards, ETA, folding and combat visibility passed.")
+
+l=boot()
+l.execute(ui7+"""
+local lastAlpha
+local paint=M.paint
+M.paint=function(texture,r,g,b,a) lastAlpha=a;paint(texture,r,g,b,a) end
+local function visible(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+cmd("kd");assert(not MRFKillDeathHUD)
+tap("PvP HUD");assert(MRFKillDeathHUD:IsShown() and lastAlpha==0 and visible("K 0"))
+assert(visible("K/D —"))
+M.statsKill("Player-2",nil)
+assert(visible("K 1"))
+function GetServerTime() return 1688 end
+local t=GetServerTime()
+C_DeathRecap={GetRecapEvents=function()
+  return {{timestamp=t,overkill=0,sourceGUID="Player-2",sourceFlags=64}}
+end}
+C_Timer.After=function(_,fn) fn() end
+M.statsDeath({active=true,start=GetTime()})
+assert(visible("D 1") and visible("K/D 1.00"))
+tap("Scope");assert(visible("K 1"))
+tap("Scope");assert(visible("K 0") and visible("D 0"))
+tap("Background");assert(lastAlpha==.35)
+tap("Counters");tap("Current streak")
+assert(visible("St 0"))
+tap("Unattributed deaths");assert(visible("Unk 0"))
+assert(MRFCharacter.kdHUD.show.streak and MRFCharacter.kdHUD.show.unknown)
+tap("Display");tap("PvP HUD");assert(not MRFKillDeathHUD:IsShown())
+cmd("itinerary");tap("Names")
+local field
+for _,frame in ipairs(frames) do
+  if frame.parent==MRFPanelItinerary and frame.kind=="EditBox" then field=frame;break end
+end
+field:SetText("  Coast trip  ");tap("Save name")
+assert(MRFCharacter.itinerary.names[1]=="Coast trip")
+tap("Trip");assert(visible("Coast trip"))
+cmd("itinerary");tap("Names");field:SetText(" ");tap("Save name")
+assert(not MRFCharacter.itinerary.names[1])
+""")
+off=boot('MRFCharacter={enabled={pvp=false}}')
+off.execute(ui7+"""cmd("kd");assert(not MRFKillDeathHUD and not M.kdOpen)""")
+print("0.34.0 transparent PvP HUD, live kills and deaths, scope, counter choices and itinerary names passed.")

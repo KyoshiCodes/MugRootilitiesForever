@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.33.0 development package
+### 0.34.0 development package
+
+1. Open /mrf kd, enable PvP HUD and check that kills, deaths and K/D fit on one transparent line. Try Dim and Dark, both themes, moving it and scaling it with the HUD Editor. Add extra counters, then hide them all.
+2. Compare the HUD with /mrf stats after a confirmed kill and a player-attributed death. Switch the scope and check zero deaths, unattributed deaths and global streak counters. Reload to check settings and the This login scope.
+3. Rename two saved itineraries from Names. Confirm their labels in Trip, Progress and the travel HUD. Clear a name and confirm stops and visit markers remain unchanged.
+
+### 0.33.0 live package
 
 1. Open /mrf itinerary hud and confirm Off. Save two stops. Switch to Saved trip and check the next unvisited stop and progress. Mark a visit and check the update. Fold, open Progress, drag and change the MRF theme.
 2. Switch to Active route. Launch an MRF itinerary and compare the current stop and estimate with Shortest Path. Check planning, combat, stop completion and cancellation. Start a route from another addon and verify Active route stays hidden.
 3. Test a restored route and an environment without Shortest Path. Check that only available progress and estimates show. Turn the overlay off and verify it disappears.
 
-### 0.32.0 live package
+### 0.32.0 regression checks
 
 1. Launch an itinerary with two nearby stops using Shortest Path. Reach the first, then open /mrf itinerary progress and verify only that stop is marked. Inspect map markers. Relaunch from Progress and confirm only the pending stop is submitted.
 2. Mark a stop manually, reload, and check that it remains visited. Clear the trip markers with two right-clicks. Try the Progress tab without Shortest Path and confirm manual marks remain available.

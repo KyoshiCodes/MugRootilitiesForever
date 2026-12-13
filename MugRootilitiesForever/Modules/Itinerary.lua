@@ -9,6 +9,8 @@ M.file("travel",function()
   local view,first,allZones,sourceKind,running,resetTrip
   db.hud=db.hud or {mode=1,peaceful=true}
   local hud=db.hud
+  db.names=db.names or {}
+  local function tripName(slot) return db.names[slot] or ("Itinerary "..slot) end
   local strip,caption,detail,fill,ticker
   local refreshHUD,makeHUD
 
@@ -164,7 +166,7 @@ M.file("travel",function()
     elseif not s then state="Manual itinerary"
     else state="Saved itinerary" end
     local eta=etaText(s,info)
-    local note=("Trip %d    •    %d / %d visited    •    %s"):format(slot,visited,n,eta or state)
+    local note=("%s    •    %d / %d visited    •    %s"):format(db.names[slot] or ("Trip "..slot),visited,n,eta or state)
     if own and not running then
       return label,eta or (state.."    •    Route from an earlier login"),0
     end
@@ -256,11 +258,19 @@ M.file("travel",function()
 
   local function build(v)
     local rows={}
+    local naming=v.tab==6
+    v.nameEntry:SetShown(naming)
+    v.rename:SetShown(naming)
+    v.launch:SetShown(not naming)
+    v.map:SetShown(not naming)
+    v.stop:SetShown(not naming)
     if v.tab==1 then
       local stops=trip()
-      rows[1]={"Itinerary "..db.active.."    •    "..#stops.." / "..limit.." stops",
+      rows[1]={tripName(db.active).."    •    "..#stops.." / "..limit.." stops",
         "Click to switch among three saved lists on this character.",function()
           db.active=db.active%#db.trips+1; first=1; resetTrip=nil; v.page=1
+          v.nameEntry:SetText(db.names[db.active] or "")
+          refreshHUD()
         end}
       for i,p in ipairs(stops) do
         local marker=p.visited and "|cff98d97bVisited|r    •    " or i==(first or 1) and "Start here    •    " or ""
@@ -296,7 +306,7 @@ M.file("travel",function()
       local list=trip()
       local n=0
       for _,stop in ipairs(list) do if stop.visited then n=n+1 end end
-      local title=("Itinerary %d    •    %d / %d visited"):format(db.active,n,#list)
+      local title=("%s    •    %d / %d visited"):format(tripName(db.active),n,#list)
       rows[1]={title,resetTrip==list and "Right-click again to clear visit markers for this list." or
         "Click to start from the first unvisited stop. Right-click twice to clear visit markers.",function(mouse)
           if mouse=="RightButton" then
@@ -331,6 +341,17 @@ M.file("travel",function()
         hud.fold=not hud.fold; refreshHUD()
       end}
       return rows,"Itinerary HUD settings","Shift-drag the overlay or move it in the HUD Editor. Click it to open Progress."
+    elseif naming then
+      for slot=1,#db.trips do
+        rows[slot]={tripName(slot),#db.trips[slot].." stops"..(db.active==slot and "    •    Current" or ""),
+          function()
+            if db.active~=slot then first=1; resetTrip=nil end
+            db.active=slot
+            v.nameEntry:SetText(db.names[slot] or "")
+            refreshHUD()
+          end}
+      end
+      return rows,"Itinerary names    •    Choose a list to rename","Leave the field blank to restore the default name."
     else
       rows[1]={"Add current position","Save your current map position to this itinerary.",addHere}
       rows[2]={"Add active farming circuit","Copy saved stops from the Field Desk when available.",function()
@@ -352,20 +373,20 @@ M.file("travel",function()
     local state=not s and "Route status unavailable" or s.blocked and "Routing blocked"
       or s.busy and s.owner==owner and "MRF itinerary active"
       or s.busy and "Another route is active" or "Ready"
-    return rows,"Itinerary "..db.active.."    •    "..state,
+    return rows,tripName(db.active).."    •    "..state,
       v.tab==1 and "Click to start here. Shift-click moves up. Right-click removes. Launch preserves this order."
       or "Click a destination to add it. World atlas layer choices determine the available sources."
   end
 
   function M.itineraryOpen(tab)
     if not view then
-      view=M.sheet("Itinerary","MRF   /   Itinerary",{"Trip","Sources","Add stops","Progress","HUD"},build)
-      M.btn(view.frame,276,489,101,"Launch",function()
+      view=M.sheet("Itinerary","MRF   /   Itinerary",{"Trip","Sources","Add stops","Progress","HUD","Names"},build)
+      view.launch=M.btn(view.frame,276,489,101,"Launch",function()
         local _,message=M.launchItinerary()
         M.say(message); view.refresh()
       end)
-      M.btn(view.frame,382,489,101,"Show map",showMap)
-      M.btn(view.frame,490,489,101,"Stop route",function()
+      view.map=M.btn(view.frame,382,489,101,"Show map",showMap)
+      view.stop=M.btn(view.frame,490,489,101,"Stop route",function()
         local state=status()
         if state and state.owner==owner then
           R(api().Cancel,owner)
@@ -375,7 +396,18 @@ M.file("travel",function()
         view.refresh()
         refreshHUD()
       end)
+      view.nameEntry=M.entry(view.frame,276,489,203,26)
+      local function rename()
+        local name=(view.nameEntry:GetText() or ""):gsub("[|%c]",""):match("^%s*(.-)%s*$")
+        db.names[db.active]=name~="" and name or nil
+        view.nameEntry:ClearFocus()
+        view.refresh()
+        refreshHUD()
+      end
+      view.nameEntry:SetScript("OnEnterPressed",rename)
+      view.rename=M.btn(view.frame,489,489,102,"Save name",rename)
     end
+    view.nameEntry:SetText(db.names[db.active] or "")
     resetTrip=nil
     view.open(tab or 1)
   end

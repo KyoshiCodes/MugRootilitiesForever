@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.32.0 is live with all 102 previous addon files backed up. Keep 0.33.0 separate until requested.
+0.33.0 is live with all 102 previous addon files backed up. Keep 0.34.0 separate until requested.
+
+0.34.0 adds KillDeathHUD.lua after PvPStats.lua. The overlay uses PvPStats scopes, existing attribution and event-driven updates. It starts off and uses a transparent background. MRFCharacter.kdHUD stores choices. Itinerary names live in MRFCharacter.itinerary.names. Test real combat and visual legibility with TESTING.md.
 
 0.33.0 adds a lazily-created itinerary HUD with an opt-in one-second ticker. Active route mode scopes guidance to MRF. Saved trip mode also shows manual next stops. Reload-restored routes cannot identify the original saved list. Use TESTING.md to check actual ETA, layout and route changes in WoW.
 

@@ -7,6 +7,7 @@ M.file("pvp",function()
   local view,selected,scope,filter=nil,nil,1,1
   local login={}
   local scopes={stats.all,stats.world,stats.bg,login}
+  function M.personalPvPStats(scope) return scopes[scope],stats end
   local labels={"All","World","BG / arena","This login"}
   local recentKills={}
   local function add(t,k) t[k]=(t[k] or 0)+1 end
@@ -82,6 +83,7 @@ M.file("pvp",function()
         info=e.zone.."    •    "..(e.spell or (kind=="k" and "Personal final blow" or "Death recap"))},12)
     end
     push(stats.recent,e,60)
+    if M.updateKD then M.updateKD() end
     M.checkFeats()
     if view and view.frame:IsShown() then view.refresh() end
   end
@@ -102,6 +104,7 @@ M.file("pvp",function()
     lastDead=now; serial=serial+1
     local token,e=serial,context(fight)
     stats.streak=0
+    if M.updateKD then M.updateKD() end
     local eligible=(fight and fight.active) or e.mode=="bg"
     local function resolve(attempt)
       if token~=serial then return end
@@ -129,6 +132,7 @@ M.file("pvp",function()
         C_Timer.After(attempt==1 and .65 or 1.15,function() resolve(attempt+1) end)
       elseif eligible then
         add(stats,"unresolved")
+        if M.updateKD then M.updateKD() end
         if view and view.frame:IsShown() then view.refresh() end
       end
     end
@@ -202,9 +206,10 @@ M.file("pvp",function()
     selected=result; scope=1; filter=1
     if not view then
       view=M.sheet("PvPStats","MRF   /   PvP statistics",{"Summary","Details","Races","Classes","Zones","History","Nemeses"},build)
-      view.scope=M.btn(view.frame,272,489,110,"All",function() selected=nil; scope=scope%#scopes+1; view.select(view.tab) end)
-      view.sort=M.btn(view.frame,387,489,102,"By kills",function() filter=3-filter; view.select(view.tab) end)
-      M.btn(view.frame,494,489,99,"Command",function() view.frame:Hide(); M.commandOpen() end)
+      view.scope=M.btn(view.frame,272,489,92,"All",function() selected=nil; scope=scope%#scopes+1; view.select(view.tab) end)
+      view.sort=M.btn(view.frame,369,489,71,"By kills",function() filter=3-filter; view.select(view.tab) end)
+      M.btn(view.frame,445,489,78,"Command",function() view.frame:Hide(); M.commandOpen() end)
+      M.btn(view.frame,528,489,65,"HUD",function() view.frame:Hide(); M.kdOpen() end)
     end
     view.open(tab or 1)
   end
