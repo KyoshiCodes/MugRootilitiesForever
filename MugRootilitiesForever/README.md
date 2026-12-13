@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.31.0 · WoW Forever · interface 16001**
+**0.32.0 · WoW Forever · interface 16001**
+
+### New in 0.32.0
+
+Open **/mrf itinerary progress** or choose Progress in Itinerary. Click a stop to mark it visited, and click it again to undo. Visit markers are saved per character and per itinerary. The map marks visited stops, and Launch skips them. Click the progress summary to return to the first remaining stop. Right-click the summary twice to clear markers for the selected list.
+
+When Shortest Path exposes its owner-scoped arrival observer, MRF records matching arrivals on routes launched during this login. It checks the submitted destination against the callback. An uncertain arrival stays pending. Use manual markers if observation is unavailable or the provider restored a route from an earlier login. Marking a stop does not advance the running route. Relaunch when you want the provider to follow the revised list.
 
 ### New in 0.31.0
 

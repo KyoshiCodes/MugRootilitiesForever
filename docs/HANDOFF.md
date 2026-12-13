@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.30.0 is live with all 102 previous addon files backed up. Keep 0.31.0 separate until requested.
+0.31.0 is live with all 102 previous addon files backed up. Keep 0.32.0 separate until requested.
+
+0.32.0 adds visited flags to itinerary stops and an optional Shortest Path observer scoped to a submitted in-session route. Progress supports manual visit markers, resume and reset. Real callback coordinates and visual map behavior should be checked using TESTING.md.
 
 0.31.0 connects QuestRewards.lua, Quests.lua and Itinerary.lua. Planned turn-ins reuse the active quest log and a visible quest map pin. Batches preserve itinerary entries and skip duplicates up to 12 stops, with current-zone entries first. Verify actual client map pin availability with TESTING.md.
 

@@ -1521,3 +1521,50 @@ assert(#trip==12)
 off=boot('MRFCharacter={enabled={travel=false,quests=false}}')
 off.execute(ui7+"""cmd("turnins");assert(MRFPanelQuestRewards:IsShown())""")
 print("0.31.0 ready-only turn-ins, visible map pins, nearby ordering, duplicate limits and provider fallbacks passed.")
+
+l=boot()
+l.execute(ui7+"""
+local observer,owner,packet,stopped
+local reject=false
+ShortestPathForever={API={
+ JourneyState=function() return {owner=owner,busy=owner~=nil} end,
+ ObserveStops=function(who,cb)
+   assert(who=="MRF Itinerary")
+   observer=cb
+   return function() stopped=(stopped or 0)+1 end
+ end,
+ NavigateRoute=function(who,stops)
+   if reject then return false end
+   owner=who;packet=stops;return true
+ end,
+ Cancel=function(who) assert(who==owner);owner=nil end
+}}
+local function add(name,x) assert(M.itinerarySave({name=name,map=7,x=x,y=.3})) end
+add("First point",.2);add("Second point",.3);add("Third point",.4)
+local trip=MRFCharacter.itinerary.trips[1]
+cmd("itinerary");tap("Launch")
+assert(#packet==3)
+observer("settled",1,packet[1],{owner=owner})
+observer("arrived",1,packet[1],{owner="Other"})
+observer("arrived",1,{title="First point",map=7,x=.9,y=.3},{owner=owner})
+assert(not trip[1].visited)
+observer("arrived",1,packet[1],{owner=owner})
+assert(trip[1].visited)
+local callback=observer
+cmd("itinerary progress")
+tap("Second point");assert(trip[2].visited)
+tap("Launch");assert(#packet==1 and packet[1].title=="Third point" and stopped==1)
+callback("arrived",3,packet[1],{owner=owner})
+assert(not trip[3].visited)
+observer("arrived",1,packet[1],{owner=owner})
+assert(trip[3].visited)
+local ok,message=M.launchItinerary()
+assert(not ok and message:find("No unvisited"))
+tap("Itinerary 1","RightButton");tap("Itinerary 1","RightButton")
+assert(not trip[1].visited and not trip[2].visited and not trip[3].visited)
+tap("Stop route");assert(not owner and stopped==2)
+reject=true
+assert(not M.launchItinerary() and stopped==3)
+observer("arrived",1,packet[1],{owner="MRF Itinerary"});assert(not trip[3].visited)
+""")
+print("0.32.0 owner-scoped arrivals, manual progress, resume, reset and failed route cleanup passed.")

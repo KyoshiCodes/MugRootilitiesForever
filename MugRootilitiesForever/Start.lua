@@ -32,6 +32,7 @@ local function command(msg)
   if arg=="objectives" and M.active.pvp then M.pvpProvidersOpen(1); return end
   if arg=="details recap" and M.active.pvp then M.pvpProvidersOpen(2); return end
   if arg=="receipt settings" and M.active.receipt then M.receiptOpen(3); return end
+  if arg=="itinerary progress" and M.active.travel then M.itineraryOpen(4); return end
   if arg=="itinerary" and M.active.travel then M.itineraryOpen(); return end
   if arg=="world" then M.worldOpen(); return end
   if arg=="workshop" and M.active.meter then M.workshopOpen(); return end

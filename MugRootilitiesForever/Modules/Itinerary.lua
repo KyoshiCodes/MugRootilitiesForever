@@ -6,7 +6,7 @@ M.file("travel",function()
   local db=char.itinerary
   local owner="MRF Itinerary"
   local limit=12
-  local view,first,allZones,sourceKind
+  local view,first,allZones,sourceKind,running,resetTrip
 
   local function trip() return db.trips[db.active] end
   local function valid(p)
@@ -54,6 +54,35 @@ M.file("travel",function()
     if type(state)=="table" then return state end
   end
 
+  local function stillSaved(list,point)
+    for _,stop in ipairs(list) do if stop==point then return true end end
+    return false
+  end
+
+  local function recordArrival(run,index)
+    local p=run.original[index]
+    if p and stillSaved(run.list,p) then p.visited=true end
+  end
+
+  local function observe(route,run)
+    return R(route.ObserveStops,owner,function(phase,index,stop,state)
+      if running~=run or phase~="arrived" or type(state)~="table" or state.owner~=owner or state.blocked or state.failure then return end
+      local expected=run.submitted[index]
+      if run.arrived[index] or not expected or type(stop)~="table" or stop.title~=expected.title or stop.map~=expected.map
+        or type(stop.x)~="number" or type(stop.y)~="number"
+        or math.abs(stop.x-expected.x)+math.abs(stop.y-expected.y)>.005 then return end
+      run.arrived[index]=true
+      if run.accepted then recordArrival(run,index) end
+      if view and view.frame:IsVisible() and C_Timer and C_Timer.After and not run.refreshQueued then
+        run.refreshQueued=true
+        C_Timer.After(0,function()
+          run.refreshQueued=false
+          if view.frame:IsVisible() then view.refresh() end
+        end)
+      end
+    end)
+  end
+
   function M.launchItinerary()
     if R(InCombatLockdown) then return false,"Start the route after combat." end
     local route=api()
@@ -62,13 +91,27 @@ M.file("travel",function()
     if state.blocked or state.busy and state.owner~=owner then
       return false,"Shortest Path is busy. The active route was left alone."
     end
-    local stops={}
-    for i=first or 1,#trip() do
-      local p=trip()[i]
-      if valid(p) then stops[#stops+1]={map=p.map,x=p.x,y=p.y,title=p.name} end
+    local list=trip()
+    local run={list=list,submitted={},original={},arrived={}}
+    for i=first or 1,#list do
+      local p=list[i]
+      if valid(p) and not p.visited then
+        run.submitted[#run.submitted+1]={map=p.map,x=p.x,y=p.y,title=p.name}
+        run.original[#run.original+1]=p
+      end
     end
-    if #stops==0 then return false,"Add stops to the itinerary first." end
-    if R(route.NavigateRoute,owner,stops) then return true,"Started itinerary "..db.active.." with "..#stops.." stops." end
+    if #run.submitted==0 then return false,"No unvisited stops in this selection. Check Progress to resume or reset." end
+    local previous=running
+    running=run
+    run.unsubscribe=observe(route,run)
+    if R(route.NavigateRoute,owner,run.submitted) then
+      if previous then R(previous.unsubscribe) end
+      run.accepted=true
+      for index in pairs(run.arrived) do recordArrival(run,index) end
+      return true,"Started itinerary "..db.active.." with "..#run.submitted.." unvisited stops."
+    end
+    running=previous
+    R(run.unsubscribe)
     return false,"Shortest Path declined these stops. Check the saved locations."
   end
 
@@ -96,7 +139,8 @@ M.file("travel",function()
     local stops={}
     for i,p in ipairs(trip()) do
       stops[i]={r={name=p.name,zone=p.zone,map=p.map,x=p.x,y=p.y,layer="I",
-        detail=stopNote(p).."    •    Stop "..i}}
+        detail=stopNote(p).."    •    Stop "..i..(p.visited and "    •    Visited" or ""),
+        tint=p.visited and {.12,.38,.16,.96} or nil}}
     end
     if #stops==0 then M.say("Add stops to map the itinerary."); return end
     if M.drawMap(stops) then view.frame:Hide() end
@@ -108,10 +152,10 @@ M.file("travel",function()
       local stops=trip()
       rows[1]={"Itinerary "..db.active.."    •    "..#stops.." / "..limit.." stops",
         "Click to switch among three saved lists on this character.",function()
-          db.active=db.active%#db.trips+1; first=1; v.page=1
+          db.active=db.active%#db.trips+1; first=1; resetTrip=nil; v.page=1
         end}
       for i,p in ipairs(stops) do
-        local marker=i==(first or 1) and "Start here    •    " or ""
+        local marker=p.visited and "|cff98d97bVisited|r    •    " or i==(first or 1) and "Start here    •    " or ""
         rows[#rows+1]={M.icon(icons[p.icon] or 134269)..marker..p.name,stopNote(p),function(mouse)
           if mouse=="RightButton" then table.remove(stops,i); first=1
           elseif R(IsShiftKeyDown) and i>1 then
@@ -140,6 +184,32 @@ M.file("travel",function()
         end
       end
       if #rows==2 then rows[3]={"No matching destinations","Change the filters or enable World atlas layers."} end
+    elseif v.tab==4 then
+      local list=trip()
+      local n=0
+      for _,stop in ipairs(list) do if stop.visited then n=n+1 end end
+      local title=("Itinerary %d    •    %d / %d visited"):format(db.active,n,#list)
+      rows[1]={title,resetTrip==list and "Right-click again to clear visit markers for this list." or
+        "Click to start from the first unvisited stop. Right-click twice to clear visit markers.",function(mouse)
+          if mouse=="RightButton" then
+            if resetTrip==list then
+              for _,p in ipairs(list) do p.visited=nil end
+              resetTrip=nil
+            else resetTrip=list end
+          else
+            first=1
+            for i,p in ipairs(list) do if not p.visited then first=i; break end end
+            v.select(1)
+          end
+        end,progress=#list>0 and n/#list or nil}
+      for _,p in ipairs(list) do
+        rows[#rows+1]={M.icon(icons[p.icon] or 134269)..p.name,
+          (p.visited and "Visited" or "Pending").."    •    "..stopNote(p),function(mouse)
+            resetTrip=nil
+            if mouse=="RightButton" then M.navigateStop(p) else p.visited=not p.visited or nil end
+          end,"Click to toggle the visit marker. Right-click for directions."}
+      end
+      return rows,"Saved itinerary progress","Launch skips visited stops. Verified arrivals can mark stops when Shortest Path supports observation."
     else
       rows[1]={"Add current position","Save your current map position to this itinerary.",addHere}
       rows[2]={"Add active farming circuit","Copy saved stops from the Field Desk when available.",function()
@@ -166,9 +236,9 @@ M.file("travel",function()
       or "Click a destination to add it. World atlas layer choices determine the available sources."
   end
 
-  function M.itineraryOpen()
+  function M.itineraryOpen(tab)
     if not view then
-      view=M.sheet("Itinerary","MRF   /   Itinerary",{"Trip","Sources","Add stops"},build)
+      view=M.sheet("Itinerary","MRF   /   Itinerary",{"Trip","Sources","Add stops","Progress"},build)
       M.btn(view.frame,276,489,101,"Launch",function()
         local _,message=M.launchItinerary()
         M.say(message); view.refresh()
@@ -176,11 +246,15 @@ M.file("travel",function()
       M.btn(view.frame,382,489,101,"Show map",showMap)
       M.btn(view.frame,490,489,101,"Stop route",function()
         local state=status()
-        if state and state.owner==owner then R(api().Cancel,owner)
+        if state and state.owner==owner then
+          R(api().Cancel,owner)
+          local after=status()
+          if running and (not after or after.owner~=owner) then R(running.unsubscribe); running=nil end
         else M.say("No active MRF itinerary to stop.") end
         view.refresh()
       end)
     end
-    view.open(1)
+    resetTrip=nil
+    view.open(tab or 1)
   end
 end)

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.31.0 development package
+### 0.32.0 development package
+
+1. Launch an itinerary with two nearby stops using Shortest Path. Reach the first, then open /mrf itinerary progress and verify only that stop is marked. Inspect map markers. Relaunch from Progress and confirm only the pending stop is submitted.
+2. Mark a stop manually, reload, and check that it remains visited. Clear the trip markers with two right-clicks. Try the Progress tab without Shortest Path and confirm manual marks remain available.
+3. Try a route owned by another addon, a failed itinerary, and a route restored by Shortest Path after logging in. Check that MRF leaves unrelated stops pending and only cancels its own route.
+
+### 0.31.0 live package
 
 1. Plan rewards for two quests in different zones. Complete their objectives, then compare /mrf turnins against the native map. Check a turn-in with no visible pin.
 2. Seed an itinerary with a vendor or transit stop. Queue mapped turn-ins twice and confirm local quests append first, existing stops stay in place, and duplicates are skipped. Open Itinerary, check the stop limit and launch manually.
 3. Test single-stop click, map and shift-click. Turn in one planned quest and refresh. It should leave the ready list and remain recorded in Planned. Verify behavior with Quest Desk or Guide & Travel disabled.
 
-### 0.30.0 live package
+### 0.30.0 regression checks
 
 1. Compare quest rewards from a selected quest and a turn-in. Hover weapon and ring rewards. For a two-hander, verify both occupied hand items are listed. Try an off-hand reward while carrying a two-handed main hand. Compare leveling and PvP with different equipped rings.
 2. Click a reward to plan it. Pick a different reward from the same quest, then reload. Confirm only the latest planned item remains. Turn in a quest and check that completion and carried quantities are independent. Remove the test plan.
