@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.35.0 is live with all 103 previous addon files backed up. Keep 0.36.0 separate until requested.
+0.36.0 is live with all 103 previous addon files backed up. Keep 0.37.0 separate until requested.
+
+0.37.0 adds a Battle Reports comparison tab and /mrf matchcompare. Persisted settings live under MRFCharacter.pvp.compare. The sample is earlier saved matches only. Timed rates use the combined valid duration for each metric. Use TESTING.md to check actual match scores and visual layout.
 
 0.36.0 reuses saved match rows for a temporary post-match HUD and /mrf lastmatch. PvP.lua runs zone cleanup and distinguishes same-map repeat matches from repeated scoreboard events. Test actual exit order, result attribution and HUD legibility with TESTING.md.
 

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.36.0 development package
+### 0.37.0 development package
+
+1. Save multiple scored matches. Open /mrf matchcompare. Compare the rows against the current match and earlier games on that map. Change the window and switch to all maps.
+2. Switch to Per 10 minutes. Check the rate using total valid counts and total valid time. Confirm that unknown values and untimed games reduce the metric sample.
+3. Select an older match in History and open Compare recent games. Check that newer records are excluded. Reload to confirm the settings persist.
+
+### 0.36.0 live package
 
 1. Enable PvP HUD and After-match recap. Finish a battleground with a readable scoreboard and leave. Verify the outcome, map and selected counters. Click the recap or open /mrf lastmatch. Confirm it fades after 15 seconds.
 2. Play two matches on the same map. Check both in Battle Reports and that repeated score updates did not add copies of either. Enter another PvP instance before a recap expires and check the live display.
 3. Leave with no readable winning side or scoreboard and check that no recap appears. Try the feature off and both HUD background styles.
 
-### 0.35.0 live package
+### 0.35.0 regression checks
 
 1. Open /mrf kd and check that Personal records retains the previous scope and counters. Choose Auto switch in matches, then enter a battleground and compare the HUD with your own scoreboard row.
 2. Toggle honorable kills, damage and healing independently. Check the display before scores arrive and when a value is unavailable. Leave the instance and check that personal counters return.

@@ -4,6 +4,8 @@ M.file("pvp",function()
   db.observed=db.observed or {}
   local view,rival,selected,zone
   local metrics={{"blows","Final blows"},{"hk","Honorable kills"},{"deaths","Deaths"},{"damage","Damage"},{"healing","Healing"}}
+  db.compare=db.compare or {window=5,rates=false,allMaps=false}
+  local compare=db.compare
   -- Scout has already excluded duplicate casts, inaccessible units and short base cooldowns.
   local mutedUntil={}
   function M.patternRows(p,v)
@@ -68,11 +70,88 @@ M.file("pvp",function()
     end
     return M.pvpCells(matches,"all")
   end
+  local function olderMatches(history,match,limit,allMaps)
+    local list,found={},false
+    for _,row in ipairs(history) do
+      if row==match then found=true
+      elseif found and (allMaps or row.area==match.area) then
+        list[#list+1]=row
+        if #list>=limit then break end
+      end
+    end
+    return list
+  end
+
+  function M.compareMatch(match,window,rates,allMaps)
+    local list=olderMatches(db.matches,match,window,allMaps)
+    local compared={n=#list,wins=0,values={}}
+    for _,row in ipairs(list) do if row.won then compared.wins=compared.wins+1 end end
+    for _,metric in ipairs(metrics) do
+      local name=metric[1]
+      local value=match[name]
+      if rates then value=value and match.duration and match.duration>0 and value*600/match.duration or nil end
+      local sum,seconds,n=0,0,0
+      for _,row in ipairs(list) do
+        local x=row[name]
+        local timed=row.duration and row.duration>0
+        if type(x)=="number" and (not rates or timed) then
+          n=n+1
+          sum=sum+x
+          if rates then seconds=seconds+row.duration end
+        end
+      end
+      local prior=n>0 and (rates and sum*600/seconds or sum/n) or nil
+      compared.values[name]={actual=value,prior=prior,count=n,
+        delta=value and prior and value-prior or nil}
+    end
+    return compared
+  end
+
+  local function number(n)
+    if n==nil then return "—" end
+    if math.abs(n)>=100000 then return ("%.1fk"):format(n/1000) end
+    return ("%.1f"):format(n)
+  end
+
+  local function latest()
+    for _,record in ipairs(db.matches) do
+      if not zone or record.area==zone then return record end
+    end
+  end
+
+  local function comparison(v)
+    local match=selected or latest()
+    local rows={{"Baseline    •    Last "..compare.window.." "..(compare.allMaps and "games" or "on this map"),
+      "Click for 3, 5 or 10 games. Right-click to switch between this map and all maps.",function(mouse)
+        if mouse=="RightButton" then compare.allMaps=not compare.allMaps
+        else compare.window=compare.window==3 and 5 or compare.window==5 and 10 or 3 end
+      end},
+      {"View    •    "..(compare.rates and "Per 10 minutes" or "Scoreboard totals"),
+        "Click to switch. Timed rates use total observed match minutes.",function() compare.rates=not compare.rates end}}
+    if not match then
+      rows[3]={"No completed match to compare","Open the native scoreboard after a finished game."}
+      return rows,"Match comparison"
+    end
+    local ref=M.compareMatch(match,compare.window,compare.rates,compare.allMaps)
+    for _,metric in ipairs(metrics) do
+      local result=ref.values[metric[1]]
+      local delta=result.delta and ((result.delta>=0 and "+" or "")..number(result.delta)) or "—"
+      rows[#rows+1]={metric[2].."    •    "..number(result.actual),
+        "Earlier "..number(result.prior).."    •    Change "..delta.."    •    "..result.count.." games",
+        nil,"Selected result, earlier average and difference. Missing data is excluded from the average."}
+    end
+    local zoneName=match.area or "Unknown map"
+    local subtitle=ref.n>0 and (ref.wins.."/"..ref.n.." prior wins") or "No earlier sample"
+    return rows,zoneName.."    •    "..(match.won and "Win" or "Loss").."    •    "..subtitle,
+      "Earlier games only. Open History to switch matches. Rates depend on available duration."
+  end
+
   local function build(v)
     local rows,top,foot={},"",""
     local id=rival and rival.guid
-    v.clear:SetShown((v.tab<=2 and zone~=nil) or (v.tab>=3 and rival~=nil))
+    v.clear:SetShown((v.tab<=2 and zone~=nil) or ((v.tab==3 or v.tab==4) and rival~=nil))
     v.clear:SetText(v.tab<=2 and "All maps" or "Clear rival")
+    if v.tab==5 then return comparison(v) end
     if v.tab==1 then
       local s=M.matchStats(db.matches,zone)
       top=(zone or "All maps").."    •    "..s.wins.." wins / "..(s.games-s.wins).." losses"
@@ -109,6 +188,7 @@ M.file("pvp",function()
             ref and ("Prior average %.1f    •    %d games"):format(ref.sum/ref.n,ref.n) or "No earlier sample for this map"}
         end
         rows[6]={"Match length",m.duration and ("%d:%02d"):format(math.floor(m.duration/60),math.floor(m.duration%60)) or "Unavailable"}
+        rows[7]={"Compare recent games","Open the selected match against earlier reports.",function() selected=m; v.select(5) end}
       else rows[1]={"Choose a match","Open History first."} end
     elseif v.tab==3 then
       local cells,missing=M.rivalCells(id)
@@ -146,10 +226,10 @@ M.file("pvp",function()
     end
     return rows,top,foot
   end
-  function M.battleOpen(person,match)
+  function M.battleOpen(person,match,tab)
     rival,zone,selected=person,nil,match
     if not view then
-      view=M.sheet("Battle","MRF   /   Battle reports",{"History","Match details","Rival map","Abilities"},build)
+      view=M.sheet("Battle","MRF   /   Battle reports",{"History","Match details","Rival map","Abilities","Compare"},build)
       view.clear=M.btn(view.frame,274,489,112,"",function()
         if view.tab<=2 then zone=nil; selected=nil else rival=nil end
         view.select(view.tab)
@@ -159,8 +239,9 @@ M.file("pvp",function()
       M.btn(view.frame,541,489,53,"Refresh",view.refresh)
 
     end
-    view.open(match and 2 or person and 3 or 1)
+    view.open(tab or (match and 2 or person and 3 or 1))
   end
+  function M.matchCompareOpen() M.battleOpen(nil,db.matches[1],5) end
   function M.lastMatchOpen()
     local match=db.matches[1]
     if match then M.battleOpen(nil,match)

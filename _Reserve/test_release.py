@@ -1750,3 +1750,37 @@ kind,winner="arena",nil;fire("PLAYER_ENTERING_WORLD")
 timers[2]();assert(MRFKillDeathHUD:IsShown())
 """)
 print("0.36.0 finished recap, delayed expiry, repeated map history and latest match inspection passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local history=MRFCharacter.pvp.matches
+history[1]={area="Gulch",when="Later",won=true,blows=99,duration=600}
+local selected={area="Gulch",when="Selected",won=false,blows=9,deaths=3,duration=600}
+history[2]=selected
+history[3]={area="Basin",when="Other",won=true,blows=33,deaths=8,duration=600}
+history[4]={area="Gulch",when="Older",won=true,blows=6,deaths=2,duration=300}
+history[5]={area="Gulch",when="Older still",won=false,blows=15,duration=900}
+history[6]={area="Gulch",when="Untimed",won=false,blows=10,deaths=5}
+local raw=M.compareMatch(selected,3,false,false)
+assert(raw.n==3 and raw.wins==1 and raw.values.blows.prior==31/3 and raw.values.deaths.count==2)
+local timed=M.compareMatch(selected,3,true,false)
+assert(timed.values.blows.prior==10.5 and timed.values.blows.delta==-1.5 and timed.values.blows.count==2)
+assert(timed.values.deaths.prior==4 and timed.values.deaths.count==1)
+assert(not timed.values.damage.actual and not timed.values.damage.prior)
+local all=M.compareMatch(selected,2,false,true)
+assert(all.n==2 and all.wins==2 and all.values.blows.prior==19.5)
+cmd("battle");tap("Selected");tap("Compare recent games")
+assert(shown("Gulch") and shown("Change -1.3"))
+tap("View");assert(shown("Change -1.5"))
+tap("Baseline","RightButton");assert(shown("Last 5 games"))
+tap("Baseline");assert(shown("Last 10 games"))
+cmd("matchcompare");assert(shown("Final blows    •    99.0"))
+""")
+print("0.37.0 earlier-only samples, weighted rates, missing fields, map scope and comparison navigation passed.")

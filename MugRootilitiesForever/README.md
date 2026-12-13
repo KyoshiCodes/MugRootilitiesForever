@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.36.0 · WoW Forever · interface 16001**
+**0.37.0 · WoW Forever · interface 16001**
+
+### New in 0.37.0
+
+**/mrf matchcompare** opens the latest saved scoreboard against earlier games in Battle Reports. You can also choose any saved match from History, then select Compare recent games. The comparison starts with the previous five games on the same map. Click Baseline to choose three, five or ten games. Right-click it to compare all maps.
+
+Switch between scoreboard totals and rates per ten minutes. For timed rates, each earlier metric uses its combined available count and time. A game without that metric or duration stays out of its per-minute calculation. Each row shows the sample size. The selected match and newer results stay out of the baseline. The mode and window are saved on this character.
 
 ### New in 0.36.0
 
