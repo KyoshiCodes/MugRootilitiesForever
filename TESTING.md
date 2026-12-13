@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.28.0 development package
+### 0.29.0 development package
+
+1. Select a quest with gear choices and guaranteed items. Open /mrf rewards and switch ranking modes. Compare against your equipped stats and check an unusable or uncached item. Save a test reward to Wishlist, then open a quest turn-in and refresh. The native quest window handles reward selection and turn-in.
+2. With Details enabled, finish a fight and open /mrf details recap. Select the matching Details segment manually and compare personal damage and healing. Hide or disable Details and check the absent-provider view.
+3. Enter a battleground and open /mrf objectives. Verify supported scores and bars update alongside the game. Leave the instance and check the outside-match message. Compare Capping timers separately.
+
+### 0.28.0 live package
 
 1. Set a Bag Desk supply target, open /mrf receipt settings and turn on HUD. Loot several stacks quickly and verify the shown quantity and shortage against your bags. Cause an unrelated pickup to check Tracked pickups and All personal loot. Loot with a party member and confirm their pickups do not appear.
 2. Verify the tooltip and Bag Desk link. Fold and expand, move the receipt in HUD Editor, switch appearance themes and check visibility modes. Check expiration and inspect Recent after the HUD disappears.
 3. Repeat during a Meter run and confirm each personal pickup increases its quantity once. Check Recent with Meter disabled. With Bag Desk disabled, try All personal loot and verify the missing targets fallback.
 
-### 0.27.0 live package
+### 0.27.0 regression checks
 
 1. Open /mrf itinerary. Add one quest, one vendor and one transit stop from different zones. Try the filters and Alt-click shortcuts. Switch lists and reload to confirm saved stops.
 2. Move one stop earlier, select a later starting point and launch with Shortest Path loaded. Compare its destinations with the selected suffix. Stop the itinerary. Try again with an OpenXP route running and in combat. Confirm the active route is preserved.

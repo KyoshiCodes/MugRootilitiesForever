@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.28.0 · WoW Forever · interface 16001**
+**0.29.0 · WoW Forever · interface 16001**
+
+### New in 0.29.0
+
+* **/mrf rewards** compares item rewards for the selected quest or open turn-in. Switch Leveling or PvP ranking. Supported slots use your current gear priority and cached stats. Choices rank apart from guaranteed items. Right-click an item to save it to Wishlist. Check restrictions, item effects and set bonuses before claiming a reward.
+* **/mrf details recap** reads the current and recent segments from the optional Details addon. Select a segment for personal damage, healing and rates per second of segment time. These numbers retain Details' segment boundaries. MRF encounter history is separate.
+* **/mrf objectives** shows supported top-center client widgets in battlegrounds and arenas. It updates while visible. Open it from Battle Reports or the compact dock. Capping still supplies standalone match timers.
 
 ### New in 0.28.0
 

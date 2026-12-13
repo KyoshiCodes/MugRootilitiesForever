@@ -1364,3 +1364,64 @@ assert(MRFCharacter.meter.pending.count==3)
 off=boot('MRFCharacter={enabled={pack=false,meter=false}}')
 off.execute(ui7+"""cmd("receipt");tap("Goals");tap("Settings")""")
 print("0.28.0 personal loot, burst batching, line IDs, live goals, HUD folding and optional providers passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function visible(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+C_QuestLog={GetSelectedQuest=function() return 42 end,GetTitleForQuestID=function() return "Test quest" end}
+GetNumQuestLogChoices=function(id) assert(id==42);return 2 end
+GetNumQuestLogRewards=function() return 1 end
+GetQuestLogChoiceInfo=function(i) return i==1 and "Usable helm" or "Unusable helm",123,1,2,i==1,106+i end
+GetQuestLogRewardInfo=function() return "Guaranteed token",123,2,1,true,109 end
+function C_Item.GetItemInfo(key)
+  local id=tonumber(tostring(key):match("%d+"))
+  return "Helm","item:"..id,2,20,1,"Armor","Cloth",1,"INVTYPE_HEAD",123,50
+end
+function GetInventoryItemLink() return "item:10" end
+function GetItemStats(link)
+  return link=="item:10" and {Agility=4,Stamina=4} or {Agility=8,Stamina=8}
+end
+local rows,id,title=M.visibleQuestRewards()
+assert(id==42 and title=="Test quest" and #rows==3 and rows[1].id==107 and rows[3].kind=="reward")
+cmd("rewards");assert(visible("Leveling +5.0") and visible("Reported unusable") and visible("Guaranteed token"))
+tap("Usable helm","RightButton");assert(MRFCharacter.hub.wishes[107])
+tap("Leveling ranking");assert(visible("PvP ranking"))
+QuestFrameRewardPanel={IsShown=function() return true end}
+GetQuestID=function() return 43 end
+GetNumQuestChoices=function() return 1 end
+GetNumQuestRewards=function() return 0 end
+GetQuestItemInfo=function(kind,i) assert(kind=="choice" and i==1);return "Turn-in item",123,1,1,true,120 end
+tap("Refresh");assert(visible("Turn-in item") and not visible("Guaranteed token"))
+local inPvP=false
+function IsInInstance() return inPvP,inPvP and "pvp" or "party" end
+C_UIWidgetManager={
+  GetTopCenterWidgetSetID=function() return 123 end,
+  GetAllWidgetsBySetID=function() return {{widgetType=3,widgetID=8},{widgetType=0,widgetID=9},{widgetType=2,widgetID=10}} end,
+  GetDoubleStatusBarWidgetVisualizationInfo=function() return {shownState=1,leftBarValue=300,rightBarValue=400,leftBarMax=1500} end,
+  GetIconAndTextWidgetVisualizationInfo=function() return {state=0,text="Hidden objective"} end,
+  GetStatusBarWidgetVisualizationInfo=function() return {shownState=1,barValue=20,barMax=80,text="Control point"} end,
+}
+assert(#M.visibleObjectives()==0)
+inPvP=true
+assert(#M.visibleObjectives()==2)
+cmd("objectives");assert(visible("Control point") and not visible("Hidden objective"))
+function UnitFullName() return "Tester","Realm" end
+local combat={GetCombatName=function() return "Test fight" end,GetCombatTime=function() return 30 end,
+              GetActor=function(_,container,key)
+                if key=="Tester-Realm" then return {serial=container==1 and UnitGUID("player") or "Player-other",total=5000} end
+              end}
+local damage,healing=M.detailsPlayerTotals(combat)
+assert(damage==5000 and healing==nil)
+cmd("details recap");assert(visible("No readable Details segments"))
+enabled.Details=true
+Details={GetCurrentCombat=function() return combat end,GetCombatSegments=function() return {combat} end}
+cmd("details recap");tap("Test fight");assert(visible("Personal damage") and visible("5.0k"))
+tap("Back to Details segments");assert(visible("1 visible segments"))
+""")
+print("0.29.0 quest rewards, wishlist, objective visibility, and isolated Details totals passed.")

@@ -249,6 +249,9 @@ M.file("quests",function()
       M.btn(panel,370,456,119,"Stop MRF route",function() if M.cancelRoute and not blocked() then M.cancelRoute() end end):SetEnabled(not not M.active.travel)
       M.btn(panel,494,456,100,"Refresh",refresh)
       line(panel,21,505,335,"GameFontNormal"):SetText("This session")
+      if M.active.plan and M.rewardOpen then
+        M.btn(panel,351,494,115,"Quest rewards",function() panel:Hide(); M.rewardOpen() end)
+      end
       M.btn(panel,474,494,120,"Reset session",function() reset(); refresh() end)
       stats=line(panel,21,532,568)
       line(panel,21,558,568,"GameFontHighlightSmall"):SetText("Rates start after one minute. Reloading resets session totals.")

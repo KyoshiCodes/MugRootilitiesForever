@@ -154,8 +154,10 @@ M.file("pvp",function()
         if view.tab<=2 then zone=nil; selected=nil else rival=nil end
         view.select(view.tab)
       end)
-      M.btn(view.frame,392,489,100,"Trends",function() view.frame:Hide(); M.trendsOpen() end)
-      M.btn(view.frame,497,489,96,"Refresh",view.refresh)
+      M.btn(view.frame,390,489,66,"Trends",function() view.frame:Hide(); M.trendsOpen() end)
+      M.btn(view.frame,460,489,77,"Objectives",function() view.frame:Hide(); M.pvpProvidersOpen(1) end)
+      M.btn(view.frame,541,489,53,"Refresh",view.refresh)
+
     end
     view.open(person and 3 or 1)
   end

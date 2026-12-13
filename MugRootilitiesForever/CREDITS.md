@@ -19,6 +19,10 @@ Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path
 
 OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
 
+## 0.29.0 additions
+
+Quest Rewards uses the game's reward APIs and MRF's existing stat model. GearQuest Forever's item indicator and Questie's reward event handler informed the compatibility checks. Details recap reads segments through Details' in-client API. PvP Objectives uses client widget visualization APIs, with Capping by Funkeh as a compatibility reference for supported widget types. This release bundles no third-party code or data for those tools.
+
 ## 0.28.0 additions
 
 Loot Receipt is original MRF code. Yuyuli’s Speedy AutoLoot informed the compact display. The module uses the client’s localized personal-loot messages, MRF’s Goal and Bag Desk sources, and the game’s item icons and tooltips. No upstream loot code or display assets are bundled.

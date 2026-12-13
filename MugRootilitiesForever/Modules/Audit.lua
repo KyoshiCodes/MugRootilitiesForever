@@ -27,8 +27,8 @@ local checks={
     {"DataStore","home","Keep for Altoholic and dependent modules. MRF snapshots have separate storage."},
     {"Overlord","pvp","Guild and faction war fronts remain external."},
     {"HeadHunter","pvp","Shared bounties remain external. MRF stores personal rivals."},
-    {"Capping","pvp","Objective and battlefield timers remain external."},
-    {"Details","meter","Combat meters serve a different purpose from farming statistics."},
+    {"Capping","pvp","MRF Objectives reads visible client scores and progress. Keep Capping for map-specific objective timers."},
+    {"Details","pvp","MRF can review personal damage and healing from visible Details segments. Keep Details for collection, live meters and breakdowns."},
     {"DBM-Core","plan","Check actual encounter coverage before disabling boss modules."},
     {"BigWigs","plan","LittleWigs requires BigWigs. Check duplicate alerts per encounter."},
     {"LittleWigs_Forever","plan","Keep for its Blackrock Spire warmup bar if needed."}
