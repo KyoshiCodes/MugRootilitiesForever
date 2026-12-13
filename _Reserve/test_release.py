@@ -1302,3 +1302,65 @@ local ok,message=M.launchItinerary()
 assert(not ok and message:find("unavailable",1,true))
 """)
 print("0.27.0 saved lists, mixed-map routing, ownership, start/reorder, pins and optional provider passed.")
+
+l=boot()
+l.execute(ui7+"""
+local timers={}
+C_Timer.After=function(delay,fn) timers[#timers+1]={delay,fn} end
+local function runTimer(delay)
+  for i,t in ipairs(timers) do
+    if t[1]==delay then table.remove(timers,i);t[2]();return end
+  end
+  error("Missing timer "..delay)
+end
+local count=2
+function C_Item.GetItemCount(id) return id==107 and count or 1 end
+function C_Item.GetItemInfo(id) return id==107 and "Copper Ore" or "Cloth",nil,1,1,1,"Trade Goods","Metal",20,"",123,5,7 end
+MRFCharacter.pack.targets[107]=8
+cmd("receipt settings");tap("HUD")
+local ev
+for _,frame in ipairs(frames) do
+  if frame.events.CHAT_MSG_LOOT and frame.events.BAG_UPDATE_DELAYED then ev=frame;break end
+end
+assert(ev)
+local function msg(text,id)
+  ev.scripts.OnEvent(ev,"CHAT_MSG_LOOT",text,nil,nil,nil,nil,nil,nil,nil,nil,nil,id)
+end
+local function visible(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+msg("Other receives loot: item:107.",91)
+assert(#timers==0)
+msg("You receive loot: item:107x2.",101)
+msg("You receive loot: item:107x2.",101)
+msg("You receive loot: item:107x3.",102)
+assert(#timers==1 and not MRFLootReceipt:IsShown())
+runTimer(.2)
+assert(MRFLootReceipt:IsShown() and visible("+5") and visible("Short 6"))
+count=8
+fire("BAG_UPDATE_DELAYED")
+assert(visible("8 / 8") and visible("Ready"))
+msg("You receive loot: item:208.",103);runTimer(.2)
+assert(visible("+5"))
+tap("Folded")
+assert(MRFLootReceipt:IsShown() and MRFLootReceipt.height==29)
+runTimer(6)
+assert(not MRFLootReceipt:IsShown())
+cmd("receipt");assert(visible("Cloth") and visible("Copper Ore"))
+tap("Goals");assert(visible("8 / 8"))
+local id,n=M.personalLoot("You receive loot: item:107x3.")
+assert(id==107 and n==3)
+assert(not M.personalLoot("Other receives loot: item:107x3."))
+cmd("meter");tap("Start")
+fire("CHAT_MSG_LOOT","You receive loot: item:107x3.")
+assert(MRFCharacter.meter.pending.count==3)
+runTimer(.2)
+assert(MRFCharacter.meter.pending.count==3)
+""")
+off=boot('MRFCharacter={enabled={pack=false,meter=false}}')
+off.execute(ui7+"""cmd("receipt");tap("Goals");tap("Settings")""")
+print("0.28.0 personal loot, burst batching, line IDs, live goals, HUD folding and optional providers passed.")

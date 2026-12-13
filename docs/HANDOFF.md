@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.26.0 is live with all 97 previous addon files backed up. Keep 0.27.0 separate until requested.
+0.27.0 is live with all 98 previous addon files backed up. Keep 0.28.0 separate until requested.
+
+0.28.0 adds LootReceipt.lua and shares the localized personal loot parser with Meter. The overlay starts off with a tracked-only option. Counts refresh from real bag state. Tests cover line IDs, burst collection, history, goals and interaction with a running Meter. Use TESTING.md for live placement, visual styling and bag update order. The audit recommends quest reward comparison next.
 
 0.27.0 adds Itinerary.lua within Guide & Travel. MRFCharacter.itinerary stores three 12-stop lists. The active request uses a separate MRF Itinerary owner and checks JourneyState before NavigateRoute. The test suite verifies multiple maps, start selection, cancellation ownership and atlas shortcuts. See TESTING.md for a live provider check. The workspace addon audit compares installed integrations and future borrowing candidates.
 

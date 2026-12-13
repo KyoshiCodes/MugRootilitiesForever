@@ -166,6 +166,8 @@ M.file("pack",function()
     return plans
   end
 
+  M.packTargets=tracked
+
   function M.packShortages()
     local short,unknown={},0
     local api=C_Item and C_Item.GetItemCount or GetItemCount

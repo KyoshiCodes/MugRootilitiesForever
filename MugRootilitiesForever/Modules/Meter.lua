@@ -89,21 +89,11 @@ M.file("meter",function()
       end
     end
   end
-  local function pattern(fmt)
-    return "^"..fmt:gsub("%%[%d%$]*s","\001"):gsub("%%[%d%$]*d","\002")
-      :gsub("([%(%)%.%+%-%*%?%[%]%^%$%%])","%%%1"):gsub("\001","(.+)"):gsub("\002","(%%d+)").."$"
-  end
-  local single=pattern(LOOT_ITEM_SELF or "You receive loot: %s.")
-  local multi=pattern(LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d.")
-  local gain=pattern(FACTION_STANDING_INCREASED or "Reputation with %s increased by %d.")
-  local loss=pattern(FACTION_STANDING_DECREASED or "Reputation with %s decreased by %d.")
+  local gain=M.chatPattern(FACTION_STANDING_INCREASED or "Reputation with %s increased by %d.")
+  local loss=M.chatPattern(FACTION_STANDING_DECREASED or "Reputation with %s decreased by %d.")
   local function receive(msg)
-    local link,n=msg:match(multi)
-    if not link then link=msg:match(single); n=1 end
-    if tonumber(link) then link,n=n,link end
-    local id=link and tonumber(link:match("item:(%d+)"))
-    n=tonumber(n)
-    if not id or not n or n<=0 then return end
+    local id,n=M.personalLoot(msg)
+    if not id then return end
     local key=id.."@"..zone()
     local item=current.items[key] or {id=id,n=0,zone=zone()}
     current.items[key]=item

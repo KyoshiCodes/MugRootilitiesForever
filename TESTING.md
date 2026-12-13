@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.27.0 development package
+### 0.28.0 development package
+
+1. Set a Bag Desk supply target, open /mrf receipt settings and turn on HUD. Loot several stacks quickly and verify the shown quantity and shortage against your bags. Cause an unrelated pickup to check Tracked pickups and All personal loot. Loot with a party member and confirm their pickups do not appear.
+2. Verify the tooltip and Bag Desk link. Fold and expand, move the receipt in HUD Editor, switch appearance themes and check visibility modes. Check expiration and inspect Recent after the HUD disappears.
+3. Repeat during a Meter run and confirm each personal pickup increases its quantity once. Check Recent with Meter disabled. With Bag Desk disabled, try All personal loot and verify the missing targets fallback.
+
+### 0.27.0 live package
 
 1. Open /mrf itinerary. Add one quest, one vendor and one transit stop from different zones. Try the filters and Alt-click shortcuts. Switch lists and reload to confirm saved stops.
 2. Move one stop earlier, select a later starting point and launch with Shortest Path loaded. Compare its destinations with the selected suffix. Stop the itinerary. Try again with an OpenXP route running and in combat. Confirm the active route is preserved.
 3. Check Show map, Add current position and copying a farming circuit. Try without Shortest Path and confirm the itinerary remains available for planning. Check both MRF themes.
 
-### 0.26.0 live package
+### 0.26.0 regression checks
 
 1. Set a supply target and open /mrf supplyrun. Compare carried quantities, saved stock and residual needs. With Auctionator and saved farm runs, verify cost and time estimates. Disable optional modules and repeat.
 2. Open /mrf merchant away from and then beside a merchant. Verify opening and closing the shop changes the list. Compare a bundled offer, a limited-stock offer and a special-cost offer with the merchant's own display.

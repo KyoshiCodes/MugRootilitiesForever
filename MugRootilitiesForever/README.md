@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.27.0 · WoW Forever · interface 16001**
+**0.28.0 · WoW Forever · interface 16001**
+
+### New in 0.28.0
+
+Open **/mrf receipt settings** and enable HUD for a compact pickup receipt. Choose tracked pickups or all personal item loot and a 4, 6 or 10 second display. The latest burst shows up to three item rows, with icons, native tooltips, quantities and live Bag Desk progress. Click the header to fold it, right-click for recent loot, and shift-drag or use the HUD Editor to move it. The overlay starts off.
+
+**/mrf receipt** shows up to 40 recent item groups until reload. The Goals tab reads the current shortages and links back to Bag Desk. Only recognized personal item-loot messages count, so other players' loot is excluded. The receipt groups rapid arrivals and guards duplicate chat line IDs when available. Progress uses current bag counts, which can update shortly after the receipt. The receipt works without a running Meter, and it does not add to the Meter's receipt totals.
 
 ### New in 0.27.0
 

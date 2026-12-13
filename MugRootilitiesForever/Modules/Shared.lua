@@ -10,6 +10,25 @@ function M.read(fn,...)
   end
   return nil
 end
+do
+  local function pattern(fmt)
+    return "^"..fmt:gsub("%%[%d%$]*s","\001"):gsub("%%[%d%$]*d","\002")
+      :gsub("([%(%)%.%+%-%*%?%[%]%^%$%%])","%%%1"):gsub("\001","(.+)"):gsub("\002","(%%d+)").."$"
+  end
+  local single=pattern(LOOT_ITEM_SELF or "You receive loot: %s.")
+  local multi=pattern(LOOT_ITEM_SELF_MULTIPLE or "You receive loot: %sx%d.")
+  function M.personalLoot(msg)
+    if type(msg)~="string" or (issecretvalue and issecretvalue(msg)) then return end
+    local link,n=msg:match(multi)
+    if not link then link=msg:match(single); n=1 end
+    if tonumber(link) then link,n=n,link end
+    local id=link and tonumber(link:match("item:(%d+)"))
+    n=tonumber(n)
+    if not id or not n or n<=0 then return end
+    return id,n,link
+  end
+  M.chatPattern=pattern
+end
 function M.icon(texture,size)
   return "|T"..(texture or 134400)..":"..(size or 16).."|t "
 end
@@ -43,14 +62,14 @@ function M.drag(frame,saved,x,y)
     place()
   end)
 end
-function M.strip(name,saved,w,h,x,y)
+function M.strip(name,saved,w,h,x,y,fold)
   local f=CreateFrame("Frame",name,UIParent)
   f:SetSize(w,h); M.drag(f,saved,x,y); M.styleFrame(f)
   local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); M.paint(bg,.06,.06,.07,.94)
   local line=f:CreateTexture(nil,"ARTWORK"); line:SetPoint("TOPLEFT"); line:SetSize(w,2); M.paint(line,.9,.65,.25,1)
   f:Hide()
-  local names={MRFPvPWarning="PvP warning",MRFTransitStrip="Departures",MRFSupplyWarning="Supplies",MRFRunMeter="Session meter"}
-  M.widget(f,name,names[name],saved,x,y,nil,name=="MRFRunMeter" and function() saved.fold=not saved.fold; M.renderMeter() end or nil)
+  local names={MRFPvPWarning="PvP warning",MRFTransitStrip="Departures",MRFSupplyWarning="Supplies",MRFRunMeter="Session meter",MRFLootReceipt="Loot receipt"}
+  M.widget(f,name,names[name],saved,x,y,nil,fold or name=="MRFRunMeter" and function() saved.fold=not saved.fold; M.renderMeter() end or nil)
   return f
 end
 -- Bounded, paged list. Rows contain title, detail, optional click and tooltip.
