@@ -34,23 +34,28 @@ M.file("home",function()
   end
 
   local function liveQuote(offers,id,need)
-    local cost,qty,reason
-    for _,offer in ipairs(offers) do
-      if offer.id==id then
-        local price,amount=M.quoteSupplyOffer(offer,need)
-        if price and (not cost or price<cost or price==cost and amount<qty) then
-          cost,qty=price,amount
-        else reason=reason or offer.reason or "Stock cannot cover the goal" end
-      end
+    local cost,qty,reason,index
+    for _,offer in ipairs(offers[id] or {}) do
+      local price,amount=M.quoteSupplyOffer(offer,need)
+      if price and (not cost or price<cost or price==cost and amount<qty) then
+        cost,qty,index=price,amount,offer.index
+      else reason=reason or offer.reason or "Stock cannot cover the goal" end
     end
-    return cost,qty,reason or "Item unavailable"
+    return cost,qty,reason or "Item unavailable",index
   end
 
   local function merchantModel(stop,session)
     if session.models[stop] then return session.models[stop] end
     local matching=distance(stop,session.merchant)<.01
     if M.active.pack and not session.targets then session.targets=M.packTargets() end
-    if matching and not session.offers then session.offers=M.liveSupplyOffers() end
+    if matching and not session.offers then
+      session.offers={}
+      for _,offer in ipairs(M.liveSupplyOffers()) do
+        local offers=session.offers[offer.id] or {}
+        offers[#offers+1]=offer
+        session.offers[offer.id]=offers
+      end
+    end
     local targets=session.targets
     local _,savedCost=totals(stop.shopping)
     local model={rows={},pending={},liveTotal=0,missing=0,tracked=0,matching=matching,targets=targets,savedCost=savedCost}
@@ -61,7 +66,8 @@ M.file("home",function()
       local target=targets and targets[id]
       local need=target and M.packGoalRemaining(id,target)
       local row={id=id,title=M.icon(icon or item.icon)..(name or item.name or ("Item #"..id)),link=link,
-        note=saved,tooltip=item.when and (saved.."    •    "..item.when) or saved}
+        finished=targets and (not target or need==0),note=saved,
+        tooltip=item.when and (saved.."    •    "..item.when) or saved}
       if target then model.tracked=model.tracked+1 end
       if targets then
         if not target then row.note="Goal no longer tracked"
@@ -71,9 +77,10 @@ M.file("home",function()
           model.missing=model.missing+1
         elseif need==0 then row.note="Goal met in bags"
         elseif matching then
-          local cost,qty,reason=liveQuote(session.offers,id,need)
+          local cost,qty,reason,index=liveQuote(session.offers,id,need)
           if cost then
             model.liveTotal=model.liveTotal+cost
+            row.index=index
             row.short=coin(cost).." / "..qty
             row.note=("Need %d    •    Now %s for %d"):format(need,coin(cost),qty)
           else
@@ -98,16 +105,38 @@ M.file("home",function()
     return model
   end
 
+  local function locate(stop,id)
+    local model=merchantModel(stop,readMerchant())
+    for _,row in ipairs(model.pending) do
+      if row.id==id and row.index then
+        local ok,message=M.locateSupplyOffer(id,row.index)
+        if ok then
+          if view and view.frame:IsVisible() then view.frame:Hide() end
+        else M.say(message) end
+        return
+      end
+    end
+    M.say("This item has no matching live quote to locate.")
+  end
+
   local function merchantRows(stop)
     local model=merchantModel(stop,reading or readMerchant())
     local rows={}
-    for _,row in ipairs(model.rows) do rows[#rows+1]={row.title,row.note,nil,row.tooltip,link=row.link} end
+    for _,row in ipairs(model.rows) do
+      if not settings.remaining or not row.finished then
+        local tooltip=row.index and ("Click to locate on merchant page "..M.supplyOfferPage(row.index)..".\n"..row.tooltip) or row.tooltip
+        rows[#rows+1]={row.title,row.note,row.index and function(mouse)
+          if mouse~="RightButton" then locate(stop,row.id) end
+        end,tooltip,link=row.link}
+      end
+    end
+    if #rows==0 then rows[1]={"No remaining goals","Use Show all to see the saved checklist."} end
     local status="Saved plan    •    "..coin(model.savedCost)
     if model.matching and model.targets then
       status=(model.missing>0 and "Partial live quote    •    " or "Live total    •    ")..coin(model.liveTotal)
       if model.shortfall then status=status.."    •    Need "..coin(model.shortfall).." more" end
     end
-    local footer=model.matching and "Live price and carried stock. Purchase through the merchant."
+    local footer=model.matching and "Click a quoted item to locate it. Buy from the vendor window."
       or "Open this merchant to compare current prices with the saved plan."
     if not model.targets then footer="Enable Bag Desk for current goals and merchant quotes." end
     return rows,stop.name.."    •    "..status,footer
@@ -128,8 +157,29 @@ M.file("home",function()
     more=M.flat(hud,8,104,305,"GameFontHighlightSmall")
     lines={}
     for i=1,maxLines do
-      local y=47+(i-1)*19
-      lines[i]={title=M.flat(hud,8,y,157),price=M.flat(hud,170,y,143,"GameFontHighlightSmall")}
+      local button=CreateFrame("Button",nil,hud)
+      button:SetPoint("TOPLEFT",5,-(44+(i-1)*19))
+      button:SetSize(312,19)
+      button:RegisterForClicks("LeftButtonUp","RightButtonUp")
+      local glow=button:CreateTexture(nil,"HIGHLIGHT")
+      glow:SetAllPoints()
+      M.paint(glow,.84,.69,.32,.13)
+      local line={button=button,title=M.flat(button,3,3,157),price=M.flat(button,165,3,143,"GameFontHighlightSmall")}
+      lines[i]=line
+      button:SetScript("OnClick",function(_,mouse)
+        if mouse=="RightButton" then fold()
+        elseif mouse=="LeftButton" and activeStop and line.row and line.row.index and not R(IsShiftKeyDown) then
+          locate(activeStop,line.row.id)
+        end
+      end)
+      button:SetScript("OnEnter",function()
+        if not line.row or not line.row.index then return end
+        GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+        GameTooltip:SetText(line.row.title)
+        GameTooltip:AddLine("Click to locate on merchant page "..M.supplyOfferPage(line.row.index)..".",1,1,1,true)
+        GameTooltip:Show()
+      end)
+      button:SetScript("OnLeave",function() GameTooltip:Hide() end)
     end
     hud:SetScript("OnMouseUp",function(_,button)
       if R(IsShiftKeyDown) then return end
@@ -173,8 +223,8 @@ M.file("home",function()
     summary:SetShown(not settings.fold)
     for i,line in ipairs(lines) do
       local row=not settings.fold and model.pending[i]
-      line.title:SetShown(not not row)
-      line.price:SetShown(not not row)
+      line.row=row
+      line.button:SetShown(not not row)
       if row then
         line.title:SetText(row.title)
         line.price:SetText(row.need and (row.need.." left    •    "..row.short) or row.short)
@@ -192,6 +242,9 @@ M.file("home",function()
     if M.itineraryCurrent then stops,name=M.itineraryCurrent() end
     v.trip:SetShown(stops~=nil)
     v.direction:SetShown(v.tab==2 and selected~=nil)
+    v.filter:SetShown(v.tab==2 and selected~=nil)
+    v.filter:SetText(settings.remaining and "Show all" or "Hide filled")
+    v.refreshButton:SetShown(v.tab~=2 or selected==nil)
     if v.tab==3 then
       return {
         {"Merchant HUD    •    "..(settings.on and "On" or "Off"),
@@ -199,7 +252,7 @@ M.file("home",function()
             settings.on=not settings.on or nil; M.refreshTripShopping()
           end},
         {"Folded    •    "..(settings.fold and "Yes" or "No"),"Keep just the vendor and remaining count.",fold}
-      },"Merchant HUD settings","Click for the full checklist. Right-click to fold. Shift-drag to place."
+      },"Merchant HUD settings","Click the header for the checklist or a quoted item to locate it. Shift-drag the header to place."
     end
     if v.tab==2 then
       if selected then return merchantRows(selected) end
@@ -229,7 +282,12 @@ M.file("home",function()
       view=M.sheet("TripShopping","Trip shopping",{"Trip list","Merchant","HUD"},build)
       view.trip=M.btn(view.frame,276,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen(4) end)
       view.direction=M.btn(view.frame,382,489,102,"Directions",function() M.navigateStop(selected) end)
-      M.btn(view.frame,488,489,102,"Refresh",view.refresh)
+      view.refreshButton=M.btn(view.frame,488,489,102,"Refresh",view.refresh)
+      view.filter=M.btn(view.frame,488,489,102,"Hide filled",function()
+        settings.remaining=not settings.remaining or nil
+        view.page=1
+        view.refresh()
+      end)
     end
     view.open(tab or (stop and 2 or 1))
   end

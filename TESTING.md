@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.44.0 development package
+### 0.45.0 development package
+
+1. Save a vendor with several Bag Desk goals and at least one item on a later merchant page. Open its Buy tab and click a quoted item from Trip Shopping. Check that the Buy page changes and the correct native item gets an outline. Repeat from the compact HUD and with the ElvUI merchant grid if enabled.
+2. Switch pages or close the shop after locating an item and check that the outline clears. Try Buyback, combat and a vendor without a complete quote. Check that purchases still use the native item button.
+3. Use Hide filled, then fill one goal and verify that it disappears while unknown counts and unavailable offers stay visible. Use Show all to restore the whole saved list.
+
+### 0.44.0 live package
 
 1. Add a saved vendor with several Bag Desk goals to a trip. Open it before enabling /mrf trip shopping hud and check that the strip stays off. Enable it and verify it appears alongside the merchant window. Open a different vendor or switch to a trip without this stop and check that it hides.
 2. Buy part of a target, then finish it. Check bundle quantities, remaining counts and the gold shortfall. Test stock that cannot cover a goal, a pending bag count and a removed goal. Check that four or more goals show the overflow hint and that clicking opens the full checklist with the same quote.
 3. Right-click to fold, Shift-drag to move, and try the HUD Editor and both themes. Close and reopen the merchant, then reload and check the saved setting and placement.
 
-### 0.43.0 live package
+### 0.43.0 regression checks
 
 1. Enable PvP Watch in /mrf alerts. Have one hostile player target you. Check the icon, class color, level and class. Target or focus that same player and verify the count still shows one. Have more players target you and check the overflow count with zero, one, two and three detail rows.
 2. Test a skull-level enemy and an unavailable class or level. Mark a nemesis and check ordering, the pressure threshold and harmful effects. Click the strip to open Threat Radar, compare Visible with Threat history, then try both themes and shift-drag placement.

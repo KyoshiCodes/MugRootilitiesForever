@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.43.0 is live with a verified 0.42.0 backup. Keep 0.44.0 separate until requested.
+0.44.0 is live with a verified 0.43.0 backup. Keep 0.45.0 separate until requested.
+
+0.45.0 attaches a locator to live quoted rows in Trip Shopping and the Merchant HUD. It rechecks the matching vendor, the live offer and the Buy tab. Outside combat, it can turn to the chosen merchant page and outline the safely identified item button. The locator does not buy or click vendor items. Without a confirmed button it prints the page number. Hide filled is a persisted checklist filter. Verify native and ElvUI grid paging and normal merchant click behavior in the Forever client using TESTING.md.
 
 0.44.0 adds the opt-in Merchant HUD through /mrf trip shopping hud. It matches the open merchant by name, map and position against shopping stops on the active itinerary. The full checklist and strip share a per-refresh quote model, which reads the offer list only if a matching merchant is needed. Up to three goals are shown, with a partial quote or gold shortfall when applicable. Close or change merchants and change active itineraries to verify visibility. Check default adjacency to the WoW merchant window and saved position in the Forever client using TESTING.md.
 

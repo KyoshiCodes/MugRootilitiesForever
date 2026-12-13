@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.44.0 · WoW Forever · interface 16001**
+**0.45.0 · WoW Forever · interface 16001**
+
+### New in 0.45.0
+
+Click a quoted item in **Trip Shopping** or the compact **Merchant HUD** to locate that offer in the vendor window. With the Buy tab open, MRF can turn to the offer's page and outline its item button. If the native button cannot be confirmed, MRF reports the page number. You decide what to buy and use the normal vendor controls.
+
+Use **Hide filled** on the full Merchant checklist to focus on outstanding goals, and **Show all** to restore the complete saved plan. Missing counts and stock issues remain visible. On the compact HUD, click the header for the checklist or a quoted row to locate the item.
 
 ### New in 0.44.0
 

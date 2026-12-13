@@ -6,6 +6,8 @@ M.file("pack",function()
   local catalog=char.supplyRun.catalog
   local view,selected,merchantOpen,confirmedDelete
   local maxOffers,maxVendors=200,24
+  local marker,markedButton,markedPage,markerUntil
+  local defaultPageSize=10
 
   local function money(copper)
     return M.read(GetCoinTextureString,copper) or (copper.."c")
@@ -48,7 +50,7 @@ M.file("pack",function()
     local costCount=R(GetMerchantItemCostInfo,i)
     local coin=extended~=true and extended~=1 and (costCount==0 or
       (costCount==nil and (extended==false or extended==0)))
-    local offer={id=id,name=name or ("Item #"..id),icon=icon,link=link,price=price,bundle=bundle,left=left}
+    local offer={id=id,index=i,name=name or ("Item #"..id),icon=icon,link=link,price=price,bundle=bundle,left=left}
     if extended==true or extended==1 or (type(costCount)=="number" and costCount>0) then
       offer.reason="Special cost"
     elseif not coin or type(price)~="number" or price<=0 or type(bundle)~="number" or bundle<1 then
@@ -92,7 +94,7 @@ M.file("pack",function()
     local offers={}
     for _,entry in ipairs(currentOffers()) do
       if not entry.reason then
-        entry.link=nil
+        entry.link,entry.index=nil,nil
         offers[#offers+1]=entry
       end
     end
@@ -116,6 +118,77 @@ M.file("pack",function()
     if merchantOpen then return location() end
   end
   M.liveSupplyOffers=currentOffers
+
+  local function pageSize()
+    local size=R(function() return MERCHANT_ITEMS_PER_PAGE end)
+    if type(size)=="number" and size>=1 then return math.floor(size) end
+    return defaultPageSize
+  end
+
+  function M.supplyOfferPage(index) return math.ceil(index/pageSize()) end
+
+  local function buyTab()
+    if not MerchantFrame then return false end
+    local tab=R(PanelTemplates_GetSelectedTab,MerchantFrame) or R(function() return MerchantFrame.selectedTab end)
+    if tab then return tab==1 end
+    return R(MerchantFrameTab2 and MerchantFrameTab2.GetButtonState,MerchantFrameTab2)~="PUSHED"
+  end
+
+  local function showMarker(button,page)
+    if not marker then
+      marker=CreateFrame("Frame","MRFMerchantItemMarker",UIParent)
+      marker:SetFrameStrata("TOOLTIP")
+      marker:EnableMouse(false)
+      for _,anchor in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+        local edge=marker:CreateTexture(nil,"OVERLAY")
+        if anchor=="TOP" or anchor=="BOTTOM" then
+          edge:SetPoint(anchor.."LEFT"); edge:SetPoint(anchor.."RIGHT"); edge:SetHeight(2)
+        else
+          edge:SetPoint("TOP"..anchor); edge:SetPoint("BOTTOM"..anchor); edge:SetWidth(2)
+        end
+        M.paint(edge,.96,.76,.24,1)
+      end
+      marker:SetScript("OnUpdate",function()
+        if GetTime()>=markerUntil or not merchantOpen or not buyTab() or not MerchantFrame
+          or (MerchantFrame.page or 1)~=markedPage or not markedButton:IsVisible() then marker:Hide() end
+      end)
+    end
+    markedButton,markedPage,markerUntil=button,page,GetTime()+8
+    marker:ClearAllPoints()
+    marker:SetAllPoints(button)
+    marker:Show()
+  end
+
+  function M.locateSupplyOffer(id,index)
+    if R(InCombatLockdown) then return false,"Locate the item after combat." end
+    if not merchantOpen or not MerchantFrame or not R(MerchantFrame.IsVisible,MerchantFrame) then
+      return false,"Open the vendor's merchant window first."
+    end
+    if not buyTab() then return false,"Switch to the vendor's Buy tab first." end
+    local offer=readOffer(index)
+    if not offer or offer.id~=id then return false,"The merchant's offer changed. Refresh the checklist." end
+    local page=M.supplyOfferPage(index)
+    local hint="Find the item on merchant page "..page.."."
+    if (MerchantFrame.page or 1)~=page then
+      if type(MerchantFrame_UpdateMerchantInfo)~="function" then return false,hint end
+      local previous=MerchantFrame.page
+      MerchantFrame.page=page
+      if not pcall(MerchantFrame_UpdateMerchantInfo) then
+        MerchantFrame.page=previous
+        return false,hint
+      end
+    end
+    if (MerchantFrame.page or 1)~=page then return false,hint end
+    local slot=(index-1)%pageSize()+1
+    local button=_G["MerchantItem"..slot.."ItemButton"]
+    if not button or not R(button.IsVisible,button) then return false,hint end
+    local link=R(function() return button.link end)
+    local buttonID=type(link)=="string" and tonumber(link:match("item:(%d+)"))
+    local slotIndex=R(button.GetID,button)
+    if (buttonID and buttonID~=id) or (not buttonID and slotIndex~=index) then return false,hint end
+    showMarker(button,page)
+    return true
+  end
 
   function M.supplyPlan(short,offers)
     local plan,residual={},{}
@@ -261,6 +334,7 @@ M.file("pack",function()
   events:RegisterEvent("PLAYER_ENTERING_WORLD")
   events:SetScript("OnEvent",function(_,event)
     if event~="MERCHANT_UPDATE" then merchantOpen=event=="MERCHANT_SHOW" end
+    if marker then marker:Hide() end
     if view and view.frame:IsVisible() then view.refresh() end
     if M.refreshTripShopping then M.refreshTripShopping() end
   end)

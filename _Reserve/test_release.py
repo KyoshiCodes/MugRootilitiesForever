@@ -2184,7 +2184,9 @@ l.execute(ui7+"""
 local function has(parent,text)
   for _,frame in ipairs(frames) do
     local value=rawget(frame,"text")
-    if frame.parent==parent and frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+    local owner=rawget(frame,"parent")
+    if (owner==parent or type(owner)=="table" and rawget(owner,"parent")==parent)
+      and frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
   end
   return false
 end
@@ -2241,3 +2243,71 @@ fire("MERCHANT_CLOSED");assert(not hud:IsShown())
 off=boot('MRFCharacter={enabled={pack=false},tripShoppingHUD={on=true}}')
 off.execute(ui7+"""cmd("trip shopping hud");fire("BAG_UPDATE_DELAYED");assert(not MRFMerchantHUD)""")
 print("0.44.0 compact merchant match, active trip, shared quotes, stock updates, controls and optional modules passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local now,locked,turns=10,false,0
+function GetTime() return now end
+function InCombatLockdown() return locked end
+function UnitName(unit) if unit=="npc" then return "Page vendor" end end
+GetCoinTextureString=nil
+C_Map={GetBestMapForUnit=function() return 2 end,
+  GetPlayerMapPosition=function() return {GetXY=function() return .4,.5 end} end,
+  GetMapInfo=function() return {name="Test zone"} end}
+local counts={[71]=1,[72]=5}
+C_Item.GetItemCount=function(id) return counts[id] end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+local items={71,72,71,73}
+C_MerchantFrame={GetNumItems=function() return #items end,GetItemInfo=function(i)
+  return {itemID=items[i],price=i==1 and 100 or 50,stackCount=5,numAvailable=-1,
+    isPurchasable=true,hasExtendedCost=false}
+end}
+MERCHANT_ITEMS_PER_PAGE=2
+MerchantFrame=CreateFrame("Frame","MerchantFrame",UIParent)
+MerchantFrame.page=1
+MerchantFrame.selectedTab=1
+local button=CreateFrame("Button","MerchantItem1ItemButton",MerchantFrame)
+function MerchantFrame_UpdateMerchantInfo()
+  turns=turns+1
+  local index=1+(MerchantFrame.page-1)*MERCHANT_ITEMS_PER_PAGE
+  button.link="item:"..items[index]
+end
+local buyCalls=0
+function BuyMerchantItem() buyCalls=buyCalls+1 end
+local stop={map=2,x=.4,y=.5,name="Page vendor",zone="Test zone",shopping={}}
+for id=71,73 do
+  stop.shopping[id]={name="Item "..id,need=4,qty=5,cost=100}
+  MRFCharacter.pack.targets[id]=5
+end
+assert(M.itinerarySave(stop))
+fire("MERCHANT_SHOW")
+cmd("trip shopping");tap("Page vendor")
+assert(shown("Item 72") and shown("Item 73"))
+tap("Hide filled");assert(not shown("Item 72") and shown("Item 73") and shown("Bag count unavailable"))
+tap("Show all");assert(shown("Item 72"))
+tap("Item 71")
+assert(turns==1 and MerchantFrame.page==2 and MRFMerchantItemMarker:IsShown() and buyCalls==0)
+assert(not MRFPanelTripShopping:IsShown())
+MerchantFrame.page=1
+MRFMerchantItemMarker.scripts.OnUpdate(MRFMerchantItemMarker,.1)
+assert(not MRFMerchantItemMarker:IsShown())
+locked=true;assert(not M.locateSupplyOffer(71,3) and turns==1);locked=false
+MerchantFrame.selectedTab=2;assert(not M.locateSupplyOffer(71,3) and turns==1);MerchantFrame.selectedTab=1
+items[3]=74;assert(not M.locateSupplyOffer(71,3) and turns==1);items[3]=71
+cmd("trip shopping hud");tap("Merchant HUD");MRFPanelTripShopping:Hide()
+tap("Item 71");assert(turns==2 and MRFMerchantItemMarker:IsShown() and buyCalls==0)
+now=20;MRFMerchantItemMarker.scripts.OnUpdate(MRFMerchantItemMarker,.1);assert(not MRFMerchantItemMarker:IsShown())
+MerchantFrame.page=1
+MerchantFrame_UpdateMerchantInfo=nil
+local ok,hint=M.locateSupplyOffer(71,3)
+assert(not ok and hint:find("page 2",1,true) and MerchantFrame.page==1)
+fire("MERCHANT_CLOSED");assert(not MRFMerchantHUD:IsShown())
+""")
+print("0.45.0 merchant quote selection, native item locator, compact rows, filtering and compatibility fallbacks passed.")
