@@ -1663,3 +1663,50 @@ assert(not MRFCharacter.itinerary.names[1])
 off=boot('MRFCharacter={enabled={pvp=false}}')
 off.execute(ui7+"""cmd("kd");assert(not MRFKillDeathHUD and not M.kdOpen)""")
 print("0.34.0 transparent PvP HUD, live kills and deaths, scope, counter choices and itinerary names passed.")
+
+l=boot()
+l.execute(ui7+"""
+local kind="none"
+function IsInInstance() return kind~="none",kind end
+local reads,kills=0,4
+C_PvP={GetScoreInfoByPlayerGuid=function(guid)
+  assert(guid==UnitGUID("player"))
+  reads=reads+1
+  return {killingBlows=kills,deaths=2,honorableKills=8,damageDone=12500,faction=0}
+end}
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+cmd("kd");tap("PvP HUD");assert(shown("K 0"))
+kind="pvp";fire("PLAYER_ENTERING_WORLD")
+assert(reads==0 and shown("K 0"))
+tap("Mode");assert(shown("KB 4") and shown("K/D 2.00"))
+kills=5
+fire("UPDATE_BATTLEFIELD_SCORE");assert(shown("KB 5") and shown("K/D 2.50"))
+tap("Match counters");tap("Honorable kills");tap("Damage");tap("Healing")
+assert(shown("HK 8") and shown("Dmg 12.5k") and shown("Heal ?"))
+assert(MRFCharacter.kdHUD.show.k and not MRFCharacter.kdHUD.show.hk)
+kind="none";fire("PLAYER_ENTERING_WORLD")
+assert(shown("K 0") and not shown("KB 5"))
+tap("Display");tap("Mode")
+assert(not MRFKillDeathHUD:IsShown())
+kind="arena";fire("PLAYER_ENTERING_WORLD");assert(MRFKillDeathHUD:IsShown())
+C_PvP=nil
+function UnitFullName() return "Twin","Home" end
+function GetNumBattlefieldScores() return 2 end
+local other="Twin-Elsewhere"
+function GetBattlefieldScore(i)
+  if i==1 then return other,99,50,0,nil,0 end
+  return "Twin-Home",3,4,1,nil,0
+end
+assert(M.currentMatchScore().blows==3)
+other="Twin"
+function UnitFullName() return "Twin" end
+assert(not M.currentMatchScore())
+fire("UPDATE_BATTLEFIELD_SCORE");assert(shown("KB ?") and not shown("KB 5"))
+""")
+print("0.35.0 scoreboard mode, separate counter sets, instance transitions, exact player identity and missing data passed.")

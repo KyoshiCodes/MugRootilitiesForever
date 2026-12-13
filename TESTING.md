@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.34.0 development package
+### 0.35.0 development package
+
+1. Open /mrf kd and check that Personal records retains the previous scope and counters. Choose Auto switch in matches, then enter a battleground and compare the HUD with your own scoreboard row.
+2. Toggle honorable kills, damage and healing independently. Check the display before scores arrive and when a value is unavailable. Leave the instance and check that personal counters return.
+3. Try Current match only in an arena and outside PvP. Check both themes and size at the default transparent setting. Verify finished match reports still save and match numbers stay separate from /mrf stats.
+
+### 0.34.0 live package
 
 1. Open /mrf kd, enable PvP HUD and check that kills, deaths and K/D fit on one transparent line. Try Dim and Dark, both themes, moving it and scaling it with the HUD Editor. Add extra counters, then hide them all.
 2. Compare the HUD with /mrf stats after a confirmed kill and a player-attributed death. Switch the scope and check zero deaths, unattributed deaths and global streak counters. Reload to check settings and the This login scope.
 3. Rename two saved itineraries from Names. Confirm their labels in Trip, Progress and the travel HUD. Clear a name and confirm stops and visit markers remain unchanged.
 
-### 0.33.0 live package
+### 0.33.0 regression checks
 
 1. Open /mrf itinerary hud and confirm Off. Save two stops. Switch to Saved trip and check the next unvisited stop and progress. Mark a visit and check the update. Fold, open Progress, drag and change the MRF theme.
 2. Switch to Active route. Launch an MRF itinerary and compare the current stop and estimate with Shortest Path. Check planning, combat, stop completion and cancellation. Start a route from another addon and verify Active route stays hidden.

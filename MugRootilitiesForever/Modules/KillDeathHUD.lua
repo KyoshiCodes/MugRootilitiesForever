@@ -5,6 +5,9 @@ M.file("pvp",function()
   char.kdHUD=char.kdHUD or {show={k=true,d=true,ratio=true},scope=1,shade=1}
   local cfg=char.kdHUD
   local scopes={"All PvP","World","BG / arena","This login"}
+  local modes={"Personal records","Auto switch in matches","Current match only"}
+  cfg.mode=cfg.mode or 1
+  cfg.match=cfg.match or {k=true,d=true,ratio=true}
   local shades={"Transparent","Dim","Dark"}
   local alphas={0,.35,.78}
   local hud,view,background,button,labels
@@ -23,7 +26,38 @@ M.file("pvp",function()
     {"unknown","Unattributed deaths","Unk",function(_,all) return all.unresolved or 0 end,"Recorded unresolved PvP deaths across all scopes. Excluded from K/D."},
   }
 
-  local function shownStats()
+  local function compact(n)
+    if type(n)~="number" or n~=n then return "?" end
+    if n>=1000000 then return ("%.1fM"):format(n/1000000) end
+    if n>=1000 then return ("%.1fk"):format(n/1000) end
+    return tostring(n)
+  end
+  local matchCounters={
+    {"k","Killing blows","KB",function(s) return compact(s.blows) end,"Killing blows on the current scoreboard."},
+    {"d","Scoreboard deaths","D",function(s) return compact(s.deaths) end,"All player deaths shown on the current scoreboard."},
+    {"ratio","Match K/D","K/D",function(s)
+      if not s.blows or not s.deaths then return "?" end
+      if s.deaths==0 then return "—" end
+      local ratio=s.blows/s.deaths
+      return ratio>999 and "999+" or ("%.2f"):format(ratio)
+    end,"Killing blows divided by scoreboard deaths. A dash indicates zero deaths."},
+    {"hk","Honorable kills","HK",function(s) return compact(s.hk) end,"Honorable kills from the current scoreboard."},
+    {"damage","Damage","Dmg",function(s) return compact(s.damage) end,"Damage from the current scoreboard."},
+    {"healing","Healing","Heal",function(s) return compact(s.healing) end,"Healing from the current scoreboard."},
+  }
+  local function inMatch()
+    local _,kind=R(IsInInstance)
+    return kind=="pvp" or kind=="arena"
+  end
+  local function shownStats(match)
+    if match then
+      local score=R(M.currentMatchScore) or {}
+      local result={}
+      for _,entry in ipairs(matchCounters) do
+        if cfg.match[entry[1]] then result[#result+1]={entry[3],entry[4](score),entry[1]} end
+      end
+      return result
+    end
     local scope,all=M.personalPvPStats(cfg.scope)
     local result={}
     for _,entry in ipairs(counters) do
@@ -34,10 +68,13 @@ M.file("pvp",function()
     return result
   end
 
-  function M.updateKD()
+  function M.updateKD(scoreEvent)
     if not hud then return end
+    local match=cfg.mode~=1 and inMatch()
+    if scoreEvent and not match then return end
     if not cfg.on then M.hudShow(hud,false); return end
-    local cells=shownStats()
+    if cfg.mode==3 and not match then M.hudShow(hud,false); return end
+    local cells=shownStats(match)
     local width=math.max(1,math.min(3,#cells))*66
     local height=math.max(1,math.ceil(#cells/3))*19+4
     hud:SetSize(width,height)
@@ -78,9 +115,12 @@ M.file("pvp",function()
     end)
     button:SetScript("OnEnter",function()
       GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
-      GameTooltip:SetText("PvP stats    •    "..scopes[cfg.scope])
-      for _,entry in ipairs(counters) do
-        if cfg.show[entry[1]] then GameTooltip:AddLine(entry[3].."   "..entry[5],1,1,1,true) end
+      local match=cfg.mode~=1 and inMatch()
+      GameTooltip:SetText("PvP stats    •    "..(match and "Current match scoreboard" or scopes[cfg.scope]))
+      local set=match and matchCounters or counters
+      local chosen=match and cfg.match or cfg.show
+      for _,entry in ipairs(set) do
+        if chosen[entry[1]] then GameTooltip:AddLine(entry[3].."   "..entry[5],1,1,1,true) end
       end
       GameTooltip:AddLine("Left-click for PvP results. Right-click for settings. Shift-drag to move.",.8,.85,1,true)
       GameTooltip:Show()
@@ -97,16 +137,19 @@ M.file("pvp",function()
   end
 
   local function build(v)
-    if v.tab==2 then
+    if v.tab==2 or v.tab==3 then
       local rows={}
-      for _,entry in ipairs(counters) do
+      local set=v.tab==3 and matchCounters or counters
+      local chosen=v.tab==3 and cfg.match or cfg.show
+      for _,entry in ipairs(set) do
         local key=entry[1]
-        rows[#rows+1]={entry[2].."    •    "..(cfg.show[key] and "Shown" or "Hidden"),entry[5],function()
-          cfg.show[key]=not cfg.show[key] or nil
+        rows[#rows+1]={entry[2].."    •    "..(chosen[key] and "Shown" or "Hidden"),entry[5],function()
+          chosen[key]=not chosen[key] or nil
           M.updateKD()
         end}
       end
-      return rows,"PvP HUD counters","Pick up to seven counters. The overlay adds rows only as needed."
+      return rows,v.tab==3 and "Current match counters" or "Personal record counters",
+        "The overlay adds rows only as needed. Missing scoreboard values show a question mark."
     end
     return {
       {"PvP HUD    •    "..(cfg.on and "On" or "Off"),"Click to toggle the overlay.",function()
@@ -114,7 +157,11 @@ M.file("pvp",function()
         if cfg.on then makeHUD() end
         M.updateKD()
       end},
-      {"Scope    •    "..scopes[cfg.scope],"Choose the counters' kill and death scope.",function()
+      {"Mode    •    "..modes[cfg.mode],"Click to choose when the HUD uses the live scoreboard.",function()
+        cfg.mode=cfg.mode%#modes+1
+        M.updateKD()
+      end},
+      {"Scope    •    "..scopes[cfg.scope],"Choose the scope for personal records.",function()
         cfg.scope=cfg.scope%#scopes+1
         M.updateKD()
       end},
@@ -127,7 +174,7 @@ M.file("pvp",function()
 
   function M.kdOpen()
     if not view then
-      view=M.sheet("KD","MRF   /   PvP Stats HUD",{"Display","Counters"},build)
+      view=M.sheet("KD","MRF   /   PvP Stats HUD",{"Display","Counters","Match counters"},build)
       M.btn(view.frame,277,489,145,"PvP statistics",function() view.frame:Hide(); M.statsOpen() end)
     end
     view.open(1)

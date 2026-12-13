@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.34.0 · WoW Forever · interface 16001**
+**0.35.0 · WoW Forever · interface 16001**
+
+### New in 0.35.0
+
+**/mrf kd → Display → Mode** selects Personal records, Auto switch in matches, or Current match only. Match mode uses your current WoW battleground or arena scoreboard. **Match counters** lets you choose killing blows, scoreboard deaths, K/D, honorable kills, damage and healing independently of your personal counters.
+
+Unknown scoreboard values appear as a question mark. Match values update on scoreboard events and clear when leaving the instance. Personal records still use MRF's attributed PvP results. In match mode K/D uses scoreboard deaths, which can differ from attributed deaths.
 
 ### New in 0.34.0
 

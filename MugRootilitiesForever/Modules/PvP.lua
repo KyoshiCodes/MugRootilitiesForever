@@ -322,14 +322,23 @@ M.file("pvp",function()
     local player,realm=R(UnitFullName,"player")
     player=player or R(UnitName,"player")
     if not player then return end
+    if not realm or realm=="" then realm=R(GetNormalizedRealmName) end
     local full=realm and realm~="" and player.."-"..realm
+    local candidate,matches
     for i=1,R(GetNumBattlefieldScores) or 0 do
       local name,k,h,d,_,team,_,_,_,_,damage,healing=R(GetBattlefieldScore,i)
-      if name and (name==player or name==full) and k then
-        return {blows=k,hk=h,deaths=d,damage=damage,healing=healing,side=team}
+      if type(name)=="string" then
+        local row={blows=k,hk=h,deaths=d,damage=damage,healing=healing,side=team}
+        if full and name==full and k~=nil then return row end
+        if name==player or name:match("^([^-]+)%-")==player then
+          matches=(matches or 0)+1
+          if name==player and k~=nil then candidate=row end
+        end
       end
     end
+    if matches==1 then return candidate end
   end
+  M.currentMatchScore=score
   local function scoreText(s)
     return ("%s final   •   %s HK   •   %s deaths   •   %s damage   •   %s healing"):format(
       s.blows or "?",s.hk or "?",s.deaths or "?",s.damage or "?",s.healing or "?")
@@ -456,7 +465,11 @@ M.file("pvp",function()
   for _,ev in ipairs({"PLAYER_LOGIN","PLAYER_PVP_KILLS_CHANGED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_DEAD","PARTY_KILL","PLAYER_TARGET_CHANGED","PLAYER_ENTERING_WORLD","UPDATE_BATTLEFIELD_SCORE","PVP_MATCH_COMPLETE"}) do pcall(f.RegisterEvent,f,ev) end
   f:SetScript("OnEvent",function(_,ev,a,b)
     if ev=="PLAYER_LOGIN" or ev=="PLAYER_PVP_KILLS_CHANGED" then hk()
-    elseif ev=="UPDATE_BATTLEFIELD_SCORE" or ev=="PVP_MATCH_COMPLETE" then captureMatch()
+    elseif ev=="UPDATE_BATTLEFIELD_SCORE" or ev=="PVP_MATCH_COMPLETE" then
+      captureMatch()
+      if M.updateKD then M.updateKD(true) end
+    elseif ev=="PLAYER_ENTERING_WORLD" then
+      if M.updateKD then M.updateKD() end
     elseif ev=="PLAYER_REGEN_DISABLED" then
       fight={controls={},recent={},report={events={},cc=0,used=0,casts=0,area=R(GetZoneText) or "Unknown"},focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target"); M.sampleControls()
     elseif ev=="PLAYER_TARGET_CHANGED" then notice("target")

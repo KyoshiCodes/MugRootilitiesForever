@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.33.0 is live with all 102 previous addon files backed up. Keep 0.34.0 separate until requested.
+0.34.0 is live with all 102 previous addon files backed up. Keep 0.35.0 separate until requested.
+
+0.35.0 extends KillDeathHUD.lua with a separate match counter set and modes. PvP.lua exposes the existing score reader and guards ambiguous legacy names. Test scoreboard updates, missing fields and arena/battleground transitions in WoW using TESTING.md.
 
 0.34.0 adds KillDeathHUD.lua after PvPStats.lua. The overlay uses PvPStats scopes, existing attribution and event-driven updates. It starts off and uses a transparent background. MRFCharacter.kdHUD stores choices. Itinerary names live in MRFCharacter.itinerary.names. Test real combat and visual legibility with TESTING.md.
 
