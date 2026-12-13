@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.28.0 is live with all 99 previous addon files backed up. Keep 0.29.0 separate until requested.
+0.29.0 is live with all 100 previous addon files backed up. Keep 0.30.0 separate until requested.
+
+0.30.0 extends Quest Rewards and Gear. MRFCharacter.rewardPlan holds picks and turn-in shortcut settings. Weapon scoring compares stat totals only. Two-hand comparisons use both occupied slots, and off-hand comparisons require a compatible main hand. Live tests should check the prompt with actual quest events and both appearances.
 
 0.29.0 adds QuestRewards.lua under Class Planner and PvPProviders.lua under PvP. Quest rewards use supported stat deltas. Details recap reads provider segments separately from MRF combat. Objectives reads the client top-center set while visible. Use TESTING.md for real client API checks.
 

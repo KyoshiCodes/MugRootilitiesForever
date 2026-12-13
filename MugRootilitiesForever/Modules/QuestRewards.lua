@@ -1,8 +1,11 @@
 local _,M=...
 local R=M.read
 M.file("plan",function()
-  local view,pvp
+  local view,pvp,prompt,queued
   local char=MRFCharacter
+  char.rewardPlan=char.rewardPlan or {picks={}}
+  local settings=char.rewardPlan
+  local picks=settings.picks
   local function context()
     if QuestFrameRewardPanel and R(QuestFrameRewardPanel.IsShown,QuestFrameRewardPanel) then
       return R(GetQuestID),R(GetTitleText) or "Current turn-in",true
@@ -53,46 +56,130 @@ M.file("plan",function()
     return rows,id,title,turn
   end
 
-  local function build()
+  local function storePick(id,title,entry)
+    if not id or not entry.id then return end
+    if picks[id] and picks[id].item==entry.id and picks[id].kind==entry.kind then
+      picks[id]=nil
+      return
+    end
+    local count=0
+    for _ in pairs(picks) do count=count+1 end
+    if count>=30 and not picks[id] then M.say("Reward plan full. Remove a saved plan first."); return end
+    picks[id]={item=entry.id,title=title,itemName=entry.name,kind=entry.kind}
+  end
+
+  local function planRows()
+    local rows={}
+    for id,pick in pairs(picks) do
+      local completed=R(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted or IsQuestFlaggedCompleted,id)
+      local state=completed and "Quest completed" or "Completion not confirmed"
+      local count=R(C_Item and C_Item.GetItemCount or GetItemCount,pick.item,false)
+      rows[#rows+1]={pick.title,pick.itemName.."    •    "..state.."    •    Carried "..(count or "?"),
+        function(mouse)
+          if mouse=="RightButton" then picks[id]=nil
+          else view.select(1) end
+        end,"Quest #"..id.."    •    "..(pick.kind=="choice" and "Choice" or "Guaranteed")..
+          "\nSelect this quest in the Quest Log before using Compare.",link="item:"..pick.item}
+    end
+    table.sort(rows,function(a,b) return a[1]<b[1] end)
+    if #rows==0 then rows[1]={"No reward plans","Click a reward in Compare to remember it here."} end
+    return rows,"Planned rewards    •    "..#rows.." / 30","Right-click to forget. Quest completion does not confirm which item was chosen."
+  end
+
+  local function refreshPrompt()
+    if not prompt then return end
+    local id,title,turn=context()
+    local hasRewards=false
+    if settings.prompt and not R(InCombatLockdown) and id and turn then
+      hasRewards=(R(GetNumQuestChoices) or 0)+(R(GetNumQuestRewards) or 0)>0
+    end
+    if hasRewards then prompt.caption:SetText(M.icon(M.logo,16).."Compare rewards    •    "..title) end
+    M.hudShow(prompt,not not hasRewards)
+  end
+
+  local function optionRows()
+    return {{"Turn-in shortcut    •    "..(settings.prompt and "On" or "Off"),
+      "Shows a compact MRF shortcut while the quest reward panel is open.",function()
+        settings.prompt=not settings.prompt; refreshPrompt()
+      end}},"Quest reward settings","Use the HUD editor or shift-drag to move the shortcut."
+  end
+
+  local function build(v)
+    view.sort:SetShown(v.tab==1)
+    if v.tab==2 then return planRows() end
+    if v.tab==3 then return optionRows() end
     local rewards,id,title,turn=M.visibleQuestRewards()
     local rows={}
     local priority=char.gearPriority
     if char.gearAuto then priority=M.talentPriority(M.scanTalents()) end
     for _,entry in ipairs(rewards) do
-      local a,b
-      if entry.id and entry.usable~=false and entry.usable~=0 then a,b=M.wishScores(entry.id,priority) end
-      entry.a,entry.b=a,b
+      if entry.usable==false or entry.usable==0 then
+        entry.reason="Reported unusable"
+      elseif entry.id then
+        entry.comparison,entry.reason=M.rewardComparison(entry.id,entry.link,priority,pvp and 2 or 1)
+      end
     end
     table.sort(rewards,function(a,b)
       if a.kind~=b.kind then return a.kind=="choice" end
-      local x,y=pvp and a.b or a.a,pvp and b.b or b.a
-      if x~=y then return (x or -math.huge)>(y or -math.huge) end
+      local x=a.comparison and a.comparison.rank or -math.huge
+      local y=b.comparison and b.comparison.rank or -math.huge
+      if x~=y then return x>y end
       return a.index<b.index
     end)
     for _,entry in ipairs(rewards) do
-      local note=entry.a and ("Leveling %+.1f    •    PvP %+.1f"):format(entry.a,entry.b)
-        or (entry.usable==false or entry.usable==0) and "Reported unusable" or "No supported, cached comparison"
+      local compared=entry.comparison
+      local note=compared and ("Leveling %+.1f    •    PvP %+.1f    •    %s"):format(compared.a,compared.b,compared.slot)
+        or entry.reason or "No supported, cached comparison"
+      local detail=compared and ("Compared with "..compared.replaces.."\n"..(compared.changes~="" and compared.changes or "Equal tracked stats")) or note
       local source=entry.kind=="choice" and "Choose one" or "Guaranteed"
-      rows[#rows+1]={M.icon(entry.icon)..entry.name.." ×"..entry.qty.."    •    "..source,note,
+      local planned=picks[id] and picks[id].item==entry.id and picks[id].kind==entry.kind
+      rows[#rows+1]={M.icon(entry.icon)..entry.name.." ×"..entry.qty.."    •    "..source..(planned and "    •    Planned" or ""),note,
         function(mouse)
-          if mouse=="RightButton" and entry.id and M.addWish then
-            M.addWish(entry.id,source.." quest reward    •    "..title)
-            if char.hub and char.hub.wishes[entry.id] then M.say("Saved "..entry.name.." to Wishlist.") end
-          end
-        end,note.."\nRight-click to save a target when Dashboard is enabled.",link=entry.link}
+          if mouse=="RightButton" then
+            if entry.id and M.addWish then
+              M.addWish(entry.id,source.." quest reward    •    "..title)
+              if char.hub and char.hub.wishes[entry.id] then M.say("Saved "..entry.name.." to Wishlist.") end
+            end
+          else storePick(id,title,entry) end
+        end,detail.."\nClick to toggle plan. Right-click for Wishlist.",link=entry.link}
     end
     if #rows==0 then rows[1]={"No item rewards visible","Select a quest in the quest log or open its turn-in window, then refresh."} end
     view.sort:SetText(pvp and "PvP ranking" or "Leveling ranking")
     return rows,(title or "Quest rewards").."    •    "..(turn and "Turn-in" or priority),
       "Choices rank separately from guaranteed rewards. Inspect effects, restrictions and set bonuses before choosing."
   end
-  function M.rewardOpen()
+  function M.rewardOpen(tab)
     if not view then
-      view=M.sheet("QuestRewards","MRF   /   Quest Rewards",{"Compare"},build)
+      view=M.sheet("QuestRewards","MRF   /   Quest Rewards",{"Compare","Planned","Settings"},build)
       view.sort=M.btn(view.frame,276,489,103,"Leveling ranking",function() pvp=not pvp; view.refresh() end)
       M.btn(view.frame,382,489,102,"Wishlist",function() if M.hubOpen then view.frame:Hide(); M.hubOpen(5) end end)
       M.btn(view.frame,488,489,103,"Refresh",view.refresh)
     end
-    view.open(1)
+    view.open(tab or 1)
   end
+
+  prompt=M.strip("MRFRewardPrompt",settings,315,29,310,148)
+  local button=M.control(prompt)
+  button:SetSize(311,25)
+  button:SetPoint("TOPLEFT",2,-2)
+  prompt.caption=M.flat(button,6,4,301,"GameFontHighlightSmall")
+  button:SetScript("OnClick",function() M.rewardOpen() end)
+  button:RegisterForDrag("LeftButton")
+  button:SetScript("OnDragStart",function() if R(IsShiftKeyDown) then prompt:StartMoving() end end)
+  button:SetScript("OnDragStop",function()
+    local stop=prompt:GetScript("OnDragStop")
+    if stop then stop(prompt) end
+  end)
+  local watch=CreateFrame("Frame")
+  for _,event in ipairs({"QUEST_COMPLETE","QUEST_FINISHED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do
+    watch:RegisterEvent(event)
+  end
+  watch:SetScript("OnEvent",function(_,event)
+    if event=="QUEST_FINISHED" or event=="PLAYER_REGEN_DISABLED" then M.hudShow(prompt,false); return end
+    if not settings.prompt or queued then return end
+    if C_Timer and C_Timer.After then
+      queued=true
+      C_Timer.After(.1,function() queued=false; refreshPrompt() end)
+    else refreshPrompt() end
+  end)
 end)

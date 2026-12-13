@@ -1,6 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**0.29.0 · WoW Forever · interface 16001**
+**0.30.0 · WoW Forever · interface 16001**
+
+### New in 0.30.0
+
+**/mrf rewards** shows the equipped item or items used for each comparison. Hover a reward to see the stat changes. The selected leveling or PvP mode chooses which supported slot to compare. A two-handed reward is compared with both occupied hand slots. Off-hand rewards are left unscored while a two-handed main hand is equipped. Scores cover the existing weighted attributes and leave weapon DPS, effects, and set bonuses to your judgment.
+
+Click a reward to remember one preferred item per quest. The Planned tab keeps up to 30 quests per character and shows quest completion and current carried count separately. Right-click a planned quest to forget it. Right-clicking a reward in Compare still opens the Wishlist workflow.
+
+Settings includes an optional turn-in shortcut. It appears while a quest item reward panel is open, outside combat. Click it to open the comparison. Position it with the HUD editor or shift-drag. Use WoW's quest window to choose and claim the reward.
 
 ### New in 0.29.0
 

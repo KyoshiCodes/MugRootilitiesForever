@@ -8,6 +8,9 @@ M.file("plan",function()
   local slots={HEAD={"Head",1},NECK={"Neck",2},SHOULDER={"Shoulder",3},CLOAK={"Back",15},CHEST={"Chest",5},
     ROBE={"Chest",5},WRIST={"Wrist",9},HAND={"Hands",10},WAIST={"Waist",6},LEGS={"Legs",7},
     FEET={"Feet",8},FINGER={"Finger",11,12},TRINKET={"Trinket",13,14},RANGED={"Ranged",18},RANGEDRIGHT={"Ranged",18}}
+  local weaponSlots={WEAPON={"Main hand",16},WEAPONMAINHAND={"Main hand",16},
+    WEAPONOFFHAND={"Off hand",17},SHIELD={"Off hand",17},HOLDABLE={"Off hand",17},
+    ["2HWEAPON"]={"Main hand and off hand",16,17},THROWN={"Ranged",18}}
   local db=MRFCharacter
   db.gearPriority=db.gearPriority or defaults[class] or "Stamina"
   local view
@@ -23,12 +26,13 @@ M.file("plan",function()
     for _,key in ipairs(stats) do out[key]=raw["ITEM_MOD_"..key:upper().."_SHORT"] or raw[key] or 0 end
     return out
   end
-  local function info(link)
+  local function info(link,weapons)
     local name,_,_,ilvl,need,_,_,_,loc,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,link)
     if not name or not loc then return end
-    local slot=slots[loc:gsub("^INVTYPE_","")]
+    local equip=loc:gsub("^INVTYPE_","")
+    local slot=slots[equip] or weapons and weaponSlots[equip]
     if not slot then return end
-    return {name=name,link=link,ilvl=ilvl or 0,need=need or 0,slot=slot,icon=icon,stats=values(link)}
+    return {name=name,link=link,ilvl=ilvl or 0,need=need or 0,slot=slot,equip=equip,icon=icon,stats=values(link)}
   end
   local function score(item,kind,priority)
     if kind==3 then
@@ -73,6 +77,61 @@ M.file("plan",function()
       end
     end
     return best[1],best[2]
+  end
+  function M.rewardComparison(id,link,priority,kind)
+    if R(InCombatLockdown) then return nil,"Compare after combat" end
+    if not link then
+      local _,cached=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+      link=cached
+    end
+    local item=link and info(link,true)
+    if not item or not item.stats then return nil,"No supported, cached comparison" end
+    if item.need>(R(UnitLevel,"player") or 0) then return nil,"Requires level "..item.need end
+
+    local wornMain=R(GetInventoryItemLink,"player",16)
+    local _,_,_,_,_,_,_,_,mainSlot=R(C_Item and C_Item.GetItemInfo or GetItemInfo,wornMain)
+    if item.slot[2]==17 and wornMain and (not mainSlot or mainSlot=="INVTYPE_2HWEAPON") then
+      return nil,"Off hand needs a compatible main hand"
+    end
+
+    local candidates={}
+    if item.equip=="2HWEAPON" then
+      candidates[1]={16,17}
+    else
+      for i=2,#item.slot do candidates[#candidates+1]={item.slot[i]} end
+    end
+    local chosen
+    for _,changed in ipairs(candidates) do
+      local baseline={stats={}}
+      for _,key in ipairs(stats) do baseline.stats[key]=0 end
+      local labels={}
+      local comparable=true
+      for _,slot in ipairs(changed) do
+        local old=R(GetInventoryItemLink,"player",slot)
+        if old then
+          local equipped=info(old,true)
+          if not equipped or not equipped.stats then comparable=false; break end
+          if equipped.link==item.link or id and tonumber(old:match("item:(%d+)"))==id then return nil,"Already equipped" end
+          labels[#labels+1]=equipped.name
+          for _,key in ipairs(stats) do baseline.stats[key]=baseline.stats[key]+equipped.stats[key] end
+        else labels[#labels+1]="Empty slot "..slot end
+      end
+      if comparable then
+        local a=score(item,1,priority)-score(baseline,1,priority)
+        local b=score(item,2,priority)-score(baseline,2,priority)
+        local rank=kind==2 and b or a
+        if not chosen or rank>chosen.rank then
+          local changes={}
+          for _,key in ipairs(stats) do
+            local delta=item.stats[key]-baseline.stats[key]
+            if delta~=0 then changes[#changes+1]=("%+d %s"):format(delta,key) end
+          end
+          chosen={a=a,b=b,rank=rank,replaces=table.concat(labels," + "),changes=table.concat(changes,"   "),slot=item.slot[1]}
+        end
+      end
+    end
+    if not chosen then return nil,"Equipped comparison data unavailable" end
+    return chosen
   end
   local function enchants(priority,tree)
     local selected=({

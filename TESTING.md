@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.29.0 development package
+### 0.30.0 development package
+
+1. Compare quest rewards from a selected quest and a turn-in. Hover weapon and ring rewards. For a two-hander, verify both occupied hand items are listed. Try an off-hand reward while carrying a two-handed main hand. Compare leveling and PvP with different equipped rings.
+2. Click a reward to plan it. Pick a different reward from the same quest, then reload. Confirm only the latest planned item remains. Turn in a quest and check that completion and carried quantities are independent. Remove the test plan.
+3. Enable the turn-in shortcut in Settings. Open and close a turn-in with item rewards. Check the overlay location, combat visibility, and native quest controls. Disable the shortcut afterward if desired.
+
+### 0.29.0 live package
 
 1. Select a quest with gear choices and guaranteed items. Open /mrf rewards and switch ranking modes. Compare against your equipped stats and check an unusable or uncached item. Save a test reward to Wishlist, then open a quest turn-in and refresh. The native quest window handles reward selection and turn-in.
 2. With Details enabled, finish a fight and open /mrf details recap. Select the matching Details segment manually and compare personal damage and healing. Hide or disable Details and check the absent-provider view.
 3. Enter a battleground and open /mrf objectives. Verify supported scores and bars update alongside the game. Leave the instance and check the outside-match message. Compare Capping timers separately.
 
-### 0.28.0 live package
+### 0.28.0 regression checks
 
 1. Set a Bag Desk supply target, open /mrf receipt settings and turn on HUD. Loot several stacks quickly and verify the shown quantity and shortage against your bags. Cause an unrelated pickup to check Tracked pickups and All personal loot. Loot with a party member and confirm their pickups do not appear.
 2. Verify the tooltip and Bag Desk link. Fold and expand, move the receipt in HUD Editor, switch appearance themes and check visibility modes. Check expiration and inspect Recent after the HUD disappears.

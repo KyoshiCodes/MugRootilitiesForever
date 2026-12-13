@@ -287,7 +287,7 @@ local cmd=SlashCmdList.MUGROOTILITIESFOREVER
 local function tap(label,mouse)
  for i=#frames,1,-1 do
   local b=frames[i]
-  if b:IsVisible() and type(rawget(b,"text"))=="string" and ((label~="PvP" and label~="Layers") or b.text==label) and b.text:find(label,1,true) then
+  if b:IsVisible() and type(rawget(b,"text"))=="string" and ((label~="PvP" and label~="Layers" and label~="Planned") or b.text==label) and b.text:find(label,1,true) then
     if not b.scripts.OnClick then b=b.parent end
     if b.scripts and b.scripts.OnClick then b.scripts.OnClick(b,mouse or "LeftButton");return end
   end
@@ -1425,3 +1425,55 @@ cmd("details recap");tap("Test fight");assert(visible("Personal damage") and vis
 tap("Back to Details segments");assert(visible("1 visible segments"))
 """)
 print("0.29.0 quest rewards, wishlist, objective visibility, and isolated Details totals passed.")
+
+l=boot()
+l.execute(ui7+"""
+local itemData={
+ [1]={"Old sword","INVTYPE_WEAPONMAINHAND",5,2},
+ [2]={"Old shield","INVTYPE_SHIELD",4,5},
+ [3]={"New two-hander","INVTYPE_2HWEAPON",12,5},
+ [4]={"New ring","INVTYPE_FINGER",6,3},
+ [5]={"Old ring","INVTYPE_FINGER",3,2},
+ [6]={"Strong ring","INVTYPE_FINGER",8,8},
+ [7]={"Off hand reward","INVTYPE_WEAPONOFFHAND",4,1},
+}
+local function id(link) return tonumber(tostring(link):match("%d+")) end
+function C_Item.GetItemInfo(link)
+  local n=id(link)
+  local data=itemData[n]
+  if data then return data[1],"item:"..n,2,20,1,"Weapon",nil,1,data[2],123,50 end
+end
+function GetItemStats(link)
+ local data=itemData[id(link)]
+ if data then return {Agility=data[3],Stamina=data[4]} end
+end
+local worn={[16]="item:1",[17]="item:2",[11]="item:5",[12]="item:6"}
+function GetInventoryItemLink(_,slot) return worn[slot] end
+local a=M.rewardComparison(3,"item:3","Agility",1)
+assert(a.a==2.5 and a.b==1 and a.replaces=="Old sword + Old shield")
+assert(a.changes:find("+3 Agility",1,true))
+local ring=M.rewardComparison(4,"item:4","Agility",2)
+assert(ring.replaces=="Old ring" and ring.b==4)
+worn[16],worn[17]="item:3",nil
+local check,reason=M.rewardComparison(7,"item:7","Agility",1)
+assert(not check and reason:find("compatible"))
+worn[16],worn[17]="item:1","item:2"
+C_QuestLog={GetSelectedQuest=function() return 42 end,GetTitleForQuestID=function() return "Trip reward" end}
+GetNumQuestLogChoices=function() return 2 end
+GetQuestLogChoiceInfo=function(i) local n=i+2;return itemData[n][1],123,1,2,true,n end
+cmd("rewards");tap("New two-hander")
+assert(MRFCharacter.rewardPlan.picks[42].item==3)
+tap("New ring");assert(MRFCharacter.rewardPlan.picks[42].item==4)
+tap("Planned");tap("Trip reward","RightButton")
+assert(not MRFCharacter.rewardPlan.picks[42])
+tap("Settings");tap("Turn-in shortcut")
+assert(MRFCharacter.rewardPlan.prompt and not MRFRewardPrompt:IsShown())
+QuestFrameRewardPanel={IsShown=function() return true end}
+GetQuestID=function() return 42 end
+GetTitleText=function() return "Trip reward" end
+GetNumQuestChoices=function() return 1 end
+C_Timer.After=function(_,fn) fn() end
+fire("QUEST_COMPLETE");assert(MRFRewardPrompt:IsShown())
+fire("QUEST_FINISHED");assert(not MRFRewardPrompt:IsShown())
+""")
+print("0.30.0 two-slot rewards, ring choices, off-hand safety, reward plans and turn-in prompt passed.")
