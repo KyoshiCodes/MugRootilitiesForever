@@ -1084,3 +1084,35 @@ cmd("combat");tap("Gulch");tap("Review full encounter");assert(MRFPanelCommand:I
 cmd("performance")
 """)
 print("0.20.0 workspace transitions, HUD preset undo, bank bags, wealth, map rates and combat drill-down passed.")
+
+l=boot()
+l.execute(ui7+"""
+local installed="2.0.17"
+function GetNumAddOns() return 1 end
+function GetAddOnInfo() return "OpenXP" end
+function GetAddOnMetadata() return installed end
+enabled.OpenXP=true
+local batch="MRF22;OpenXP:2.0.17:0123456789abcdef"
+cmd("provider review")
+for _,frame in ipairs(frames) do
+  if frame.parent==MRFPanelUpdates and frame.kind=="EditBox" then frame:SetText(batch); break end
+end
+tap("Import")
+tap("OpenXP","RightButton")
+assert(MRFCharacter.providerReview.OpenXP.result=="Verified")
+assert(M.importProviderReview(batch))
+assert(MRFCharacter.providerReview.OpenXP.result=="Verified")
+assert(not M.importProviderReview(batch..";OpenXP:2.0.17:0123456789abcdef"))
+assert(not M.importProviderReview("MRF22;;OpenXP:2.0.17:0123456789abcdef"))
+assert(not M.importProviderReview("MRF22;Unlisted:2.0.17:0123456789abcdef"))
+assert(MRFCharacter.providerReview.OpenXP.result=="Verified")
+assert(M.importProviderReview("MRF22;OpenXP:2.0.17:1123456789abcdef"))
+assert(MRFCharacter.providerReview.OpenXP.result==nil)
+installed="2.0.18"
+cmd("provider review");tap("OpenXP","RightButton")
+assert(MRFCharacter.providerReview.OpenXP.result==nil)
+installed="2.0.17"
+cmd("provider review");tap("OpenXP")
+assert(MRFPanelTravel:IsShown())
+""")
+print("0.22.0 provider import validation, results, changed fingerprints and version guards passed.")

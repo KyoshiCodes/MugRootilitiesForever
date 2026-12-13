@@ -143,3 +143,16 @@ with tempfile.TemporaryDirectory() as tmp:
         reviewed,_=updates.refresh(root)
         assert reviewed["OpenXP"]["change"]=="Unchanged" and not reviewed["OpenXP"]["providerCheck"]
 print("0.21.0 preserves same-version provider findings across scans until baseline acceptance.")
+
+base={"OpenXP":{"version":"2.0.17","hash":"main"},
+      "OpenXP_deDE":{"version":"2.0.17","hash":"old","providerCheck":"Check"},
+      "QuestieDB":{"version":"1.1.14","hash":"db","providerCheck":"Check"},
+      "Unsupported":{"version":"1.0","hash":"other","providerCheck":"Check"}}
+old=updates.game_review_batch(base)
+assert old.startswith("MRF22;QuestieDB:1.1.14:") and "OpenXP:2.0.17:" in old
+assert "OpenXP_deDE" not in old and "Unsupported" not in old
+base["OpenXP_deDE"]["hash"]="new"
+new=updates.game_review_batch(base)
+assert old.split(";")[1]==new.split(";")[1] and old!=new
+assert not updates.game_review_batch({"QuestieDB":{"version":"bad;payload","providerCheck":"Check"}})
+print("0.22.0 provider export groups submodules and fingerprints changes.")

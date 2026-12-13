@@ -48,7 +48,7 @@ class Companion:
         self.emblem=self.brand.subsample(5)
         tk.Label(bar,image=self.emblem,bg=BG).pack(side="left",padx=(0,12))
         tk.Label(bar,text="MRF   /   Companion",fg=LIME,bg=BG,font=("Segoe UI",18,"bold")).pack(side="left")
-        tk.Label(bar,text="FOREVER     •     0.21.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
+        tk.Label(bar,text="FOREVER     •     0.22.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
         self.tabs=ttk.Notebook(root)
         self.tabs.pack(fill="both",expand=True,padx=18,pady=(0,16))
         def tab(name):
@@ -83,6 +83,9 @@ class Companion:
         ttk.Combobox(line,textvariable=self.filter,state="readonly",values=("All","Review","Dependencies","Borrowed","Providers"),width=15).pack(side="left")
         for title,fn in (("Report",self.open_report),("Online scan",lambda:self.scan(True)),("Local scan",lambda:self.scan(False)),("Accept baseline",self.accept_baseline)):
             ttk.Button(line,text=title,command=fn).pack(side="right",padx=3)
+        batch=tk.Frame(f,bg=PANEL)
+        batch.pack(fill="x",padx=14,pady=(5,0))
+        ttk.Button(batch,text="Copy in-game checks",command=self.copy_game_review).pack(side="left")
         self.status=tk.StringVar(value="Online scan uses GitHub and optional CurseForge. No addon files are changed.")
         tk.Label(f,textvariable=self.status,fg=GOLD,bg=PANEL).pack(anchor="w",padx=16,pady=10)
         pane=tk.Frame(f,bg=BG)
@@ -140,6 +143,15 @@ class Companion:
             if d.get(key):lines.append(text+" • "+", ".join(d[key]))
         if d.get("providerCheck"): lines.append(d["providerCheck"])
         self.detail.set("    /    ".join(lines))
+
+    def copy_game_review(self):
+        batch=updates.game_review_batch(self.data)
+        if not batch:
+            self.status.set("No supported changed providers. Run a local scan against your review baseline.")
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(batch)
+        self.status.set("Copied provider checks. Paste and import in /mrf provider review.")
 
     def accept_baseline(self):
         if self.busy or not self.data:return

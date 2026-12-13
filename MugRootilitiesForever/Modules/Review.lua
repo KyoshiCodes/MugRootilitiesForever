@@ -33,11 +33,83 @@ local providers={
     "Add a Mastercraft target and check /mrf goals.",true},
   {"ElvUI_MerathilisUI","optional appearance",nil,"Check both MRF themes and the HUD editor."},
 }
+local providerActions={
+  Auctionator={"meter",function() M.workshopOpen() end},
+  GearQuestForever={"home",function() M.hubOpen(5) end},
+  QuestieDB={"meter",function() M.dropOpen() end},
+  OpenXP={"travel",function() M.action("travel") end},
+  ShortestPathForever={"travel",function() M.worldOpen() end},
+  Mastercraft={"goals",function() M.action("goals") end},
+  ElvUI_MerathilisUI={"style",function() M.action("style") end},
+}
+local function parseReview(text)
+  if #text>512 or text:sub(1,6)~="MRF22;" then return end
+  local body=text:sub(7)
+  if body=="" or body:sub(1,1)==";" or body:find(";;",1,true) or body:sub(-1)==";" then return end
+  local batch={}
+  for row in body:gmatch("[^;]+") do
+    local name,version,hash=row:match("^([A-Za-z_][A-Za-z0-9_]*):([%w._%-]+):([0-9a-f]+)$")
+    if not name or not providerActions[name] or batch[name] or #version>48 or #hash~=16 then return end
+    batch[name]={version=version,hash=hash}
+  end
+  return batch
+end
+
+function M.importProviderReview(text)
+  local batch=parseReview(text)
+  if not batch then return false end
+  local previous=MRFCharacter.providerReview or {}
+  for name,entry in pairs(batch) do
+    local old=previous[name]
+    if old and old.version==entry.version and old.hash==entry.hash then entry.result=old.result end
+  end
+  MRFCharacter.providerReview=batch
+  return true
+end
+
+local function reviewRows(v,now)
+  local rows,verified={},0
+  for _,provider in ipairs(providers) do
+    local name,feature,_,tip=unpack(provider)
+    local entry=(MRFCharacter.providerReview or {})[name]
+    if entry then
+      local ready=now[name]==entry.version and M.loaded(name)
+      local state=ready and (entry.result or "Pending") or "Check installed version and load state"
+      if state=="Verified" then verified=verified+1 end
+      local action=providerActions[name]
+      rows[#rows+1]={name.."    •    "..state,
+        entry.version.."    •    "..feature,nil,tip.."\nLeft-click to open the tool. Right-click to cycle the result."}
+      rows[#rows][3]=function(mouse)
+        if not ready then M.say("Load "..name.." "..entry.version.." before recording a result."); return end
+        if mouse=="RightButton" then
+          if entry.result=="Verified" then entry.result="Needs attention"
+          elseif entry.result then entry.result=nil
+          else entry.result="Verified" end
+        elseif not M.active[action[1]] then M.say("Enable "..M.byID[action[1]].title.." in Modules.")
+        else v.frame:Hide(); action[2]() end
+      end
+    end
+  end
+  local total=#rows
+  if total==0 then rows[1]={"No imported checks","In Companion, run a local scan and click Copy in-game checks."} end
+  return rows,("Provider review    •    %d / %d verified on this character"):format(verified,total)
+end
+
 local function versions(v)
   local now,old=inventory(),MRFAccount.versionBaseline or {}
   local rows={}
   local foot="Local comparison only. Use Check Updates.cmd for source checks. Hover for details."
-  if v.tab==1 then
+  if v.paste then
+    v.paste:SetShown(v.tab==7)
+    v.import:SetShown(v.tab==7)
+    v.save:SetShown(v.tab~=7)
+    v.refreshButton:SetShown(v.tab~=7)
+  end
+  if v.tab==7 then
+    local checks,summary=reviewRows(v,now)
+    return checks,summary,
+      "Paste the Companion checklist. Right-click a row after testing. Results follow the imported file fingerprint."
+  elseif v.tab==1 then
     for _,p in ipairs(pins) do
       local version=now[p[1]]
       local flag=version and version~=p[2] and "|cffffba69Review|r    •    " or ""
@@ -99,19 +171,29 @@ local function versions(v)
   end
   return rows,"Update Watch    •    Account baseline    "..(MRFAccount.versionDate or "Not set"),foot
 end
-function M.updatesOpen()
+function M.updatesOpen(tab)
   if not updates then
-    updates=M.sheet("Updates","MRF   /   Update Watch",{"Borrowed","Installed","Changes","Overlap","Dependencies","Providers"},versions)
-    M.btn(updates.frame,274,489,164,"Save baseline",function()
+    updates=M.sheet("Updates","MRF   /   Update Watch",{"Borrowed","Installed","Changes","Overlap","Dependencies","Providers","Review batch"},versions)
+    updates.save=M.btn(updates.frame,274,489,164,"Save baseline",function()
       local now=inventory()
       if not next(now) then M.say("No versions available."); return end
       MRFAccount.versionBaseline=now
       MRFAccount.versionDate=R(date,"%Y-%m-%d %H:%M") or "Saved"
       updates.refresh()
     end)
-    M.btn(updates.frame,448,489,140,"Refresh",updates.refresh)
+    updates.refreshButton=M.btn(updates.frame,448,489,140,"Refresh",updates.refresh)
+    updates.paste=M.entry(updates.frame,278,489,213,512)
+    updates.import=M.btn(updates.frame,500,489,90,"Import",function()
+      if not M.importProviderReview(updates.paste:GetText()) then
+        M.say("Paste a valid checklist from Companion. Your previous review is retained.")
+        return
+      end
+      updates.paste:SetText("")
+      updates.paste:ClearFocus()
+      updates.select(7)
+    end)
   end
-  updates.open(1)
+  updates.open(tab or 1)
 end
 
 M.file("plan",function()

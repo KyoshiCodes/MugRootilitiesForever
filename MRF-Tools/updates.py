@@ -39,6 +39,29 @@ def provider_check(name):
     return ""
 
 
+GAME_REVIEW = ("Auctionator","GearQuestForever","QuestieDB","OpenXP","ShortestPathForever",
+               "Mastercraft","ElvUI_MerathilisUI")
+
+
+def game_review_batch(addons):
+    rows=[]
+    for name in GAME_REVIEW:
+        entry=addons.get(name)
+        if not entry or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,48}",entry.get("version","")):
+            continue
+        family={name:entry}
+        if name in ("OpenXP","GearQuestForever"):
+            family.update((key,d) for key,d in addons.items() if key.startswith(name+"_"))
+        if not any(d.get("providerCheck") for d in family.values()):
+            continue
+        signature=hashlib.sha256()
+        for key,d in sorted(family.items()):
+            signature.update((key+":"+d["hash"]+"\n").encode())
+        rows.append(f"{name}:{entry['version']}:{signature.hexdigest()[:16]}")
+    message="MRF22;"+";".join(rows)
+    return message if rows and len(message)<=512 else ""
+
+
 def baseline_entries(addons):
     return {name:{"version":d.get("version",""),"hash":d.get("hash","")}
             for name,d in addons.items()}

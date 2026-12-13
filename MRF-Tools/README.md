@@ -1,4 +1,6 @@
-# MRF Companion · 0.21.0
+# MRF Companion · 0.22.0
+
+After a local scan, click **Copy in-game checks** in Update Watch. Paste and import the checklist in **/mrf provider review**. It includes changed Auctionator, GearQuest, QuestieDB, OpenXP, ShortestPathForever, Mastercraft and MerathilisUI providers with usable version metadata. OpenXP language and GearQuest class-module updates contribute to their parent's check. Each row opens its MRF feature and stores a manual result on the current character. Copy before accepting the desktop baseline so the changed providers remain in the batch.
 
 Update Watch keeps its comparison baseline across scans. The first scan in this version uses the previous saved inventory if available. **Providers** lists changes to addons that supply MRF features. Select an addon to see its suggested in-game check. The HTML report includes removed folders and the comparison date. Once you have reviewed the changes, **Accept baseline** adopts the last scan. Dependency warnings and embedded-source differences stay visible when applicable. A scan reads addon files without changing them.
 

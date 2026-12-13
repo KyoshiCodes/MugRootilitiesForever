@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.21.0 · WoW Forever · interface 16001**
+**0.22.0 · WoW Forever · interface 16001**
+
+### New in 0.22.0
+
+Companion can copy changed provider checks into WoW. Run Update Watch and click **Copy in-game checks**. In **/mrf provider review**, paste into the field and click Import. Left-click an imported row to open the related MRF feature. After testing, right-click to cycle Pending, Verified and Needs attention. Results are saved on the current character. The installed provider version must match the import and the addon must be loaded.
+
+Each import replaces the checklist and retains results for identical entries. A new fingerprint clears a result even when the provider's version string stayed the same. Fingerprints are supplied by Companion and reflect the files it scanned. Reload WoW after updating providers and run a fresh scan before testing.
 
 ### New in 0.21.0
 

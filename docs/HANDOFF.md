@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.20.0 is live with all 95 previous files backed up. Keep 0.21.0 separate until requested.
+0.21.0 is live with all 96 previous files backed up. Keep 0.22.0 separate until requested.
+
+0.22.0 adds a provider checklist copied from Companion into /mrf provider review. Reviews are per character and keyed by imported provider version and file fingerprint. The normal workspace desktop launcher remains at the verified 0.21.0. Development desktop source lives in this checkout. Validate real check imports and provider actions with TESTING.md.
 
 0.21.0 adds a Providers tab and durable desktop update baseline. December 13 scan found 50 changed folders including MRF across 188 installed folders, with no missing third-party requirements. Tracked OneForAll changes were comment-only and HunterForever inputs matched. Check real provider behavior using TESTING.md. Do not commit the local inventory or generated report.
 
