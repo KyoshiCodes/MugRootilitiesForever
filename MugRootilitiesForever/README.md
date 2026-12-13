@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.38.0 · WoW Forever · interface 16001**
+**0.39.0 · WoW Forever · interface 16001**
+
+### New in 0.39.0
+
+**/mrf trip shopping** shows the active itinerary's vendor shopping lists and saved budget. Add a vendor through Errands to save the planned items, bundle quantities and historical prices with the stop. Requeueing the same vendor refreshes its shopping list and preserves its position and visit marker. Older stops gain a list when requeued from Errands.
+
+Shift-click a vendor in Errands Route for a preview, or in Itinerary Progress to review its saved list. Open the matching shop to see live coin prices, the remaining Bag Desk goals based on carried stock, and any gold shortfall for a complete quote. Partial quotes cover only the visible items with sufficient stock. Purchases still go through the WoW merchant. Trip shop is also available as a Field Dock shortcut.
 
 ### New in 0.38.0
 

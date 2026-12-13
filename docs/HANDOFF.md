@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.37.0 is live with a verified 0.36.0 backup. Keep 0.38.0 separate until requested.
+0.38.0 is live with a verified 0.37.0 backup. Keep 0.39.0 separate until requested.
+
+0.39.0 adds /mrf trip shopping and a saved shopping snapshot on itinerary vendor stops created or updated by Errands. Requeueing the same vendor replaces its shopping snapshot and keeps its visit state and place in the itinerary. Live quotes require the merchant name, map and recorded location to match. They use carried item counts from current Bag Desk goals, available coin offers and current gold. Shopping can be opened from All Tools, a Field Dock slot or a vendor row in Itinerary Progress. Verify actual merchant timing, counts and visual layout in TESTING.md.
 
 0.38.0 adds /mrf errands, available from All Tools and as a configurable Field Dock shortcut. Errands combines Quest Rewards, Bag Desk, Supply Run, account stock and the active Itinerary. It shows what still needs sourcing, prefers qualifying saved merchants on the current map, and stages each vendor once across multiple supply goals. Itinerary batching reports which requested stops were saved or already present, so Errands retains only overflow. Staging lasts for the current login. Test the command, vendor estimates and the layout in the Forever client using TESTING.md.
 

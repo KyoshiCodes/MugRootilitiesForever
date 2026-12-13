@@ -21,17 +21,20 @@ M.file("travel",function()
       and p.x+p.y>0
   end
 
+  function M.itineraryCurrent() return trip(),tripName(db.active) end
+
   local function save(p)
     if not valid(p) then return false end
     local stops=trip()
     for _,old in ipairs(stops) do
       if old.map==p.map and old.name==p.name and math.abs(old.x-p.x)+math.abs(old.y-p.y)<.001 then
+        if p.shopping then old.shopping=p.shopping end
         return false,true
       end
     end
     if #stops>=limit then return false end
     stops[#stops+1]={map=p.map,x=p.x,y=p.y,name=p.name,zone=p.zone or ("Map "..p.map),
-      icon=p.kind,detail=p.detail}
+      icon=p.kind,detail=p.detail,shopping=p.shopping}
     return true
   end
 
@@ -325,8 +328,12 @@ M.file("travel",function()
         rows[#rows+1]={M.icon(icons[p.icon] or 134269)..p.name,
           (p.visited and "Visited" or "Pending").."    •    "..stopNote(p),function(mouse)
             resetTrip=nil
-            if mouse=="RightButton" then M.navigateStop(p) else p.visited=not p.visited or nil end
-          end,"Click to toggle the visit marker. Right-click for directions."}
+            if mouse=="RightButton" then M.navigateStop(p)
+            elseif p.shopping and M.tripShoppingOpen and R(IsShiftKeyDown) then
+              view.frame:Hide(); M.tripShoppingOpen(p)
+            else p.visited=not p.visited or nil end
+          end,p.shopping and "Shift-click for shopping. Click to mark visited. Right-click for directions."
+            or "Click to toggle the visit marker. Right-click for directions."}
       end
       return rows,"Saved itinerary progress","Launch skips visited stops. Verified arrivals can mark stops when Shortest Path supports observation."
     elseif v.tab==5 then
@@ -364,8 +371,13 @@ M.file("travel",function()
       rows[3]={"Open World atlas","Alt-click an atlas destination to add it. Shift-click still saves to a farming circuit.",function()
         v.frame:Hide(); M.worldOpen()
       end}
+      if M.active.home and M.tripShoppingOpen then
+        rows[#rows+1]={"Trip shopping","Review the supply lists attached to the active trip.",function()
+          view.frame:Hide(); M.tripShoppingOpen()
+        end}
+      end
       if M.active.pack and M.supplyRunOpen then
-        rows[4]={"Open merchant catalog","Alt-click a saved merchant to add it.",function()
+        rows[#rows+1]={"Open merchant catalog","Alt-click a saved merchant to add it.",function()
           v.frame:Hide(); M.supplyRunOpen(4)
         end}
       end

@@ -60,10 +60,12 @@ M.file("home",function()
         local stop=data.vendors[key]
         if not stop then
           stop={key=key,point={map=vendor.map,x=vendor.x,y=vendor.y,name=vendor.name,zone=vendor.zone or ("Map "..vendor.map),
-            kind=3,detail="Errand planner    •    Supply vendor"},count=0}
+            kind=3,detail="Errand planner    •    Supply vendor",shopping={}},count=0}
           data.vendors[key]=stop
           data.points[#data.points+1]=stop
         end
+        stop.point.shopping[row.id]={name=best.offer.name,icon=best.offer.icon,need=row.left,
+          qty=best.qty,cost=best.cost,when=vendor.when}
         stop.count=stop.count+1
         stop.note=stop.count.." supply "..(stop.count==1 and "goal" or "goals")
         row.errand={stop=stop,offer=best.offer,cost=best.cost,qty=best.qty}
@@ -126,6 +128,9 @@ M.file("home",function()
           or "Enable Bag Desk to check supply goals.",function() v.select(3) end},
         {M.icon(134269).."Staged route",#chosen.." selected stops",function() v.select(4) end}
       }
+      if M.active.travel and M.tripShoppingOpen then
+        rows[#rows+1]={M.icon(133784).."Trip shopping","Check prices and bag progress at saved vendor stops.",open(M.tripShoppingOpen)}
+      end
       if M.worldOpen then rows[#rows+1]={M.icon(134269).."World atlas","Browse travel, quest and vendor locations.",open(M.worldOpen)} end
       if M.active.meter and M.workshopOpen then
         rows[#rows+1]={M.icon(136241).."Workshop","Review crafting requirements and material costs.",open(M.workshopOpen)}
@@ -172,10 +177,14 @@ M.file("home",function()
     else
       for _,entry in ipairs(chosen) do
         rows[#rows+1]={M.icon(134269)..entry.point.name,(entry.note or "Planned reward").."    •    "..directions(entry.point),
-          function(mouse) act(entry,mouse) end}
+          function(mouse)
+            if mouse~="RightButton" and entry.point.shopping and R(IsShiftKeyDown) and M.tripShoppingOpen then
+              view.frame:Hide(); M.tripShoppingOpen(entry.point)
+            else act(entry,mouse) end
+          end,entry.point.shopping and "Shift-click for the shopping list."}
       end
       if #rows==0 then rows[1]={"No stops staged","Choose mapped turn-ins or supply vendors to build a trip."} end
-      footer=M.active.travel and "Click to remove a stop. Right-click for directions." or "Enable Travel to save staged stops to an itinerary."
+      footer=M.active.travel and "Click to remove. Shift-click vendor for shopping. Right-click for directions." or "Enable Travel to save staged stops to an itinerary."
     end
     return rows,top,footer
   end

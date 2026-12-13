@@ -1839,3 +1839,62 @@ tap("Add to trip");assert(#trip==12 and trip[12].name=="Local shop" and shown("N
 off=boot('MRFCharacter={enabled={travel=false,pack=false,quests=false}}')
 off.execute(ui7+"""cmd("errands");assert(MRFPanelErrands:IsShown());tap("Route");assert(not M.itinerarySaveMany)""")
 print("0.38.0 Errands with PvP off, stock-aware quotes, vendor deduplication, partial capacity and disabled providers passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local x,carried,stock,cash,shift=.4,2,-1,200,false
+function IsShiftKeyDown() return shift end
+function UnitName(unit) if unit=="npc" then return "Trip merchant" end end
+function GetMoney() return cash end
+GetCoinTextureString=nil
+C_Map={GetBestMapForUnit=function() return 2 end,
+       GetPlayerMapPosition=function() return {GetXY=function() return x,.5 end} end,
+       GetMapInfo=function() return {name="Test zone"} end}
+C_Item.GetItemCount=function(id,bank) assert(bank==false);return carried end
+C_Item.GetItemInfo=function() return "Thread" end
+C_MerchantFrame={GetNumItems=function() return 1 end,GetItemInfo=function()
+  return {itemID=107,name="Thread",price=125,stackCount=5,numAvailable=stock,isPurchasable=true,hasExtendedCost=false}
+end}
+MRFCharacter.pack.targets[107]=10
+local vendor={map=2,x=.4,y=.5,name="Trip merchant",zone="Test zone",when="Earlier",
+  offers={{id=107,name="Thread",price=100,bundle=5,left=-1}}}
+M.supplyMerchants=function() return {vendor} end
+cmd("errands");tap("Supplies");tap("Thread");tap("Route")
+shift=true;tap("Trip merchant");shift=false
+assert(MRFPanelTripShopping:IsShown() and shown("200c saved estimate"))
+MRFPanelTripShopping:Hide()
+cmd("errands");tap("Add to trip")
+local trip=MRFCharacter.itinerary.trips[1]
+assert(#trip==1 and trip[1].shopping[107].qty==10 and trip[1].shopping[107].cost==200)
+MRFPanelErrands:Hide()
+cmd("trip shopping");assert(shown("1 item    •") and shown("200c saved estimate"));tap("Trip merchant")
+x=.8;fire("MERCHANT_SHOW");assert(shown("Still need 8") and not shown("Live total"))
+x=.4;fire("MERCHANT_UPDATE");assert(shown("Live total") and shown("250c for 10") and shown("Need 50c more"))
+stock=5;fire("MERCHANT_UPDATE");assert(shown("Partial live quote") and shown("Stock cannot cover"))
+stock=-1;carried=7;fire("BAG_UPDATE_DELAYED");assert(shown("125c for 5") and not shown("Need 50c more"))
+cash=80;fire("PLAYER_MONEY");assert(shown("Need 45c more"))
+carried=10;fire("BAG_UPDATE_DELAYED");assert(shown("Goal met in bags"))
+carried=5;fire("MERCHANT_CLOSED");assert(shown("Still need 5") and not shown("Live total"))
+MRFPanelTripShopping:Hide()
+cmd("itinerary progress");shift=true;tap("Trip merchant");shift=false
+assert(MRFPanelTripShopping:IsShown() and not trip[1].visited)
+MRFPanelTripShopping:Hide()
+trip[1].visited=true
+vendor.offers[1].price=110
+cmd("errands");tap("Supplies");tap("Thread");tap("Route");tap("Add to trip")
+assert(#trip==1 and trip[1].visited and trip[1].shopping[107].cost==110 and trip[1].shopping[107].qty==5)
+""")
+off=boot('MRFCharacter={enabled={travel=false,pack=false}}')
+off.execute(ui7+"""cmd("trip shopping");assert(MRFPanelTripShopping:IsShown())""")
+restored=boot("""MRFCharacter={enabled={pack=false},itinerary={active=2,trips={{},
+  {{map=2,x=.4,y=.5,name='Saved vendor',zone='Test zone',shopping={
+    [107]={name='Thread',need=3,qty=5,cost=110}}}},{}},names={[2]='Supply loop'}}}""")
+restored.execute(ui7+"""cmd("trip shopping");tap("Saved vendor");assert(MRFPanelTripShopping:IsShown())""")
+print("0.39.0 saved vendor shopping, reload, distinct merchants, live changes, budget, and revising an existing stop passed.")

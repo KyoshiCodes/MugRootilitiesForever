@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.38.0 development package
+### 0.39.0 development package
+
+1. Stage two supply goals sold by one vendor in Errands. Shift-click the vendor in Route and check the saved quantities and price estimate. Add the vendor to an itinerary and reload. Open /mrf trip shopping and check that the list survives and switches with the active trip.
+2. Open the saved vendor and check current bag counts, bundle prices, and a gold shortfall. Buy one item manually, then check that its goal status and the total update. Test limited stock, untracked goals, an unrelated merchant and closing the shop.
+3. Shift-click a vendor in Itinerary Progress. Requeue the same vendor after changing a goal, and check that its plan refreshes without creating a duplicate or clearing its visit marker. Test a stop created in an earlier version, with Travel disabled, and with Bag Desk disabled.
+
+### 0.38.0 live package
 
 1. Save a quest reward plan for a ready quest and another for an unfinished quest. Open /mrf errands from chat, All Tools, and a configured Field Dock slot. Check that only the ready quest appears under Turn-ins. A ready quest with no visible pin should remain in the list without staging.
 2. Set Bag Desk goals with usable bank or alt stock, then record a merchant in Supply Run. Verify that the supply estimate covers the remaining shortage in whole bundles. Check that a stock-limited vendor cannot cover a larger shortage. Test the farm link for a shortage with no qualifying vendor.
 3. Stage two items from the same vendor and a quest. Check that Route has one vendor and one quest. Remove a stop, stage it again, and try right-click directions. Add the stops to a nearly full existing trip and check that duplicates clear, overflow remains staged, and existing visit progress is preserved.
 4. Disable the PvP module and repeat the main flow. Try both MRF themes and turn off each of Travel, Quests and Bag Desk to verify the planner remains usable with partial data.
 
-### 0.37.0 live package
+### 0.37.0 regression checks
 
 1. Save multiple scored matches. Open /mrf matchcompare. Compare the rows against the current match and earlier games on that map. Change the window and switch to all maps.
 2. Switch to Per 10 minutes. Check the rate using total valid counts and total valid time. Confirm that unknown values and untimed games reduce the metric sample.

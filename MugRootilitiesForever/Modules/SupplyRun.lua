@@ -112,6 +112,11 @@ M.file("pack",function()
 
   function M.supplyMerchants() return catalog end
 
+  function M.liveSupplyMerchant()
+    if not merchantOpen then return end
+    return location(),currentOffers()
+  end
+
   function M.supplyPlan(short,offers)
     local plan,residual={},{}
     for id,n in pairs(short) do plan[id]={id=id,want=n,left=n,lines={}} end
@@ -252,8 +257,10 @@ M.file("pack",function()
   local events=CreateFrame("Frame")
   events:RegisterEvent("MERCHANT_SHOW")
   events:RegisterEvent("MERCHANT_CLOSED")
+  events:RegisterEvent("MERCHANT_UPDATE")
   events:SetScript("OnEvent",function(_,event)
-    merchantOpen=event=="MERCHANT_SHOW"
+    if event~="MERCHANT_UPDATE" then merchantOpen=event=="MERCHANT_SHOW" end
     if view and view.frame:IsVisible() then view.refresh() end
+    if M.refreshTripShopping then M.refreshTripShopping() end
   end)
 end)
