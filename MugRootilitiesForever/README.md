@@ -1,6 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**0.25.0 · WoW Forever · interface 16001**
+**0.26.0 · WoW Forever · interface 16001**
+
+### New in 0.26.0
+
+Open **/mrf supplyrun** or click **Supply Run** in Bag Desk. The checklist combines shortages from Fieldbook, shopping and supply targets. Select an item to see suggested sources. Saved bank and same-realm stock are shown with owner and scan date. With Meter enabled, the panel can show Auctionator's cached quote, a saved farm estimate and a link to matching farms.
+
+Use **/mrf merchant** while a shop is open. The panel estimates coin costs for full bundles and applies a conservative limit for finite stock. Special currencies and unavailable offers are shown separately. Refresh after stock changes. **Save shop** stores up to 200 observed rows per merchant and retains up to 24 merchants. The catalog saves usable coin offers and the position on this character. It also adds vendor pins to the World atlas. Click a saved shop for directions or right-click twice to forget it.
+
+Merchant records are historical. Check stock, price, transfer eligibility and saved inventory dates before buying or travelling. The panel provides estimates and directions. All purchases and transfers are manual.
 
 ### New in 0.25.0
 

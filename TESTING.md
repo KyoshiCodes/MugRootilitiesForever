@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.25.0 development package
+### 0.26.0 development package
+
+1. Set a supply target and open /mrf supplyrun. Compare carried quantities, saved stock and residual needs. With Auctionator and saved farm runs, verify cost and time estimates. Disable optional modules and repeat.
+2. Open /mrf merchant away from and then beside a merchant. Verify opening and closing the shop changes the list. Compare a bundled offer, a limited-stock offer and a special-cost offer with the merchant's own display.
+3. Click Save shop. Check the catalog date and World atlas pin. Save again from the same location and confirm one entry. Close the vendor and compare historical data with the current merchant section. Right-click twice to remove the fixture.
+
+### 0.25.0 live package
 
 1. Open /mrf pack, search by item name, category and ID, and hover a row for the native tooltip and slots. Check both themes and the compact dock shortcuts.
 2. Review Vendor with grey items, a locked slot and a quest item. Mark a candidate Keep and verify it clears from Vendor. Right-click it again in Carried to restore it.
 3. Split a stack manually in a general bag. Compare Stacks with the real slots. Repeat with a full or locked stack and a specialized bag. Verify the panel updates after bag changes.
 4. Set a target using item ID and quantity. Compare Supplies and Materials with Stock, Transfers and Forecast. Right-click a shortage with saved farms. Remove the target using quantity 0. On a Hunter, compare the shown ammo and durability with the game.
 
-### 0.24.0 live package
+### 0.24.0 regression checks
 
 1. Import a full checklist and mark one provider Verified and another Needs attention. Export and paste the results into Companion. Copy a Needs attention batch and import it back. Verify the other entry and its result are retained.
 2. Try Pending after changing one provider in a fixture. The new files should qualify despite the old result. In WoW, cycle the status filter. Confirm exporting still includes eligible hidden rows. Verify an All batch replaces the list.

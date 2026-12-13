@@ -19,6 +19,10 @@ Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path
 
 OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
 
+## 0.26.0 additions
+
+Supply Run is original MRF code. Mastercraft’s merchant material estimates and OneForAll’s Craft List informed the merchant price and bundle checks. The panel reuses MRF’s saved stock, farm records and World atlas. No upstream code or vendor catalog is bundled.
+
 ## 0.25.0 additions
 
 Bag Desk is original MRF code. MooreaTV’s Better Vendor Price informed the Keep list and partial-stack analysis. Peterodox’s Narcissus Bag Filter informed inventory search. MRF uses the game’s bag and item APIs and its own Fieldbook, Stock and Meter data. Neither addon’s code or assets are bundled.

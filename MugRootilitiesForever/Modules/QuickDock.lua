@@ -19,7 +19,7 @@ function M.compactDock(parent,db)
     {"Today","home","deskOpen",1},{"War Room","home","deskOpen",3},{"Circuit","home","deskOpen",4},{"Stock","home","deskOpen",5},
     {"Hub","home","hubOpen",1},{"Timeline","home","hubOpen",4},{"Wishlist","home","hubOpen",5},{"Harvest","home","hubOpen",6},
     {"Center","home","centerOpen",1},{"Recap","home","centerOpen",5},{"Heatmap","home","centerOpen",6},
-    {"Bag Desk","pack","packOpen"},{"Supplies","pack","packOpen",4}
+    {"Bag Desk","pack","packOpen"},{"Supplies","pack","packOpen",4},{"Supply Run","pack","supplyRunOpen"}
   }
   db.slots=db.slots or {{},{},{}}
   local buttons,tabs,view={},{}

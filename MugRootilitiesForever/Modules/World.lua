@@ -48,7 +48,17 @@ function M.worldPoints()
   if M.active.quests and not db.off[2] then
     for _,q in ipairs(M.questPins()) do add(2,q.map,q.x,q.y,q.name,q.detail) end
   end
-  for _,s in ipairs(db.vendors) do add(3,s.map,s.x,s.y,s.name,"Merchant visit") end
+  local catalog=M.active.pack and M.supplyMerchants and M.supplyMerchants() or {}
+  for _,s in ipairs(catalog) do add(3,s.map,s.x,s.y,s.name,"Saved supply catalog") end
+  for _,s in ipairs(db.vendors) do
+    local duplicate=false
+    for _,entry in ipairs(catalog) do
+      if entry.map==s.map and entry.name==s.name and math.abs(entry.x-s.x)+math.abs(entry.y-s.y)<.01 then
+        duplicate=true; break
+      end
+    end
+    if not duplicate then add(3,s.map,s.x,s.y,s.name,"Merchant visit") end
+  end
   if M.active.hunter and not db.off[3] then
     local h=M.hunter.ammo
     local id,_,wrong=R(h and h.slot)

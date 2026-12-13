@@ -166,6 +166,17 @@ M.file("pack",function()
     return plans
   end
 
+  function M.packShortages()
+    local short,unknown={},0
+    local api=C_Item and C_Item.GetItemCount or GetItemCount
+    for id,target in pairs(tracked()) do
+      local count=R(api,id,false)
+      if type(count)~="number" then unknown=unknown+1
+      elseif target.want>count then short[id]=target.want-count end
+    end
+    return short,unknown
+  end
+
   local function materialRows(plans)
     local rows={}
     for id,target in pairs(plans) do
@@ -295,6 +306,7 @@ M.file("pack",function()
   function M.packOpen(tab,query)
     if not view then
       view=M.sheet("Pack","MRF   /   Bag Desk",{"Carried","Materials","Vendor","Supplies","Stacks"},build)
+      M.btn(view.frame,464,80,128,"Supply Run",function() view.frame:Hide(); M.supplyRunOpen() end)
       view.search=M.entry(view.frame,276,489,128,60)
       view.search:SetScript("OnEnterPressed",applySearch)
       M.btn(view.frame,410,489,59,"Find",applySearch)

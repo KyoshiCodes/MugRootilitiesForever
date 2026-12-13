@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.24.0 is live with all 96 previous addon files and the 19-file Companion backed up. Keep 0.25.0 separate until requested.
+0.25.0 is live with all 96 previous addon files backed up. Keep 0.26.0 separate until requested.
+
+0.26.0 adds SupplyRun.lua within Bag Desk. MRFCharacter.supplyRun stores manually saved coin offers and vendor positions. Current estimates use the open merchant and full bundles. Tests cover closing the merchant, limited stock and extended costs, both API shapes, atlas pins, saved alts/bank fallbacks and disabled optional modules. Validate actual merchant behavior and appearance with TESTING.md. Companion stays at 0.24.0.
 
 0.25.0 adds the Bag Desk module via Pack.lua. MRFCharacter.pack holds keep flags and supply targets. Stock and Forecast treat those as minimums. The module reads the client bags and registers throttled visible-panel refresh. Better Vendor Price and Narcissus Bag Filter informed feature selection. Verify tooltips, stacking advice and bag event behavior in the live client using TESTING.md. Companion stays at 0.24.0.
 

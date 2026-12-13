@@ -113,7 +113,7 @@ function M.sheet(id,title,tabs,build)
   local buttons,rows,marks={},{},{}
   local side=id=="Center"
   local offset=side and 119 or 0
-  local summary=M.flat(f,20,90,(id=="Planner" or id=="Meter") and 430 or 570,"GameFontNormal")
+  local summary=M.flat(f,20,90,(id=="Planner" or id=="Meter" or id=="Pack") and 430 or 570,"GameFontNormal")
   local footer=M.flat(f,20,532,570,"GameFontHighlightSmall")
   local page=M.flat(f,110,498,72)
   local prev=M.btn(f,16,489,86,"Back",function() v.page=math.max(1,v.page-1); v.refresh() end)

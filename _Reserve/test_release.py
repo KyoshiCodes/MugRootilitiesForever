@@ -1207,3 +1207,55 @@ cmd("supplies");tap("General bag space")
 off=boot('MRFCharacter={enabled={goals=false,meter=false,home=false,hunter=false}}')
 off.execute(ui7+"""cmd("pack");tap("Materials");tap("Vendor");tap("Supplies");tap("Stacks")""")
 print("0.25.0 inventory, locked and bound stacks, quest protection, targets and optional modules passed.")
+
+l=boot()
+l.execute(ui7+"""
+local entries={{107,125,5,-1,true,false},{208,10,1,-1,true,true},
+               {309,30,5,2,true,false},{410,90,1,0,true,false}}
+C_MerchantFrame={GetNumItems=function() return #entries end,GetItemInfo=function(i)
+  local a=entries[i]
+  return {itemID=a[1],name="Offer "..a[1],price=a[2],stackCount=a[3],numAvailable=a[4],isPurchasable=a[5],hasExtendedCost=a[6]}
+end}
+function UnitFullName() return "Tester","Realm" end
+function UnitName(unit) if unit=="npc" then return "Test merchant" end end
+C_Map={GetBestMapForUnit=function() return 2 end,
+       GetPlayerMapPosition=function() return {GetXY=function() return .4,.5 end} end,
+       GetMapInfo=function() return {name="Test zone"} end}
+MRFAccount.roster["Tester-Realm"]={when="Now",bank={[107]=2},bankTime="Now"}
+MRFCharacter.pack.targets[107]=12
+local short=M.packShortages()
+assert(short[107]==9)
+local order,plan=M.supplyPlan(short,{{id=107,price=125,bundle=5,left=-1},{id=107,price=110,bundle=5,left=5}})
+assert(#order==1 and plan[107].left==7 and plan[107].vendor.cost==250 and plan[107].vendor.qty==10)
+local function visible(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+cmd("merchant");assert(visible("No merchant stock"))
+tap("Save shop");assert(#M.supplyMerchants()==0)
+fire("MERCHANT_SHOW")
+cmd("merchant");assert(visible("Special cost") and visible("Unavailable"));tap("Save shop")
+local saved=M.supplyMerchants()
+assert(#saved==1 and #saved[1].offers==2)
+assert(saved[1].offers[1].id==107 and saved[1].offers[2].id==309)
+local found=false
+for _,p in ipairs(M.worldPoints()) do if p.name=="Test merchant" and p.detail:find("Saved supply catalog") then found=true end end
+assert(found)
+cmd("supplyrun");tap("Short 9");tap("Current merchant")
+fire("MERCHANT_CLOSED");cmd("merchant");assert(visible("No merchant stock"))
+cmd("supplyrun");tap("Short 9");tap("Test merchant")
+tap("Catalog");tap("Test merchant","RightButton");tap("Test merchant","RightButton")
+assert(#saved==0)
+C_MerchantFrame=nil
+function GetMerchantNumItems() return 1 end
+function GetMerchantItemLink() return "item:502" end
+function GetMerchantItemInfo() return "Legacy Offer",123,10,2,-1,true,true,false end
+fire("MERCHANT_SHOW");cmd("merchant");assert(visible("Legacy Offer"))
+tap("Save shop")
+assert(saved[1].offers[1].id==502)
+""")
+off=boot('MRFCharacter={enabled={home=false,meter=false,goals=false}}')
+off.execute(ui7+"""cmd("supplyrun");tap("Merchant");tap("Catalog");tap("Item sources")""")
+print("0.26.0 supply checklist, bundle pricing, merchant guards, saved map pins and legacy API passed.")
