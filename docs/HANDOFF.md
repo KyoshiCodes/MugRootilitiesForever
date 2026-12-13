@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.29.0 is live with all 100 previous addon files backed up. Keep 0.30.0 separate until requested.
+0.30.0 is live with all 102 previous addon files backed up. Keep 0.31.0 separate until requested.
+
+0.31.0 connects QuestRewards.lua, Quests.lua and Itinerary.lua. Planned turn-ins reuse the active quest log and a visible quest map pin. Batches preserve itinerary entries and skip duplicates up to 12 stops, with current-zone entries first. Verify actual client map pin availability with TESTING.md.
 
 0.30.0 extends Quest Rewards and Gear. MRFCharacter.rewardPlan holds picks and turn-in shortcut settings. Weapon scoring compares stat totals only. Two-hand comparisons use both occupied slots, and off-hand comparisons require a compatible main hand. Live tests should check the prompt with actual quest events and both appearances.
 

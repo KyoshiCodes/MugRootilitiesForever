@@ -1477,3 +1477,47 @@ fire("QUEST_COMPLETE");assert(MRFRewardPrompt:IsShown())
 fire("QUEST_FINISHED");assert(not MRFRewardPrompt:IsShown())
 """)
 print("0.30.0 two-slot rewards, ring choices, off-hand safety, reward plans and turn-in prompt passed.")
+
+l=boot("C_QuestLog={}")
+l.execute(ui7+"""
+local qlog={{41,"Far reward",1},{42,"Near reward",1},{43,"Waypoint only",1},
+            {44,"In progress",0},{45,"Failed quest",-1},{46,"Unplanned reward",1},
+            {47,"Start marker only",1}}
+function GetNumQuestLogEntries() return #qlog end
+function GetQuestLogTitle(i)
+  local q=qlog[i]
+  return q[2],20,nil,false,false,q[3],nil,q[1]
+end
+function GetQuestUiMapID(id) return id==41 and 2 or 1 end
+C_Map={GetBestMapForUnit=function() return 1 end,GetMapInfo=function(id)return {name="Zone "..id} end}
+C_QuestLog.GetNextWaypoint=function() return 1,.9,.9 end
+C_QuestLog.GetQuestsOnMap=function(map)
+  if map==2 then return {{questID=41,x=.2,y=.3}} end
+  return {{questID=42,x=.3,y=.4},{questID=46,x=.4,y=.4},{questID=47,x=.5,y=.5,isQuestStart=true}}
+end
+local picks=MRFCharacter.rewardPlan.picks
+for _,q in ipairs(qlog) do
+  if q[1]~=46 then picks[q[1]]={item=q[1]+100,title=q[2],itemName="Reward",kind="choice"} end
+end
+local result=M.plannedQuestStops(picks)
+assert(result[42].ready and result[42].stop.x==.3)
+assert(result[43].ready and not result[43].stop)
+assert(result[47].ready and not result[47].stop)
+assert(not result[44].ready and result[45].failed and not result[46])
+assert(M.itinerarySave({name="Existing stop",map=2,x=.1,y=.3}))
+cmd("turnins")
+tap("Queue mapped")
+local trip=MRFCharacter.itinerary.trips[1]
+assert(#trip==3 and trip[1].name=="Existing stop" and trip[2].name=="Near reward" and trip[3].name=="Far reward")
+tap("Queue mapped");assert(#trip==3)
+local plotted
+M.drawMap=function(points) plotted=points;return true end
+tap("Near reward","RightButton")
+assert(plotted[1].r.name=="Near reward")
+cmd("turnins");tap("Itinerary");assert(MRFPanelItinerary:IsShown())
+for i=1,15 do M.itinerarySaveMany({{name="Extra "..i,map=2,x=.1,y=.3}}) end
+assert(#trip==12)
+""")
+off=boot('MRFCharacter={enabled={travel=false,quests=false}}')
+off.execute(ui7+"""cmd("turnins");assert(MRFPanelQuestRewards:IsShown())""")
+print("0.31.0 ready-only turn-ins, visible map pins, nearby ordering, duplicate limits and provider fallbacks passed.")

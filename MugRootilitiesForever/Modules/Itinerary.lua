@@ -29,6 +29,16 @@ M.file("travel",function()
     return true
   end
 
+  function M.itinerarySaveMany(points)
+    local added=0
+    for _,p in ipairs(points) do
+      if #trip()>=limit then break end
+      if save(p) then added=added+1 end
+    end
+    if view and view.frame:IsVisible() then view.refresh() end
+    return added,#trip()
+  end
+
   function M.itinerarySave(p)
     if save(p) then
       M.say("Added "..p.name.." to itinerary "..db.active..".")

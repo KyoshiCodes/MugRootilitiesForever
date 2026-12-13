@@ -68,11 +68,19 @@ M.file("plan",function()
     picks[id]={item=entry.id,title=title,itemName=entry.name,kind=entry.kind}
   end
 
+  local function questStates()
+    if M.active.quests and M.plannedQuestStops then return M.plannedQuestStops(picks) end
+    return {}
+  end
+
   local function planRows()
+    local states=questStates()
     local rows={}
     for id,pick in pairs(picks) do
       local completed=R(C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted or IsQuestFlaggedCompleted,id)
-      local state=completed and "Quest completed" or "Completion not confirmed"
+      local quest=states[id]
+      local state=quest and (quest.failed and "Failed" or quest.ready and "Ready to turn in" or "In quest log")
+        or completed and "Quest completed" or "Quest status unavailable"
       local count=R(C_Item and C_Item.GetItemCount or GetItemCount,pick.item,false)
       rows[#rows+1]={pick.title,pick.itemName.."    •    "..state.."    •    Carried "..(count or "?"),
         function(mouse)
@@ -84,6 +92,59 @@ M.file("plan",function()
     table.sort(rows,function(a,b) return a[1]<b[1] end)
     if #rows==0 then rows[1]={"No reward plans","Click a reward in Compare to remember it here."} end
     return rows,"Planned rewards    •    "..#rows.." / 30","Right-click to forget. Quest completion does not confirm which item was chosen."
+  end
+
+  local function readyList()
+    local list={}
+    local nearby=R(C_Map and C_Map.GetBestMapForUnit,"player")
+    for id,state in pairs(questStates()) do
+      if state.ready then
+        list[#list+1]={id=id,pick=picks[id],stop=state.stop,near=state.stop and state.stop.map==nearby or false}
+      end
+    end
+    table.sort(list,function(a,b)
+      if a.near~=b.near then return a.near end
+      if (a.stop~=nil)~=(b.stop~=nil) then return a.stop~=nil end
+      if a.pick.title~=b.pick.title then return a.pick.title<b.pick.title end
+      return a.id<b.id
+    end)
+    return list
+  end
+
+  local function turnInRows()
+    local rows,points={},{}
+    local ready=readyList()
+    for _,entry in ipairs(ready) do
+      local p=entry.stop
+      if p then points[#points+1]=p end
+      local hint=p and (p.zone..("    •    %.1f, %.1f"):format(p.x*100,p.y*100)) or "No visible turn-in pin"
+      rows[#rows+1]={M.icon(134939)..entry.pick.title,entry.pick.itemName.."    •    "..hint,
+        p and function(mouse)
+          if R(IsShiftKeyDown) and M.active.travel and M.itinerarySave then M.itinerarySave(p)
+          elseif mouse=="RightButton" then
+            if M.drawMap({{r=p}}) then view.frame:Hide() end
+          else M.navigateStop(p) end
+        end,p and "Click for directions. Shift-click to add to Itinerary. Right-click to show the pin." or
+          "Use the quest log to locate the turn-in. MRF will leave this quest out of itinerary batches.",
+        link="item:"..entry.pick.item}
+    end
+    if #rows==0 then
+      rows[1]={M.active.quests and "No planned quests ready" or "Quest Desk is disabled",
+        M.active.quests and "Pick a planned reward and finish its quest objectives." or "Enable Quest Desk in Modules for readiness and pins."}
+    end
+    view.queue:SetShown(true)
+    view.queue:SetEnabled(#points>0 and not not M.active.travel)
+    return rows,#ready.." ready    •    "..#points.." with a visible turn-in pin",
+      "Queue mapped stops into the current itinerary. This leaves its existing stops in place."
+  end
+
+  local function queueTurnIns()
+    if not (M.active.travel and M.itinerarySaveMany) then return end
+    local points={}
+    for _,r in ipairs(readyList()) do if r.stop then points[#points+1]=r.stop end end
+    local added,total=M.itinerarySaveMany(points)
+    M.say(("Added %d ready turn-ins. The current itinerary has %d / 12 stops."):format(added,total))
+    view.refresh()
   end
 
   local function refreshPrompt()
@@ -106,6 +167,10 @@ M.file("plan",function()
 
   local function build(v)
     view.sort:SetShown(v.tab==1)
+    view.queue:SetShown(false)
+    view.itinerary:SetShown(v.tab==4 and not not M.active.travel)
+    view.wishlist:SetShown(v.tab~=4 and not not M.active.home)
+    if v.tab==4 then return turnInRows() end
     if v.tab==2 then return planRows() end
     if v.tab==3 then return optionRows() end
     local rewards,id,title,turn=M.visibleQuestRewards()
@@ -150,9 +215,11 @@ M.file("plan",function()
   end
   function M.rewardOpen(tab)
     if not view then
-      view=M.sheet("QuestRewards","MRF   /   Quest Rewards",{"Compare","Planned","Settings"},build)
+      view=M.sheet("QuestRewards","MRF   /   Quest Rewards",{"Compare","Planned","Settings","Turn-ins"},build)
       view.sort=M.btn(view.frame,276,489,103,"Leveling ranking",function() pvp=not pvp; view.refresh() end)
-      M.btn(view.frame,382,489,102,"Wishlist",function() if M.hubOpen then view.frame:Hide(); M.hubOpen(5) end end)
+      view.queue=M.btn(view.frame,276,489,103,"Queue mapped",queueTurnIns)
+      view.wishlist=M.btn(view.frame,382,489,102,"Wishlist",function() view.frame:Hide(); M.hubOpen(5) end)
+      view.itinerary=M.btn(view.frame,382,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen() end)
       M.btn(view.frame,488,489,103,"Refresh",view.refresh)
     end
     view.open(tab or 1)

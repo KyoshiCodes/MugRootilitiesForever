@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.30.0 development package
+### 0.31.0 development package
+
+1. Plan rewards for two quests in different zones. Complete their objectives, then compare /mrf turnins against the native map. Check a turn-in with no visible pin.
+2. Seed an itinerary with a vendor or transit stop. Queue mapped turn-ins twice and confirm local quests append first, existing stops stay in place, and duplicates are skipped. Open Itinerary, check the stop limit and launch manually.
+3. Test single-stop click, map and shift-click. Turn in one planned quest and refresh. It should leave the ready list and remain recorded in Planned. Verify behavior with Quest Desk or Guide & Travel disabled.
+
+### 0.30.0 live package
 
 1. Compare quest rewards from a selected quest and a turn-in. Hover weapon and ring rewards. For a two-hander, verify both occupied hand items are listed. Try an off-hand reward while carrying a two-handed main hand. Compare leveling and PvP with different equipped rings.
 2. Click a reward to plan it. Pick a different reward from the same quest, then reload. Confirm only the latest planned item remains. Turn in a quest and check that completion and carried quantities are independent. Remove the test plan.
 3. Enable the turn-in shortcut in Settings. Open and close a turn-in with item rewards. Check the overlay location, combat visibility, and native quest controls. Disable the shortcut afterward if desired.
 
-### 0.29.0 live package
+### 0.29.0 regression checks
 
 1. Select a quest with gear choices and guaranteed items. Open /mrf rewards and switch ranking modes. Compare against your equipped stats and check an unusable or uncached item. Save a test reward to Wishlist, then open a quest turn-in and refresh. The native quest window handles reward selection and turn-in.
 2. With Details enabled, finish a fight and open /mrf details recap. Select the matching Details segment manually and compare personal damage and healing. Hide or disable Details and check the absent-provider view.

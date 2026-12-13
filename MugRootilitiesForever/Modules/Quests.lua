@@ -12,8 +12,8 @@ M.file("quests",function()
     return type(m)=="number" and m>0 and type(x)=="number" and x>=0 and x<=1
       and type(y)=="number" and y>=0 and y<=1 and x+y>0
   end
-  local function destination(r,zone,cache)
-    if r.failed then return end
+  local function destination(r,zone,cache,turnInOnly)
+    if r.failed or (turnInOnly and not r.ready) then return end
     local map,x,y=read(q.GetNextWaypoint,r.id)
     if not r.ready and valid(map,x,y) then return map,x,y end
     local area=read(GetQuestUiMapID,r.id,true)
@@ -28,7 +28,7 @@ M.file("quests",function()
         end
       end
     end
-    if valid(map,x,y) then return map,x,y end
+    if not turnInOnly and valid(map,x,y) then return map,x,y end
     return area
   end
   local function describe(r)
@@ -89,6 +89,27 @@ M.file("quests",function()
     if read(q.IsOnQuest,id) then
       return {id=id,title=read(q.GetTitleForQuestID,id) or ("Quest #"..id),ready=read(q.IsComplete,id)}
     end
+  end
+  -- Keep the regular objective waypoint fallback separate from turn-in routing.
+  function M.plannedQuestStops(picks)
+    local byID={}
+    local zone,cache=here(),{}
+    for i=1,size() do
+      local row=entry(i)
+      if row and picks[row.id] and not byID[row.id] then
+        local stop
+        if row.ready and not row.failed then
+          local map,x,y=destination(row,zone,cache,true)
+          if valid(map,x,y) then
+            local info=read(C_Map and C_Map.GetMapInfo,map)
+            stop={map=map,x=x,y=y,name=row.title,zone=info and info.name or ("Map "..map),
+              kind=2,detail="Planned reward    •    Turn in"}
+          end
+        end
+        byID[row.id]={ready=row.ready and not row.failed,failed=row.failed,stop=stop}
+      end
+    end
+    return byID
   end
   function M.questFocus()
     local r=lookup(db.questPin)
@@ -250,7 +271,7 @@ M.file("quests",function()
       M.btn(panel,494,456,100,"Refresh",refresh)
       line(panel,21,505,335,"GameFontNormal"):SetText("This session")
       if M.active.plan and M.rewardOpen then
-        M.btn(panel,351,494,115,"Quest rewards",function() panel:Hide(); M.rewardOpen() end)
+        M.btn(panel,351,494,115,"Reward turn-ins",function() panel:Hide(); M.rewardOpen(4) end)
       end
       M.btn(panel,474,494,120,"Reset session",function() reset(); refresh() end)
       stats=line(panel,21,532,568)

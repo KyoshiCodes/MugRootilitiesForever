@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.30.0 · WoW Forever · interface 16001**
+**0.31.0 · WoW Forever · interface 16001**
+
+### New in 0.31.0
+
+**/mrf turnins** lists quests with a saved reward plan whose objectives are ready for turn-in. Open it from Quest Desk or add the Turn-ins shortcut to the compact dock. The Planned tab also shows readiness and current quest-log state when visible.
+
+Click a mapped row for directions, right-click to show it on the World Map, or shift-click to add it to the active itinerary. With Guide & Travel enabled, **Queue mapped** appends mapped turn-ins, starting with the current zone. It keeps existing stops, skips duplicates, and respects the 12-stop limit. Inspect the resulting route in **Itinerary** before launching. The panel requires a matching ready-quest map pin. It leaves objective-only waypoints and quest-start pins out of the queue.
 
 ### New in 0.30.0
 
