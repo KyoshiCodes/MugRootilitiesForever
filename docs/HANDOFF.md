@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.22.0 is live with all 96 previous addon files and the 19-file Companion backed up. Keep 0.23.0 separate until requested.
+0.23.0 is live with all 96 previous addon files and the 19-file Companion backed up. Keep 0.24.0 separate until requested.
+
+0.24.0 supports MRF24 merge batches for Pending and Needs attention. MRF22 remains a full replacement and MRF23 remains the response format. Status filters in WoW do not change result exports. Automated tests cover both import modes, retention, changed fingerprints, export while filtered, and the desktop clipboard. Test actual gameplay with TESTING.md.
 
 0.23.0 adds in-game export and desktop import for provider results. The desktop retains one latest matching result per provider, stored privately in companion-local.json. The game retains its own list per character. Tests cover clipboard transfer, reopen and stale results. Verify with real providers using TESTING.md.
 

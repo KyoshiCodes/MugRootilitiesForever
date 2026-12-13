@@ -43,7 +43,9 @@ local providerActions={
   ElvUI_MerathilisUI={"style",function() M.action("style") end},
 }
 local function parseReview(text)
-  if #text>512 or text:sub(1,6)~="MRF22;" then return end
+  local kind=text:sub(1,6)
+  local merge=kind=="MRF24;"
+  if #text>768 or (not merge and kind~="MRF22;") then return end
   local body=text:sub(7)
   if body=="" or body:sub(1,1)==";" or body:find(";;",1,true) or body:sub(-1)==";" then return end
   local batch={}
@@ -52,16 +54,21 @@ local function parseReview(text)
     if not name or not providerActions[name] or batch[name] or #version>48 or #hash~=16 then return end
     batch[name]={version=version,hash=hash}
   end
-  return batch
+  return batch,merge
 end
 
 function M.importProviderReview(text)
-  local batch=parseReview(text)
+  local batch,merge=parseReview(text)
   if not batch then return false end
   local previous=MRFCharacter.providerReview or {}
   for name,entry in pairs(batch) do
     local old=previous[name]
     if old and old.version==entry.version and old.hash==entry.hash then entry.result=old.result end
+  end
+  if merge then
+    for name,entry in pairs(previous) do
+      if not batch[name] then batch[name]=entry end
+    end
   end
   MRFCharacter.providerReview=batch
   return true
@@ -80,32 +87,41 @@ local function exportProviderReview(now)
   if #rows>0 then return "MRF23;"..table.concat(rows,";") end
 end
 
+local filters={"All","Pending","Needs attention","Verified","Version or load"}
 local function reviewRows(v,now)
-  local rows,verified={},0
+  local rows,verified,total={},0,0
+  local filter=v.reviewFilter or 1
   for _,provider in ipairs(providers) do
     local name,feature,_,tip=unpack(provider)
     local entry=(MRFCharacter.providerReview or {})[name]
     if entry then
       local ready=now[name]==entry.version and M.loaded(name)
-      local state=ready and (entry.result or "Pending") or "Check installed version and load state"
-      if state=="Verified" then verified=verified+1 end
-      local action=providerActions[name]
-      rows[#rows+1]={name.."    •    "..state,
-        entry.version.."    •    "..feature,nil,tip.."\nLeft-click to open the tool. Right-click to cycle the result."}
-      rows[#rows][3]=function(mouse)
-        if not ready then M.say("Load "..name.." "..entry.version.." before recording a result."); return end
-        if mouse=="RightButton" then
-          if entry.result=="Verified" then entry.result="Needs attention"
-          elseif entry.result then entry.result=nil
-          else entry.result="Verified" end
-        elseif not M.active[action[1]] then M.say("Enable "..M.byID[action[1]].title.." in Modules.")
-        else v.frame:Hide(); action[2]() end
+      local status=ready and (entry.result or "Pending") or "Version or load"
+      total=total+1
+      if status=="Verified" then verified=verified+1 end
+      if filter==1 or status==filters[filter] then
+        local action=providerActions[name]
+        rows[#rows+1]={name.."    •    "..status,
+          entry.version.."    •    "..feature,nil,tip.."\nLeft-click to open the tool. Right-click to cycle the result."}
+        rows[#rows][3]=function(mouse)
+          if not ready then M.say("Load "..name.." "..entry.version.." before recording a result."); return end
+          if mouse=="RightButton" then
+            if entry.result=="Verified" then entry.result="Needs attention"
+            elseif entry.result then entry.result=nil
+            else entry.result="Verified" end
+          elseif not M.active[action[1]] then M.say("Enable "..M.byID[action[1]].title.." in Modules.")
+          else v.frame:Hide(); action[2]() end
+        end
       end
     end
   end
-  local total=#rows
-  if total==0 then rows[1]={"No imported checks","In Companion, run a local scan and click Copy in-game checks."} end
-  return rows,("Provider review    •    %d / %d verified on this character"):format(verified,total)
+  if total==0 then
+    rows[1]={"No imported checks","Copy in-game checks from the Companion Update Watch tab."}
+  elseif #rows==0 then
+    rows[1]={"No checks match this filter","Switch the filter to view another status."}
+  end
+  v.filterButton:SetText("Show "..filters[filter])
+  return rows,("Provider review    •    %d / %d verified"):format(verified,total)
 end
 
 local function versions(v)
@@ -116,6 +132,7 @@ local function versions(v)
     v.paste:SetShown(v.tab==7)
     v.import:SetShown(v.tab==7)
     v.export:SetShown(v.tab==7)
+    v.filterButton:SetShown(v.tab==7)
     v.save:SetShown(v.tab~=7)
     v.refreshButton:SetShown(v.tab~=7)
   end
@@ -196,7 +213,11 @@ function M.updatesOpen(tab)
       updates.refresh()
     end)
     updates.refreshButton=M.btn(updates.frame,448,489,140,"Refresh",updates.refresh)
-    updates.paste=M.entry(updates.frame,278,489,134,512)
+    updates.filterButton=M.btn(updates.frame,411,82,181,"Show All",function()
+      updates.reviewFilter=(updates.reviewFilter or 1)%#filters+1
+      updates.select(7)
+    end)
+    updates.paste=M.entry(updates.frame,278,489,134,768)
     updates.import=M.btn(updates.frame,420,489,65,"Import",function()
       if not M.importProviderReview(updates.paste:GetText()) then
         M.say("Paste a valid checklist from Companion. Your previous review is retained.")
@@ -204,6 +225,7 @@ function M.updatesOpen(tab)
       end
       updates.paste:SetText("")
       updates.paste:ClearFocus()
+      updates.reviewFilter=1
       updates.select(7)
     end)
     updates.export=M.btn(updates.frame,493,489,100,"Export results",function()

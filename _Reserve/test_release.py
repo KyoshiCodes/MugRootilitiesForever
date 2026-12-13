@@ -1122,4 +1122,38 @@ installed="2.0.17"
 cmd("provider review");tap("OpenXP")
 assert(MRFPanelTravel:IsShown())
 """)
-print("0.22.0 provider import validation, results, changed fingerprints and version guards passed.")
+print("0.23.0 provider import, result export, fingerprint and version guards passed.")
+
+l=boot()
+l.execute(ui7+"""
+local names={"OpenXP","QuestieDB"}
+function GetNumAddOns() return #names end
+function GetAddOnInfo(i) return names[i] end
+function GetAddOnMetadata() return "1.0" end
+enabled.OpenXP=true
+enabled.QuestieDB=true
+local ox="OpenXP:1.0:0123456789abcdef"
+local qd="QuestieDB:1.0:1123456789abcdef"
+assert(M.importProviderReview("MRF22;"..ox..";"..qd))
+cmd("provider review");tap("OpenXP","RightButton")
+assert(M.importProviderReview("MRF24;"..qd))
+local queue=MRFCharacter.providerReview
+assert(queue.OpenXP.result=="Verified" and not queue.QuestieDB.result)
+assert(not M.importProviderReview("MRF24;"..qd..";"))
+assert(MRFCharacter.providerReview==queue)
+cmd("provider review");tap("Show All")
+tap("QuestieDB","RightButton")
+tap("No checks match")
+tap("Show Pending");tap("No checks match")
+tap("Show Needs attention");tap("OpenXP","RightButton")
+assert(queue.OpenXP.result=="Needs attention")
+tap("Export results")
+for _,frame in ipairs(frames) do
+  if frame.parent==MRFPanelUpdates and frame.kind=="EditBox" then
+    assert(frame:GetText():find(ox..":A",1,true));break
+  end
+end
+assert(M.importProviderReview("MRF22;"..qd))
+assert(not MRFCharacter.providerReview.OpenXP)
+""")
+print("0.24.0 selective merge, replacement, status filters and complete export passed.")

@@ -1,11 +1,16 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.23.0 development package
+### 0.24.0 development package
+
+1. Import a full checklist and mark one provider Verified and another Needs attention. Export and paste the results into Companion. Copy a Needs attention batch and import it back. Verify the other entry and its result are retained.
+2. Try Pending after changing one provider in a fixture. The new files should qualify despite the old result. In WoW, cycle the status filter. Confirm exporting still includes eligible hidden rows. Verify an All batch replaces the list.
+
+### 0.23.0 live package
 
 1. Complete a provider check in /mrf provider review. Click Export results, press Ctrl+C, and use Paste in-game results in Companion. Check the provider detail, counts, and baseline confirmation. Close and reopen Companion to confirm persistence.
 2. Attempt an import after refreshing the desktop scan against changed provider files. Check that stale rows are skipped and matching rows are retained. Paste malformed text and confirm prior results survive.
 
-### 0.22.0 live package
+### 0.22.0 regression checks
 
 1. In Companion, run a local scan against a baseline with a supported changed provider. Copy the in-game checks. Paste and import from /mrf provider review.
 2. Click a row to open its MRF feature. Test the provider and mark the result with a right-click. Reload and reimport the same batch. Verify the result persists. Try an invalid paste and confirm the existing checklist stays intact.

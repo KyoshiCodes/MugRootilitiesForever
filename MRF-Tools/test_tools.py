@@ -167,3 +167,15 @@ for invalid in ("MRF23",batch+";",batch+";"+rows[0]+":P",batch.replace(":A",":un
     except ValueError: pass
     else: raise AssertionError(invalid)
 print("0.23.0 imports matching results, skips stale families and rejects malformed batches.")
+
+assert updates.game_review_batch(base,matched,"Needs attention")=="MRF24;"+rows[0]
+assert updates.game_review_batch(base,matched,"Pending")=="MRF24;"+new.split(";")[2]
+verified={**matched,**updates.parse_game_results("MRF23;"+new.split(";")[2]+":V",base)[0]}
+assert not updates.game_review_batch(base,verified,"Pending")
+assert updates.game_review_batch(base,verified,"All")==new
+long={name:{"version":"1"*48,"hash":"x","providerCheck":"Check"} for name in updates.GAME_REVIEW}
+all_long=updates.game_review_batch(long)
+assert 512<len(all_long)<=768
+long_results="MRF23;"+";".join(row+":V" for row in all_long.split(";")[1:])
+assert len(updates.parse_game_results(long_results,long)[0])==len(long)
+print("0.24.0 selective exports, stale results and maximum-size provider batches passed.")

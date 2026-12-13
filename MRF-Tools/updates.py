@@ -62,14 +62,19 @@ def family_fingerprint(family):
     return signature.hexdigest()[:16]
 
 
-def game_review_batch(addons):
+def game_review_batch(addons,results=None,scope="All"):
     rows=[]
     for name,family in game_provider_families(addons).items():
         version=family[name].get("version","")
-        if re.fullmatch(r"[a-zA-Z0-9_.-]{1,48}",version) and any(d.get("providerCheck") for d in family.values()):
+        if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,48}",version) or not any(d.get("providerCheck") for d in family.values()):
+            continue
+        recorded=(results or {}).get(name)
+        code=recorded["code"] if recorded and result_matches(name,recorded,family) else "P"
+        if scope=="All" or REVIEW_LABELS[code]==scope:
             rows.append(f"{name}:{version}:{family_fingerprint(family)}")
-    message="MRF22;"+";".join(rows)
-    return message if rows and len(message)<=512 else ""
+    prefix="MRF22;" if scope=="All" else "MRF24;"
+    message=prefix+";".join(rows)
+    return message if rows and len(message)<=768 else ""
 
 
 REVIEW_LABELS={"V":"Verified","A":"Needs attention","P":"Pending"}
@@ -83,7 +88,7 @@ def result_matches(name, result, family):
 def parse_game_results(message,addons):
     message=message.strip()
     fields=message.split(";")
-    if len(message)>512 or fields[0]!="MRF23" or not 2<=len(fields)<=1+len(GAME_REVIEW):
+    if len(message)>768 or fields[0]!="MRF23" or not 2<=len(fields)<=1+len(GAME_REVIEW):
         raise ValueError("Copy a 0.23.0 result from /mrf provider review.")
     parsed={}
     for field in fields[1:]:

@@ -48,7 +48,7 @@ class Companion:
         self.emblem=self.brand.subsample(5)
         tk.Label(bar,image=self.emblem,bg=BG).pack(side="left",padx=(0,12))
         tk.Label(bar,text="MRF   /   Companion",fg=LIME,bg=BG,font=("Segoe UI",18,"bold")).pack(side="left")
-        tk.Label(bar,text="FOREVER     •     0.23.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
+        tk.Label(bar,text="FOREVER     •     0.24.0",fg=GOLD,bg=BG,font=("Segoe UI",10,"bold")).pack(side="right")
         self.tabs=ttk.Notebook(root)
         self.tabs.pack(fill="both",expand=True,padx=18,pady=(0,16))
         def tab(name):
@@ -86,7 +86,10 @@ class Companion:
             ttk.Button(line,text=title,command=fn).pack(side="right",padx=3)
         batch=tk.Frame(f,bg=PANEL)
         batch.pack(fill="x",padx=14,pady=(5,0))
-        ttk.Button(batch,text="Copy in-game checks",command=self.copy_game_review).pack(side="left")
+        self.review_scope=tk.StringVar(value="All")
+        ttk.Combobox(batch,textvariable=self.review_scope,state="readonly",
+                     values=("All","Pending","Needs attention"),width=16).pack(side="left")
+        ttk.Button(batch,text="Copy in-game checks",command=self.copy_game_review).pack(side="left",padx=6)
         ttk.Button(batch,text="Paste in-game results",command=self.paste_game_results).pack(side="left",padx=6)
         self.provider_summary=tk.StringVar()
         tk.Label(batch,textvariable=self.provider_summary,bg=PANEL,fg=LIME).pack(side="left",padx=6)
@@ -158,9 +161,9 @@ class Companion:
         self.detail.set("    /    ".join(lines))
 
     def copy_game_review(self):
-        batch=updates.game_review_batch(self.data)
+        batch=updates.game_review_batch(self.data,self.saved_results(),self.review_scope.get())
         if not batch:
-            self.status.set("No supported changed providers. Run a local scan against your review baseline.")
+            self.status.set("No changed providers match this scope. Check the filter and latest scan.")
             return
         self.root.clipboard_clear()
         self.root.clipboard_append(batch)

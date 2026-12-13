@@ -1,4 +1,6 @@
-# MRF Companion · 0.23.0
+# MRF Companion · 0.24.0
+
+Choose **All**, **Pending**, or **Needs attention** beside **Copy in-game checks**. These options apply to the changed providers in the latest scan. A stale or missing result counts as Pending. Pending and Needs attention batches require MRF 0.24.0 in WoW and merge into the current checklist. Use All for a full replacement. Exporting results from WoW includes all eligible rows regardless of the in-game filter.
 
 Use **Paste in-game results** after copying an export from /mrf provider review. Results apply only when the provider version and file fingerprint match your latest scan. A changed language or class module can invalidate its parent's result. Update Watch shows matching results on the provider's detail row and summarizes changed providers before accepting the baseline. Companion stores one latest result per provider in companion-local.json. The in-game list still holds separate results per character.
 

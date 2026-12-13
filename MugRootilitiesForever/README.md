@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.23.0 · WoW Forever · interface 16001**
+**0.24.0 · WoW Forever · interface 16001**
+
+### New in 0.24.0
+
+**/mrf provider review** can show Pending, Needs attention, Verified, or checks with a version or load mismatch. The filter changes the rows you see. Export results still includes every eligible check. Companion's Pending and Needs attention batches merge into the current character's checklist, preserving other checks and results. A full All batch continues to replace the list. An entry with changed files starts fresh.
 
 ### New in 0.23.0
 
