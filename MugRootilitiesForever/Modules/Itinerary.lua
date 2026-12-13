@@ -76,8 +76,9 @@ M.file("travel",function()
   end
 
   local function recordArrival(run,index)
-    local p=run.original[index]
-    if p and stillSaved(run.list,p) then p.visited=true end
+    for _,p in ipairs(run.original[index]) do
+      if stillSaved(run.list,p) then p.visited=true end
+    end
   end
 
   local function observe(route,run)
@@ -99,7 +100,7 @@ M.file("travel",function()
     end)
   end
 
-  function M.launchItinerary()
+  local function launch(run)
     if R(InCombatLockdown) then return false,"Start the route after combat." end
     local route=api()
     local state=status()
@@ -107,16 +108,10 @@ M.file("travel",function()
     if state.blocked or state.busy and state.owner~=owner then
       return false,"Shortest Path is busy. The active route was left alone."
     end
-    local list=trip()
-    local run={list=list,submitted={},original={},arrived={}}
-    for i=first or 1,#list do
-      local p=list[i]
-      if valid(p) and not p.visited then
-        run.submitted[#run.submitted+1]={map=p.map,x=p.x,y=p.y,title=p.name}
-        run.original[#run.original+1]=p
-      end
+    if #run.submitted==0 then
+      if run.tasks then return false,"No eligible task destinations. Check the Route preview." end
+      return false,"No unvisited stops in this selection. Check Progress to resume or reset."
     end
-    if #run.submitted==0 then return false,"No unvisited stops in this selection. Check Progress to resume or reset." end
     local previous=running
     running=run
     run.unsubscribe=observe(route,run)
@@ -125,11 +120,40 @@ M.file("travel",function()
       run.accepted=true
       for index in pairs(run.arrived) do recordArrival(run,index) end
       if refreshHUD then refreshHUD() end
+      if run.tasks then return true,"Started task route with "..#run.submitted.." destinations." end
       return true,"Started itinerary "..db.active.." with "..#run.submitted.." unvisited stops."
     end
     running=previous
     R(run.unsubscribe)
     return false,"Shortest Path declined these stops. Check the saved locations."
+  end
+
+  local function addDestination(run,point,stops)
+    run.submitted[#run.submitted+1]={map=point.map,x=point.x,y=point.y,title=point.name}
+    run.original[#run.original+1]=stops
+  end
+
+  function M.launchItinerary()
+    local list=trip()
+    local run={list=list,submitted={},original={},arrived={}}
+    for i=first or 1,#list do
+      local p=list[i]
+      if valid(p) and not p.visited then addDestination(run,p,{p}) end
+    end
+    return launch(run)
+  end
+
+  function M.launchTripTaskRoute(destinations)
+    local list=trip()
+    local run={list=list,submitted={},original={},arrived={},tasks=true}
+    for _,dest in ipairs(destinations) do
+      local stops={}
+      for _,stop in ipairs(dest.stops) do
+        if stillSaved(list,stop) then stops[#stops+1]=stop end
+      end
+      if #stops>0 and valid(dest.point) then addDestination(run,dest.point,stops) end
+    end
+    return launch(run)
   end
 
   local function etaText(s,info)
@@ -193,6 +217,13 @@ M.file("travel",function()
     else state="Saved itinerary" end
     local eta=etaText(s,info)
     local note=("%s    •    %d / %d visited    •    %s"):format(db.names[slot] or ("Trip "..slot),visited,n,eta or state)
+    if own and running and running.tasks then
+      local reached=0
+      for _ in pairs(running.arrived) do reached=reached+1 end
+      local total=#running.submitted
+      local routeNote=("Task route    •    %d / %d reached    •    %s"):format(reached,total,eta or state)
+      return label,routeNote,reached/total
+    end
     if own and not running then
       return label,eta or (state.."    •    Route from an earlier login"),0
     end
@@ -380,6 +411,9 @@ M.file("travel",function()
       end
       rows[#rows+1]={"Trip tasks","Check shopping and quest progress for this itinerary.",function()
         view.frame:Hide(); M.tripTasksOpen()
+      end}
+      rows[#rows+1]={"Route open tasks","Preview travel for outstanding errands on this trip.",function()
+        view.frame:Hide(); M.tripTasksOpen(4)
       end}
       return rows,"Saved itinerary progress","Launch skips visited stops. Verified arrivals can mark stops when Shortest Path supports observation."
     elseif v.tab==5 then

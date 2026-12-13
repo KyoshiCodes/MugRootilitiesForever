@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.41.0 · WoW Forever · interface 16001**
+**0.42.0 · WoW Forever · interface 16001**
+
+### New in 0.42.0
+
+Open **/mrf trip route** or the Route tab in Trip Tasks to preview a route for ready turn-ins and outstanding supply goals. Stops you already visited remain eligible while they have work to do. The preview groups tasks at identical coordinates into one destination. Choose itinerary order or bring stops on the current map to the front. Enable Include checks to add stops with unconfirmed status. Quests with unfinished objectives or a known failure stay off the turn-in route.
+
+Click Start tasks to hand the preview to Shortest Path. It protects active routes owned by other addons. Arrival records the travel visit, and the quest or supply task remains open until its own progress is confirmed. The route is recalculated each time you start it. Use Itinerary to stop the route or the Task route Field Dock shortcut to reopen the preview.
 
 ### New in 0.41.0
 

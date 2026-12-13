@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.41.0 development package
+### 0.42.0 development package
+
+1. Prepare a ready quest turn-in and a vendor with a supply shortage. Mark one destination visited and add a travel-only stop. Open /mrf trip route and check that both tasks appear while the travel-only stop stays out. Test two task records at identical coordinates and check that the preview shows one destination.
+2. Change route order and Include checks. Test with an unconfirmed turn-in, a quest that has unfinished objectives, and a quest that is already complete. Open Map route and check its destinations against the preview.
+3. Start tasks with Shortest Path installed. Follow a stop and verify that arrival updates the visit marker and the active route HUD count, while the task remains open. Turn it in or fill the supply goal, then reopen and start the route to verify the finished task drops out.
+4. Test with another addon owning a Shortest Path route, then in combat and without Shortest Path. Check the start message and confirm existing routes and visit state are preserved when the task route cannot start.
+
+### 0.41.0 live package
 
 1. In /mrf itinerary hud, cycle to Open tasks. With unfinished errands on two maps, verify the local one is shown by default and switch to Itinerary order. Mark a stop visited and verify its remaining errands still qualify. Put an unconfirmed task first and check that confirmed open tasks take precedence.
 2. Complete a quest or fill a Bag Desk goal. Check the title, counts and progress line; spend the supply again and check that it reappears. With all tracked tasks done, try Show completed trips. Try a trip with travel-only stops and switch between two named trips.
 3. Click the strip to open Trip Tasks. Shift-click outside combat for directions, including when another Shortest Path owner is active. Right-click to fold, Shift-drag to move, and try both themes and Hide in combat. Cycle back to Off, Active route and Saved trip to verify the previous modes still work.
 
-### 0.40.0 live package
+### 0.40.0 regression checks
 
 1. Queue a mapped reward turn-in and a supply vendor under Errands. Mark both travel stops visited. Open /mrf trip tasks and check that both can still have open tasks. Verify Map open and the right-click directions.
 2. Turn in the quest, then check Done and reload. Requeue a ready repeatable quest to start a new task at the same stop. Try an abandoned quest and confirm its stop remains under Check.

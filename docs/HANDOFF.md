@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.40.0 is live with a verified 0.39.0 backup. Keep 0.41.0 separate until requested.
+0.41.0 is live with a verified 0.40.0 backup. Keep 0.42.0 separate until requested.
+
+0.42.0 adds /mrf trip route and a Route tab in Trip Tasks. The preview groups exact map coordinates, follows itinerary order by default and offers current-map priority plus optional check stops. Ready turn-ins and supply shortages can be routed after a prior visit. Failed or in-progress quest turn-ins remain off the routing list. Clicking Start tasks recomputes the preview and uses the existing owner-scoped route machinery. Verified arrivals can mark all grouped stops visited. Quest and supply evidence still drives task completion separately. Verify the grouped routes, arrival callbacks and visual layout in the Forever client using TESTING.md.
 
 0.41.0 adds Open tasks to /mrf itinerary hud. The existing travel strip can display the next unresolved quest or supply stop, task counts, and completed fraction. Preference for current map or itinerary order is saved with the HUD. The list and HUD share one task snapshot routine. Bag, quest and zone events refresh task mode, and its five-second fallback catches local setting changes that have no client event. Left-click opens Trip Tasks. Shift-click uses the existing directions path and its route ownership guard. Retest visibility, layout and routing in the Forever client using TESTING.md.
 

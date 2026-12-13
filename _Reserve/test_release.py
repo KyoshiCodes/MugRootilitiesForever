@@ -2027,3 +2027,72 @@ cmd("itinerary");tap("Itinerary 1");assert(not MRFTripHUD:IsShown())
 cmd("itinerary hud");tap("Travel HUD");assert(not MRFTripHUD:IsShown() and cancels==2)
 """)
 print("0.41.0 Open tasks HUD, map and itinerary priority, controls, visibility, and refresh behavior passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local stock=0
+C_Item.GetItemCount=function() return stock end
+C_Map={GetBestMapForUnit=function() return 1 end}
+MRFCharacter.pack.targets[107]=5
+M.questLogEntry=function(id)
+  if id==1 then return {ready=true} end
+  if id==2 then return {ready=false} end
+  if id==4 then return {failed=true} end
+end
+local function save(name,map,x,quest,shopping)
+  assert(M.itinerarySave({name=name,map=map,x=x,y=.4,zone="Zone "..map,questID=quest,shopping=shopping}))
+end
+save("Far vendor",2,.1,nil,{[107]={qty=5,cost=100,need=5}})
+save("Local turn-in",1,.2,1)
+save("Local vendor",1,.2,nil,{[107]={qty=5,cost=90,need=5}})
+save("Still questing",1,.3,2)
+save("Unknown turn-in",1,.4,3)
+save("Failed turn-in",1,.5,4)
+save("Travel only",1,.6)
+local trip=MRFCharacter.itinerary.trips[1]
+trip[1].visited=true
+local owner,observer,packet,launched,reject
+ShortestPathForever={API={
+  JourneyState=function() return {owner=owner,busy=owner~=nil} end,
+  ObserveStops=function(_,cb) observer=cb end,
+  NavigateRoute=function(who,points)
+    if reject then return false end
+    owner,packet=who,points
+    launched=(launched or 0)+1
+    return true
+  end,
+  CurrentStop=function() return 1 end
+}}
+cmd("itinerary hud");tap("Travel HUD")
+MRFPanelItinerary:Hide()
+cmd("trip route")
+assert(shown("2 route destinations") and shown("1.  Far vendor") and shown("2.  Local turn-in"))
+assert(not shown("Local vendor") and not shown("Still questing") and not shown("Unknown turn-in") and not shown("Travel only"))
+tap("Route order");assert(shown("1.  Local turn-in"))
+tap("Include checks");assert(shown("3 route destinations") and shown("Unknown turn-in") and not shown("Failed turn-in"))
+local plotted
+M.drawMap=function(points) plotted=points end
+tap("Map route");assert(#plotted==3 and plotted[1].r.name=="Local turn-in")
+tap("Include checks")
+owner="OpenXP";tap("Start tasks");assert(not packet and owner=="OpenXP" and MRFPanelTripTasks:IsShown())
+owner=nil;reject=true;tap("Start tasks");assert(not packet and MRFPanelTripTasks:IsShown())
+reject=false;tap("Start tasks")
+assert(not MRFPanelTripTasks:IsShown() and #packet==2 and launched==1 and packet[1].title=="Local turn-in")
+observer("arrived",1,packet[1],{owner="Other"});assert(not trip[2].visited and not trip[3].visited)
+observer("arrived",1,packet[1],{owner=owner})
+assert(trip[2].visited and trip[3].visited and not trip[2].questComplete)
+assert(#trip==7 and trip[1].name=="Far vendor" and trip[4].name=="Still questing")
+fire("PLAYER_ENTERING_WORLD");assert(shown("1 / 2 reached"))
+cmd("trip route");assert(shown("2 route destinations"))
+stock=5;fire("BAG_UPDATE_DELAYED");assert(shown("1 route destinations"))
+fire("QUEST_TURNED_IN",1);assert(shown("No destinations to route"))
+tap("Start tasks");assert(launched==1 and owner=="MRF Itinerary")
+""")
+print("0.42.0 task route preview, filtering, mixed errands, grouped arrivals, ownership, and progress passed.")
