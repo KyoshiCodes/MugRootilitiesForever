@@ -162,7 +162,9 @@ M.file("pack",function()
         local details=money(best.price).." per "..best.bundle.."    •    "..vendor.when
         if cost then details=money(cost).." for "..qty.."    •    "..details end
         rows[#rows+1]={M.icon(134269)..vendor.name.."    •    "..vendor.zone,details,
-          function() M.navigateStop(vendor) end,"Historical price and availability. Click for directions."}
+          function()
+            if M.itinerarySave and R(IsAltKeyDown) then M.itinerarySave(vendor) else M.navigateStop(vendor) end
+          end,"Historical price and availability. Click for directions. Alt-click to add to Itinerary."}
       end
     end
   end
@@ -223,11 +225,12 @@ M.file("pack",function()
             if mouse=="RightButton" then
               if confirmedDelete==vendor then table.remove(catalog,i); confirmedDelete=nil
               else confirmedDelete=vendor; M.say("Right-click the same vendor again to forget it.") end
+            elseif M.itinerarySave and R(IsAltKeyDown) then M.itinerarySave(vendor)
             else M.navigateStop(vendor) end
           end,table.concat(details,"\n")}
       end
       if #rows==0 then rows[1]={"No saved merchants","Open a merchant and click Save shop to remember coin prices."} end
-      return rows,"Saved merchants    •    "..#catalog.." / "..maxVendors,"Click for directions. Right-click twice to forget. Saved merchants appear on the World atlas."
+      return rows,"Saved merchants    •    "..#catalog.." / "..maxVendors,"Click for directions. Alt-click to add to Itinerary. Right-click twice to forget."
     end
   end
 

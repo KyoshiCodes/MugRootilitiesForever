@@ -1259,3 +1259,46 @@ assert(saved[1].offers[1].id==502)
 off=boot('MRFCharacter={enabled={home=false,meter=false,goals=false}}')
 off.execute(ui7+"""cmd("supplyrun");tap("Merchant");tap("Catalog");tap("Item sources")""")
 print("0.26.0 supply checklist, bundle pricing, merchant guards, saved map pins and legacy API passed.")
+
+l=boot()
+l.execute(ui7+"""
+local busy,owner,blocked=false,nil,nil
+local sent,cancelled
+ShortestPathForever={API={
+  JourneyState=function() return {busy=busy,owner=owner,blocked=blocked} end,
+  NavigateRoute=function(label,stops) sent=stops;busy=true;owner=label;return true end,
+  Cancel=function(label) cancelled=label;busy=false;owner=nil;return true end,
+}}
+local a={map=7,x=.2,y=.3,zone="First zone",name="First stop"}
+local b={map=8,x=.6,y=.3,zone="Second zone",name="Second stop",kind=3}
+assert(M.itinerarySave(a))
+assert(not M.itinerarySave(a) and not M.itinerarySave({map=7,x=0,y=0,name="Bad"}))
+assert(M.itinerarySave(b))
+cmd("itinerary")
+busy=true;owner="OpenXP";tap("Launch")
+assert(not sent and owner=="OpenXP")
+tap("Stop route");assert(not cancelled)
+busy=false;blocked="combat";tap("Launch");assert(not sent)
+blocked=nil;tap("Launch")
+assert(#sent==2 and sent[1].map==7 and sent[2].map==8 and sent[2].title=="Second stop")
+tap("Stop route");assert(cancelled=="MRF Itinerary")
+tap("Second stop");tap("Launch");assert(#sent==1 and sent[1].map==8)
+function IsShiftKeyDown() return true end
+tap("Second stop");tap("Launch");assert(#sent==2 and sent[1].map==8)
+local plotted
+M.drawMap=function(stops) plotted=stops;return true end
+tap("Show map");assert(plotted[1].r.layer=="I" and plotted[2].r.name=="First stop")
+cmd("itinerary");tap("Second stop","RightButton");assert(#MRFCharacter.itinerary.trips[1]==1)
+tap("Itinerary 1");assert(MRFCharacter.itinerary.active==2)
+M.worldPoints=function() return {{kind=3,map=8,x=.6,y=.3,zone="Second zone",name="Atlas shop",layer="V"}} end
+C_Map={GetBestMapForUnit=function() return 8 end}
+tap("Sources");tap("Atlas shop")
+assert(MRFCharacter.itinerary.trips[2][1].name=="Atlas shop")
+tap("Add stops");tap("Open World atlas")
+function IsAltKeyDown() return true end
+tap("Atlas shop");assert(#MRFCharacter.itinerary.trips[2]==1)
+ShortestPathForever=nil
+local ok,message=M.launchItinerary()
+assert(not ok and message:find("unavailable",1,true))
+""")
+print("0.27.0 saved lists, mixed-map routing, ownership, start/reorder, pins and optional provider passed.")

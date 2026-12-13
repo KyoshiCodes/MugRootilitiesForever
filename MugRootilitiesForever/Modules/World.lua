@@ -88,13 +88,14 @@ local function build(v)
   local map=area or here()
   local info=map and R(C_Map and C_Map.GetMapInfo,map)
   local top=info and info.name or "Map "..(map or "?")
-  local foot="Click for directions. Right-click to map. Shift-click to save to a Dashboard circuit."
+  local foot="Click for directions. Right-click to map. Alt-click to add to Itinerary."
   v.map:SetShown(v.tab==1)
   if v.tab==1 then
     v.points=list
     for _,p in ipairs(list) do
       if p.map==map then
         rows[#rows+1]={p.layer.."    •    "..p.name,p.detail,function(mouse)
+          if M.itinerarySave and R(IsAltKeyDown) then M.itinerarySave(p); return end
           if M.saveStop and R(IsShiftKeyDown) then M.saveStop(p); return end
           if mouse=="RightButton" then display(list,map,p) else M.navigateStop(p) end
         end}
@@ -129,7 +130,9 @@ function M.worldOpen()
   if not view then
     view=M.sheet("World","MRF   /   World atlas",{"Locations","Zones","Layers"},build)
     view.map=M.btn(view.frame,278,489,150,"Show map",function() display(view.points,area or here()) end)
-    M.btn(view.frame,440,489,152,"Refresh",view.refresh)
+    if M.active.travel and M.itineraryOpen then
+      M.btn(view.frame,435,489,157,"Itinerary",function() view.frame:Hide(); M.itineraryOpen() end)
+    else M.btn(view.frame,440,489,152,"Refresh",view.refresh) end
   end
   area=nil; view.open(1)
 end

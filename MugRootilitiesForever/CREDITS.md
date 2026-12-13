@@ -19,6 +19,10 @@ Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path
 
 OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
 
+## 0.27.0 additions
+
+Itinerary is original MRF code using Shortest Path Forever’s published in-client NavigateRoute and JourneyState interfaces. It reuses MRF atlas points, recorded circuits, transit references and manual merchant snapshots. Questie and Leatrix Maps informed the map workflow review. Their quest data, map assets and routing code are outside this distribution.
+
 ## 0.26.0 additions
 
 Supply Run is original MRF code. Mastercraft’s merchant material estimates and OneForAll’s Craft List informed the merchant price and bundle checks. The panel reuses MRF’s saved stock, farm records and World atlas. No upstream code or vendor catalog is bundled.

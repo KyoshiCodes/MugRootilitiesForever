@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.25.0 is live with all 96 previous addon files backed up. Keep 0.26.0 separate until requested.
+0.26.0 is live with all 97 previous addon files backed up. Keep 0.27.0 separate until requested.
+
+0.27.0 adds Itinerary.lua within Guide & Travel. MRFCharacter.itinerary stores three 12-stop lists. The active request uses a separate MRF Itinerary owner and checks JourneyState before NavigateRoute. The test suite verifies multiple maps, start selection, cancellation ownership and atlas shortcuts. See TESTING.md for a live provider check. The workspace addon audit compares installed integrations and future borrowing candidates.
 
 0.26.0 adds SupplyRun.lua within Bag Desk. MRFCharacter.supplyRun stores manually saved coin offers and vendor positions. Current estimates use the open merchant and full bundles. Tests cover closing the merchant, limited stock and extended costs, both API shapes, atlas pins, saved alts/bank fallbacks and disabled optional modules. Validate actual merchant behavior and appearance with TESTING.md. Companion stays at 0.24.0.
 

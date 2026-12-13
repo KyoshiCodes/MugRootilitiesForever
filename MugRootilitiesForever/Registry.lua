@@ -27,7 +27,7 @@ module("coords","Trail Coordinates","MRF","Movable zone and position. Shift-drag
   "INV_Misc_Spyglass_03",false,nil,nil,"Center")
 module("class","Class Companion","MRF","Class and activity checklists, readiness and tools.",
   "INV_Misc_Book_11",true,nil,nil,"Open")
-module("travel","Guide & Travel","MRF","OpenXP, Shortest Path and saved destinations.",
+module("travel","Guide & Travel","MRF","OpenXP progress, saved itineraries and Shortest Path routes.",
   "INV_Misc_Map_01",true,nil,nil,"Open")
 module("style","Appearance","MRF","ElvUI palette, custom accent and window scale.",
   "INV_Misc_Brush_01",true,nil,nil,"Style")

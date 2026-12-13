@@ -47,6 +47,10 @@ M.file("transit",function()
       if v.tab==2 or v.tab==1 and s.map==here or v.tab==3 and db[s.key] then
         local function selectStop(mouse)
           if mouse=="RightButton" then db[s.key]=not db[s.key]; return end
+          if M.itinerarySave and M.read(IsAltKeyDown) then
+            M.itinerarySave({map=s.map,x=s.x/100,y=s.y/100,zone=s.zone,name="Dock to "..s.name,kind=4})
+            return
+          end
           if not M.route or not M.route(s.map,s.x/100,s.y/100,"Dock to "..s.name) then
             M.say(("%s  %.1f, %.1f"):format(s.zone,s.x,s.y))
           end
@@ -57,7 +61,7 @@ M.file("transit",function()
       end
     end
     return rows,#rows>0 and "Estimated from server time   •   "..#rows.." connections" or "No matches. Try All routes.",
-      "Click to route to the dock. Right-click to favorite. Shift-drag the optional nearby strip."
+      "Click to route. Alt-click to add to Itinerary. Right-click to favorite."
   end
   M.actions.transit=function()
     if not view then

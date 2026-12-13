@@ -74,7 +74,8 @@ M.file("travel",function()
       end)
       M.btn(panel,208,198,170,"Stop MRF route",function() M.cancelRoute(); refresh() end)
       if M.active.transit then M.btn(panel,384,198,205,"Transit Board",function() panel:Hide(); M.action("transit") end) end
-      M.label(panel,20,249,564,"Choose a sighting or hunter vendor to start a route. Existing journeys from other guides stay in place. Refresh after changing your guide.")
+      M.btn(panel,18,234,185,"Itinerary",function() panel:Hide(); M.itineraryOpen() end)
+      M.label(panel,20,275,564,"Choose a sighting or hunter vendor to start a route. Existing journeys from other guides stay in place. Refresh after changing your guide.")
     end
     panel:Show(); refresh()
   end

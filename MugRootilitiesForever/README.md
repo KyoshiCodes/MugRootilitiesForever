@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.26.0 · WoW Forever · interface 16001**
+**0.27.0 · WoW Forever · interface 16001**
+
+### New in 0.27.0
+
+**/mrf itinerary** opens three saved travel lists, each with room for 12 stops. Add quest pins, farm locations, merchants and transit stops from Sources. Filter by zone and destination type. Use Add stops to save your current position or copy the active Field Desk circuit. Alt-click a World atlas, Transit Board or Supply Run merchant row to add it directly. Set an Itinerary shortcut in the compact Field Dock if desired.
+
+On Trip, select the stop you want to start from. Shift-click moves a stop earlier and right-click removes it. Show map displays the saved stops. Launch sends the selected suffix to Shortest Path Forever in order. Routing requires a compatible NavigateRoute interface. MRF checks the provider's current owner before launching. Stop route cancels only the MRF itinerary. Edit the list any time and launch again to update a route already submitted to the provider.
 
 ### New in 0.26.0
 
