@@ -139,7 +139,9 @@ function M.sheet(id,title,tabs,build)
     b:SetScript("OnEnter",function()
       if not row.data then return end
       GameTooltip:SetOwner(b,"ANCHOR_RIGHT")
-      GameTooltip:SetText(row.data[1])
+      if row.data.link and GameTooltip.SetHyperlink then
+        GameTooltip:SetHyperlink(row.data.link)
+      else GameTooltip:SetText(row.data[1]) end
       GameTooltip:AddLine(row.data[4] or row.data[2] or "",1,1,1,true); GameTooltip:Show()
     end)
     b:SetScript("OnLeave",function() GameTooltip:Hide() end)

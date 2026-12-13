@@ -1,11 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.24.0 development package
+### 0.25.0 development package
+
+1. Open /mrf pack, search by item name, category and ID, and hover a row for the native tooltip and slots. Check both themes and the compact dock shortcuts.
+2. Review Vendor with grey items, a locked slot and a quest item. Mark a candidate Keep and verify it clears from Vendor. Right-click it again in Carried to restore it.
+3. Split a stack manually in a general bag. Compare Stacks with the real slots. Repeat with a full or locked stack and a specialized bag. Verify the panel updates after bag changes.
+4. Set a target using item ID and quantity. Compare Supplies and Materials with Stock, Transfers and Forecast. Right-click a shortage with saved farms. Remove the target using quantity 0. On a Hunter, compare the shown ammo and durability with the game.
+
+### 0.24.0 live package
 
 1. Import a full checklist and mark one provider Verified and another Needs attention. Export and paste the results into Companion. Copy a Needs attention batch and import it back. Verify the other entry and its result are retained.
 2. Try Pending after changing one provider in a fixture. The new files should qualify despite the old result. In WoW, cycle the status filter. Confirm exporting still includes eligible hidden rows. Verify an All batch replaces the list.
 
-### 0.23.0 live package
+### 0.23.0 regression checks
 
 1. Complete a provider check in /mrf provider review. Click Export results, press Ctrl+C, and use Paste in-game results in Companion. Check the provider detail, counts, and baseline confirmation. Close and reopen Companion to confirm persistence.
 2. Attempt an import after refreshing the desktop scan against changed provider files. Check that stale rows are skipped and matching rows are retained. Paste malformed text and confirm prior results survive.

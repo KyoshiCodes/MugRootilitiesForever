@@ -1,6 +1,15 @@
 # Mug Rootilities Forever (MRF)
 
-**0.24.0 · WoW Forever · interface 16001**
+**0.25.0 · WoW Forever · interface 16001**
+
+### New in 0.25.0
+
+**/mrf pack** opens Bag Desk, a toggleable module with five tabs using the active MRF appearance. Search carried bags by keyword, category or ID. Use **/mrf pack copper** to start with a search. Item rows use in-game icons, quality colors, native tooltips and hover details for bag and slot locations. Right-click a carried item to toggle Keep. Add Bag Desk or Supplies to the compact Field Dock.
+
+* **Materials** shows Fieldbook, recipe, shopping and supply targets against carried quantities. Right-click a shortage to find matching saved farms with Meter enabled.
+* **Vendor** estimates sell value for poor-quality candidates. Kept, tracked, locked and known quest items are excluded. Cached values can be incomplete. Review items one by one.
+* **Supplies** shows general bag space, lowest equipped durability and equipped Hunter ammo when available. To set a restock target, enter an item ID and quantity such as `2770 20` and click Target. Use quantity 0 to remove it. Stock, Transfers and Forecast include those targets as minimums.
+* **Stacks** shows potential space recovered by combining unlocked partial stacks with matching item links and known matching binding in general bags. Hover to see the relevant slots. Items are moved manually.
 
 ### New in 0.24.0
 

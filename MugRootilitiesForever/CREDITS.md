@@ -19,6 +19,10 @@ Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path
 
 OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
 
+## 0.25.0 additions
+
+Bag Desk is original MRF code. MooreaTV’s Better Vendor Price informed the Keep list and partial-stack analysis. Peterodox’s Narcissus Bag Filter informed inventory search. MRF uses the game’s bag and item APIs and its own Fieldbook, Stock and Meter data. Neither addon’s code or assets are bundled.
+
 ## 0.6.0 additions
 
 Talent Tree uses the same attributed reference as Class Planner. The game supplies its art and spell icons. OneForAll’s TalentPlanner.lua provided a reference for the game texture names. Drop Explorer reads the installed LibQuestieDB Item API on request. Its reverse index exists only in memory. GearQuestForever optionally supplies eligibility checks and weighted scores. PvP Watch reads the client’s scoreboard. Details and Capping informed compatibility checks.

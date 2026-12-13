@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.23.0 is live with all 96 previous addon files and the 19-file Companion backed up. Keep 0.24.0 separate until requested.
+0.24.0 is live with all 96 previous addon files and the 19-file Companion backed up. Keep 0.25.0 separate until requested.
+
+0.25.0 adds the Bag Desk module via Pack.lua. MRFCharacter.pack holds keep flags and supply targets. Stock and Forecast treat those as minimums. The module reads the client bags and registers throttled visible-panel refresh. Better Vendor Price and Narcissus Bag Filter informed feature selection. Verify tooltips, stacking advice and bag event behavior in the live client using TESTING.md. Companion stays at 0.24.0.
 
 0.24.0 supports MRF24 merge batches for Pending and Needs attention. MRF22 remains a full replacement and MRF23 remains the response format. Status filters in WoW do not change result exports. Automated tests cover both import modes, retention, changed fingerprints, export while filtered, and the desktop clipboard. Test actual gameplay with TESTING.md.
 

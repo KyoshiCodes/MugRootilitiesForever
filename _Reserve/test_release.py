@@ -1157,3 +1157,53 @@ assert(M.importProviderReview("MRF22;"..qd))
 assert(not MRFCharacter.providerReview.OpenXP)
 """)
 print("0.24.0 selective merge, replacement, status filters and complete export passed.")
+
+l=boot()
+l.execute(ui7+"""
+local bags={
+ [0]={{107,7,false,false},{107,8,false,false},{107,2,true,false},{107,1,false,true},
+      {208,4,false,false},{309,1,false,false},{410,2,false,false},{511,1,false,false}},
+}
+local meta={
+ [107]={"Copper Ore",1,"Trade Goods","Metal",20,5,7},
+ [208]={"Torn Cloth",0,"Miscellaneous","Junk",20,3,15},
+ [309]={"Sealed Note",0,"Miscellaneous","Junk",1,100,15},
+ [410]={"Worn Token",0,"Miscellaneous","Junk",20,7,15},
+}
+function C_Item.GetItemInfo(key)
+  local id=tonumber(tostring(key):match("%d+"))
+  local m=meta[id]
+  if m then return m[1],"item:"..id,m[2],1,1,m[3],m[4],m[5],"",123,m[6],m[7] end
+end
+function C_Container.GetContainerNumSlots(bag) return bags[bag] and #bags[bag] or 0 end
+function C_Container.GetContainerItemInfo(bag,slot)
+  local s=bags[bag] and bags[bag][slot]
+  if s then return {itemID=s[1],stackCount=s[2],hyperlink="item:"..s[1],isLocked=s[3],isBound=s[4],iconFileID=123} end
+end
+function C_Container.GetContainerItemQuestInfo(_,slot) return {isQuestItem=slot==6} end
+local data=M.scanPack()
+assert(data.items[107].n==18 and data.items[107].value==90 and data.uncached==1)
+assert(data.stacks["item:107false"].count==2 and data.stacks["item:107false"].total==15)
+assert(data.stacks["item:107true"].count==1 and data.items[309].quest)
+cmd("pack metal");tap("Copper Ore")
+cmd("pack");tap("Stacks");tap("possible slots")
+cmd("pack");tap("Vendor");tap("Torn Cloth","RightButton")
+assert(MRFCharacter.pack.keep[208])
+local f
+for _,frame in ipairs(frames) do
+  if frame.parent==MRFPanelPack and frame.kind=="EditBox" then f=frame; break end
+end
+f:SetText("410 3");tap("Target")
+assert(MRFCharacter.pack.targets[410]==3)
+f:SetText("410 5");tap("Target")
+local rows,short=M.deskStock(false)
+assert(short[410]==2)
+f:SetText("410 3");tap("Target")
+tap("Short 1");tap("Vendor");tap("No matching items")
+cmd("pack");tap("Materials");tap("Short 1")
+f:SetText("410 0");tap("Target");assert(not MRFCharacter.pack.targets[410])
+cmd("supplies");tap("General bag space")
+""")
+off=boot('MRFCharacter={enabled={goals=false,meter=false,home=false,hunter=false}}')
+off.execute(ui7+"""cmd("pack");tap("Materials");tap("Vendor");tap("Supplies");tap("Stacks")""")
+print("0.25.0 inventory, locked and bound stacks, quest protection, targets and optional modules passed.")

@@ -59,6 +59,9 @@ module("alerts","HUD Alerts","MRF","Personal thresholds and a movable warning st
 module("editor","HUD Editor","MRF","Move, resize and filter MRF widgets. /mrf editor",
   "INV_Misc_Gear_01",true,nil,nil,"Open")
 
+module("pack","Bag Desk","MRF","Search carried items, review vendor value and stack space, and track supply targets.",
+  "INV_Misc_Bag_10",true,nil,nil,"Open")
+
 module("music","Music library","MRF","YouTube bookmarks and links for the external player. /mrf music",
   "INV_Misc_Book_09",true,nil,nil,"Open")
 

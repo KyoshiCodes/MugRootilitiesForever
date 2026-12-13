@@ -29,7 +29,7 @@ M.file("home",function()
       end}
     end
     local warnings=R(M.supplyWarnings)
-    if warnings and warnings~="" then task("restock",134269,"Restock and repair",warnings,jump(M.action,"alerts")) end
+    if warnings and warnings~="" then task("restock",134269,"Restock and repair",warnings,M.active.pack and jump(M.packOpen,4) or jump(M.action,"alerts")) end
     if M.active.plan then
       local first,why=M.gearAdvice(db.battle and 2 or 1)
       task("gear",132624,"Review equipment",first[5] and first[1] or first[1].."   •   "..why,tab(2))
@@ -197,6 +197,9 @@ M.file("home",function()
       else skipped=skipped+1 end
     end
     for id,n in pairs(char.meter.shopping or {}) do required[id]=math.max(required[id] or 0,n) end
+    if M.active.pack then
+      for id,n in pairs(char.pack.targets) do required[id]=math.max(required[id] or 0,n) end
+    end
     for id,n in pairs(required) do
       local have=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
       local need=have and math.max(0,n-have)
