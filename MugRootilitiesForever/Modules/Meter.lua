@@ -26,8 +26,16 @@ M.file("meter",function()
   local function baseline()
     last,cap,level,money=R(UnitXP,"player"),R(UnitXPMax,"player"),UnitLevel("player"),R(GetMoney)
   end
+  local function recordZone()
+    local area=zone()
+    if area=="Unknown area" then return end
+    if current.recordedZone and current.recordedZone~=area then current.mixedZones=true
+    else current.recordedZone=area end
+  end
+
   local function sample()
     if not start then return end
+    recordZone()
     local x,m,l,g=R(UnitXP,"player"),R(UnitXPMax,"player"),UnitLevel("player"),R(GetMoney)
     if g and money then
       current.net=current.net+g-money
@@ -50,7 +58,7 @@ M.file("meter",function()
       if M.circuitTag then current.circuit=M.circuitTag() end
       db.pending=current
     end
-    baseline(); start=GetTime(); selected=nil
+    recordZone(); baseline(); start=GetTime(); selected=nil
   end
   local function npc(guid)
     return type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
@@ -291,12 +299,12 @@ M.file("meter",function()
     enemy=nil; view.open(1)
   end
   local events=CreateFrame("Frame")
-  for _,ev in ipairs({"PLAYER_LOGOUT","PLAYER_MONEY","PLAYER_TARGET_CHANGED","LOOT_OPENED","CHAT_MSG_LOOT","CHAT_MSG_COMBAT_FACTION_CHANGE","PARTY_KILL"}) do pcall(events.RegisterEvent,events,ev) end
+  for _,ev in ipairs({"PLAYER_LOGOUT","PLAYER_MONEY","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","PLAYER_TARGET_CHANGED","LOOT_OPENED","CHAT_MSG_LOOT","CHAT_MSG_COMBAT_FACTION_CHANGE","PARTY_KILL"}) do pcall(events.RegisterEvent,events,ev) end
   events:SetScript("OnEvent",function(_,ev,a,b)
     if ev=="PLAYER_TARGET_CHANGED" and view and view.frame:IsShown() and view.tab==6 then view.refresh() end
     if not start then return end
     if ev=="PLAYER_LOGOUT" then pause()
-    elseif ev=="PLAYER_MONEY" then sample()
+    elseif ev=="PLAYER_MONEY" or ev=="ZONE_CHANGED_NEW_AREA" or ev=="PLAYER_ENTERING_WORLD" then sample()
     elseif ev=="PLAYER_TARGET_CHANGED" then target("target")
     elseif ev=="LOOT_OPENED" then capture()
     elseif ev=="PARTY_KILL" then

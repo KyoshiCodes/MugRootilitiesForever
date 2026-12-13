@@ -2311,3 +2311,63 @@ assert(not ok and hint:find("page 2",1,true) and MerchantFrame.page==1)
 fire("MERCHANT_CLOSED");assert(not MRFMerchantHUD:IsShown())
 """)
 print("0.45.0 merchant quote selection, native item locator, compact rows, filtering and compatibility fallbacks passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+C_Item.GetItemInfo=function(id) return "Material "..id end
+C_Item.GetItemCount=function() return 2 end
+MRFCharacter.pack.targets[81]=10
+local saved=MRFCharacter.meter.saved
+local source={zone="Barrens",id=123,name="Test creature",map=1,x=.4,y=.5,n=1,drops={[81]=4}}
+saved[1]={title="Recent run",recordedZone="Barrens",elapsed=600,xp=3000,net=10000,
+  items={{zone="Barrens",id=81,n=4}},mobs={source}}
+saved[2]={title="No drops",recordedZone="Barrens",elapsed=1200,xp=2000,net=-30000,items={},mobs={}}
+saved[3]={title="Old camp",elapsed=900,xp=1000,net=25000,items={},mobs={{zone="Durotar"}}}
+saved[4]={title="Mixed old",elapsed=600,xp=100,net=100,items={{zone="Barrens"}},mobs={{zone="Durotar"}}}
+saved[5]={title="Mixed new",recordedZone="Barrens",mixedZones=true,elapsed=900,xp=1,net=1,items={},mobs={}}
+saved[6]={title="Short",recordedZone="Barrens",elapsed=59,xp=1,net=1,items={},mobs={}}
+saved[7]={title="Unknown old",elapsed=600,xp=1,net=1,items={},mobs={}}
+local _,groups,excluded=M.farmZoneStats(81)
+local b=groups.Barrens
+assert(excluded==4 and b.seconds==1800 and b.xpRate==10000 and b.goldRate==-4)
+assert(b.quantity==4 and b.itemRate==8 and #b.runs==2 and groups.Durotar.legacy==1)
+cmd("farm zones");assert(shown("10000 XP/h") and shown("4 runs excluded"))
+tap("Gold");assert(shown("-4.00g net/h") and shown("10.00g net/h"))
+tap("Materials");tap("Material 81")
+assert(shown("8.0 items/h") and shown("60 min for 8"))
+tap("Barrens");assert(shown("2 runs") and shown("Recent run") and not shown("Mixed old"))
+local plotted
+M.drawMap=function(points) plotted=points end
+tap("Map stops")
+assert(#plotted==1 and plotted[1].r.name=="Test creature")
+cmd("farm zones 81");assert(shown("8.0 items/h"))
+MRFPanelFarmZones:Hide()
+local t,xp,zone=0,0,"First area"
+function GetTime() return t end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetRealZoneText() return zone end
+function GetMoney() return 1 end
+cmd("meter");tap("Start")
+t=90;xp=200;tap("Save run")
+assert(saved[1].recordedZone=="First area" and saved[1].elapsed==90 and saved[1].xp==200 and not saved[1].mixedZones)
+local _,after=M.farmZoneStats()
+assert(after["First area"].xpRate==8000)
+tap("Start")
+zone="Second area";t=150;fire("ZONE_CHANGED_NEW_AREA")
+zone="First area";t=170;fire("ZONE_CHANGED_NEW_AREA")
+tap("Save run")
+assert(saved[1].mixedZones)
+local _,new=M.farmZoneStats()
+assert(#new["First area"].runs==1)
+""")
+off=boot('MRFCharacter={enabled={pack=false}}')
+off.execute(ui7+"""cmd("farm zones 81");assert(MRFPanelFarmZones:IsShown())""")
+print("0.46.0 farm zone weighted rates, cross-zone exclusions, material estimates and recording passed.")

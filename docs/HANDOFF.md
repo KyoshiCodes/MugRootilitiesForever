@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.44.0 is live with a verified 0.43.0 backup. Keep 0.45.0 separate until requested.
+0.45.0 is live with a verified 0.44.0 backup. Keep 0.46.0 separate until requested.
+
+0.46.0 adds /mrf farm zones. Session Meter records the zone when starting or resuming a run and flags a run if it sees more than one zone during active recording. Farm Zones infers a single zone for older runs only if their receipt and enemy evidence agrees. It uses total gains divided by time for runs of at least one minute. Material rates include sessions in that zone with zero receipts for the selected item and never add attributed enemy drops a second time. Entry points include the Dashboard, Field Dock and Supply Run. Verify actual leveling sessions, zone transitions, and map placement in the Forever client using TESTING.md.
 
 0.45.0 attaches a locator to live quoted rows in Trip Shopping and the Merchant HUD. It rechecks the matching vendor, the live offer and the Buy tab. Outside combat, it can turn to the chosen merchant page and outline the safely identified item button. The locator does not buy or click vendor items. Without a confirmed button it prints the page number. Hide filled is a persisted checklist filter. Verify native and ElvUI grid paging and normal merchant click behavior in the Forever client using TESTING.md.
 

@@ -286,6 +286,9 @@ M.file("pack",function()
       if row.left>0 and M.active.meter and M.routesOpen then
         rows[#rows+1]={row.farm and ("Farm estimate    •    ~"..row.farm.minutes.." min") or "Check recorded farms",
           row.farm and row.farm.group.name or "Open saved farm suggestions.",go(M.routesOpen,{[selected]=row.left})}
+        if M.farmZonesOpen then
+          rows[#rows+1]={"Compare zones","Rank this material by your recorded loot and time.",go(M.farmZonesOpen,selected)}
+        end
       end
       catalogOfferRows(rows,selected,row.left)
       return rows,"Item sources","Hover saved stock for owners and dates. Saved merchants are historical."

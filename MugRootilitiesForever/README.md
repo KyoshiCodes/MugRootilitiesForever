@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.45.0 · WoW Forever · interface 16001**
+**0.46.0 · WoW Forever · interface 16001**
+
+### New in 0.46.0
+
+Open **/mrf farm zones** to compare leveling XP, net gold and material yields across your saved sessions. Rates divide total gains by total active time, so a short run does not carry the same weight as a long one. Each zone shows its run count and duration. Runs shorter than a minute, mixed-zone runs and runs without usable zone evidence stay out of the comparison.
+
+Materials uses Bag Desk shortages, or enter an item ID with **/mrf farm zones 123**. Material estimates use personal loot receipts and include zero-drop runs in the time total. Select a zone to inspect the contributing sessions and plot observed enemy locations. For material comparisons, the map includes only enemies linked to that item's receipts.
 
 ### New in 0.45.0
 
