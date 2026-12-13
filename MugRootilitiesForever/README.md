@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.42.0 · WoW Forever · interface 16001**
+**0.43.0 · WoW Forever · interface 16001**
+
+### New in 0.43.0
+
+PvP Watch shows enemy class icons, class-colored names, levels and class names when those details are visible to the client. The targeting strip puts marked nemeses first when priority is enabled. Set **Attacker detail rows** under **/mrf alerts → PvP** to show zero to three opponents. Harmful effects keep their own line, and clicking the strip opens Threat Radar for the rest of the list. Threat Radar shows the same level and class information on new observations. Duplicated target, focus and nameplate tokens count as one enemy, and missing details are marked unknown.
+
+The **/mrf trip route** preview now shows whether Shortest Path is ready. Start tasks is disabled while combat, an unavailable provider or another owner's route prevents launch. You can still inspect the preview and its map.
 
 ### New in 0.42.0
 

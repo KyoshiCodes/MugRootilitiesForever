@@ -3,6 +3,7 @@ local R=M.read
 M.file("alerts",function()
   local db=MRFCharacter.hudAlerts or {bags=3,repair=25,ammo=200,pressure=1,marked=true,effects=true,quiet=true}
   MRFCharacter.hudAlerts=db
+  db.attackerRows=db.attackerRows or 2
   local strip=M.strip("MRFSupplyWarning",db,350,32,0,264)
   local label=M.flat(strip,9,9,332,"GameFontNormal")
   local snooze,preview=0,0
@@ -64,6 +65,7 @@ M.file("alerts",function()
     elseif M.active.pvp then
       toggle(MRFCharacter.pvp,"alerts","PvP Watch","Enables targeting samples and the PvP warning strip.")
       cycle("pressure","Visible opponents targeting you",{1,2,3,4,5},"+")
+      cycle("attackerRows","Attacker detail rows",{0,1,2,3},"")
       toggle(db,"marked","Nemesis priority","A marked opponent targeting you can bypass the count threshold.")
       toggle(db,"effects","Harmful effect warning","Show harmful effects during PvP even below the count threshold.")
     else rows[1]={"PvP Watch disabled","Enable PvP Watch in Modules and reload."} end

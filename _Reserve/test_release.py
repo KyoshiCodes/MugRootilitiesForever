@@ -2096,3 +2096,85 @@ fire("QUEST_TURNED_IN",1);assert(shown("No destinations to route"))
 tap("Start tasks");assert(launched==1 and owner=="MRF Itinerary")
 """)
 print("0.42.0 task route preview, filtering, mixed errands, grouped arrivals, ownership, and progress passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function has(parent,text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame.parent==parent and frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local db,prefs=MRFCharacter.pvp,MRFCharacter.hudAlerts
+local showAura=true
+local ids={target="Player-2",focus="Player-2",nameplate1="Player-2",nameplate2="Player-3",nameplate3="Player-4"}
+local names={["Player-2"]="VeryLongHunterName",["Player-3"]="Ambusher",["Player-4"]="Cloud"}
+local levels={["Player-2"]=48,["Player-3"]=-1}
+local levelCalls={}
+RAID_CLASS_COLORS={HUNTER={r=.6,g=.9,b=.3},ROGUE={r=1,g=.9,b=.4}}
+function UnitGUID(u) return ids[u] end
+function UnitIsPlayer(u) return ids[u]~=nil end
+function UnitCanAttack() return true end
+function UnitIsUnit(u) return u=="nameplate1target" or u=="nameplate2target" or u=="nameplate3target" end
+function UnitFullName(u) return names[ids[u]],"Realm" end
+function UnitClass(u)
+  if ids[u]=="Player-2" then return "Hunter","HUNTER" end
+  if ids[u]=="Player-3" then return "Rogue","ROGUE" end
+end
+function UnitLevel(u)
+  local id=ids[u]
+  if id then levelCalls[id]=(levelCalls[id] or 0)+1;return levels[id] end
+end
+C_UnitAuras={GetAuraDataByIndex=function(_,i,filter)
+  if showAura and i==1 and filter=="HARMFUL" then return {name="Test curse",icon=17,dispelName="Curse"} end
+end}
+db.alerts=true
+db.rivals["Player-2"]={name="VeryLongHunterName",star=true}
+M.refreshPvP()
+local strip=MRFPvPWarning
+assert(has(strip,"3 visible") and has(strip,"+1 more") and has(strip,"Test curse"))
+assert(has(strip,"ClassIcon_HUNTER") and has(strip,"Lv 48") and has(strip,"Hunter"))
+assert(has(strip,"UI-RaidTargetingIcon_8") and has(strip,"Rogue") and not has(strip,"Cloud"))
+assert(levelCalls["Player-2"]==1 and #db.threatLog==3)
+prefs.attackerRows=3
+M.refreshPvP()
+assert(has(strip,"Lv ?") and has(strip,"Unknown class") and not has(strip,"+1 more") and #db.threatLog==3)
+strip.scripts.OnMouseUp(strip,"LeftButton");assert(MRFPanelRadar:IsShown())
+tap("Threat history")
+MRFPanelRadar:Hide()
+cmd("alerts");tap("PvP");tap("Attacker detail rows");assert(prefs.attackerRows==0)
+assert(has(strip,"3 visible") and has(strip,"Test curse") and not has(strip,"Lv 48"))
+prefs.pressure=5;prefs.marked=false
+M.refreshPvP()
+assert(has(strip,"Harmful effect") and not has(strip,"3 visible"))
+showAura=false;M.refreshPvP();assert(not strip:IsShown())
+prefs.marked=true;M.refreshPvP();assert(has(strip,"Nemesis targeting you"))
+db.alerts=false;M.refreshPvP();assert(not strip:IsShown())
+""")
+
+l=boot()
+l.execute(ui7+"""
+local owner,locked=nil,false
+function InCombatLockdown() return locked end
+local stop={name="Vendor",map=1,x=.3,y=.4,shopping={[51]={need=3,qty=3,cost=5}}}
+C_Item.GetItemCount=function() return 0 end
+MRFCharacter.pack.targets[51]=3
+assert(M.itinerarySave(stop))
+local function start()
+  for _,f in ipairs(frames) do
+    if f:IsVisible() and rawget(f,"text")=="Start tasks" then return f end
+  end
+end
+cmd("trip route");assert(start().enabled==false)
+ShortestPathForever={API={
+  JourneyState=function() return {busy=owner~=nil,owner=owner} end,
+  NavigateRoute=function() return true end
+}}
+local panel=MRFPanelTripTasks
+panel.scripts.OnUpdate(panel,1);assert(start().enabled)
+owner="Another addon";panel.scripts.OnUpdate(panel,1);assert(start().enabled==false)
+owner=nil;locked=true;fire("PLAYER_REGEN_DISABLED");assert(start().enabled==false)
+locked=false;fire("PLAYER_REGEN_ENABLED");assert(start().enabled)
+""")
+print("0.43.0 PvP attacker icons, levels, alias deduplication, compact controls, and route preflight passed.")

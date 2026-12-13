@@ -100,14 +100,27 @@ M.file("travel",function()
     end)
   end
 
-  local function launch(run)
-    if R(InCombatLockdown) then return false,"Start the route after combat." end
+  local function routeGate()
+    if R(InCombatLockdown) then return nil,"Start the route after combat." end
     local route=api()
     local state=status()
-    if type(route.NavigateRoute)~="function" or not state then return false,"Shortest Path's multi-stop route interface is unavailable." end
+    if type(route.NavigateRoute)~="function" or not state then return nil,"Shortest Path's multi-stop route interface is unavailable." end
     if state.blocked or state.busy and state.owner~=owner then
-      return false,"Shortest Path is busy. The active route was left alone."
+      return nil,"Shortest Path is busy. The active route was left alone."
     end
+    return route,nil,state.busy and state.owner==owner
+  end
+
+  function M.tripRouteAvailability()
+    local route,message,active=routeGate()
+    if not route then return false,message end
+    if active then return true,"Starting tasks replaces the current MRF itinerary." end
+    return true,"Shortest Path is ready to start this route."
+  end
+
+  local function launch(run)
+    local route,message=routeGate()
+    if not route then return false,message end
     if #run.submitted==0 then
       if run.tasks then return false,"No eligible task destinations. Check the Route preview." end
       return false,"No unvisited stops in this selection. Check Progress to resume or reset."

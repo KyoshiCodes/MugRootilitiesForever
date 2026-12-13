@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.42.0 development package
+### 0.43.0 development package
+
+1. Enable PvP Watch in /mrf alerts. Have one hostile player target you. Check the icon, class color, level and class. Target or focus that same player and verify the count still shows one. Have more players target you and check the overflow count with zero, one, two and three detail rows.
+2. Test a skull-level enemy and an unavailable class or level. Mark a nemesis and check ordering, the pressure threshold and harmful effects. Click the strip to open Threat Radar, compare Visible with Threat history, then try both themes and shift-drag placement.
+3. Open /mrf trip route without Shortest Path, with a foreign route active, and during combat. Check that the ready message and Start tasks update as each condition changes. Confirm Map route still works during a blocked launch when the world map is available.
+
+### 0.42.0 live package
 
 1. Prepare a ready quest turn-in and a vendor with a supply shortage. Mark one destination visited and add a travel-only stop. Open /mrf trip route and check that both tasks appear while the travel-only stop stays out. Test two task records at identical coordinates and check that the preview shows one destination.
 2. Change route order and Include checks. Test with an unconfirmed turn-in, a quest that has unfinished objectives, and a quest that is already complete. Open Map route and check its destinations against the preview.
 3. Start tasks with Shortest Path installed. Follow a stop and verify that arrival updates the visit marker and the active route HUD count, while the task remains open. Turn it in or fill the supply goal, then reopen and start the route to verify the finished task drops out.
 4. Test with another addon owning a Shortest Path route, then in combat and without Shortest Path. Check the start message and confirm existing routes and visit state are preserved when the task route cannot start.
 
-### 0.41.0 live package
+### 0.41.0 regression checks
 
 1. In /mrf itinerary hud, cycle to Open tasks. With unfinished errands on two maps, verify the local one is shown by default and switch to Itinerary order. Mark a stop visited and verify its remaining errands still qualify. Put an unconfirmed task first and check that confirmed open tasks take precedence.
 2. Complete a quest or fill a Bag Desk goal. Check the title, counts and progress line; spend the supply again and check that it reappears. With all tracked tasks done, try Show completed trips. Try a trip with travel-only stops and switch between two named trips.

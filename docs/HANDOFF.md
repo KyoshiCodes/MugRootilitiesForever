@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.41.0 is live with a verified 0.40.0 backup. Keep 0.42.0 separate until requested.
+0.42.0 is live with a verified 0.41.0 backup. Keep 0.43.0 separate until requested.
+
+0.43.0 adds compact class and level rows to PvP Watch and Threat Radar. Set zero to three attack rows under HUD Alerts. The scan reuses the unit tokens, reads each visible opponent by GUID and merges targeting from alternate tokens before writing threat history or choosing the HUD rows. Harmful effects retain their own line. Trip Tasks now checks route availability in its preview, including combat, provider loading and ownership. Test PvP icons, HUD layout and the Shortest Path status transitions in the Forever client using TESTING.md.
 
 0.42.0 adds /mrf trip route and a Route tab in Trip Tasks. The preview groups exact map coordinates, follows itinerary order by default and offers current-map priority plus optional check stops. Ready turn-ins and supply shortages can be routed after a prior visit. Failed or in-progress quest turn-ins remain off the routing list. Clicking Start tasks recomputes the preview and uses the existing owner-scoped route machinery. Verified arrivals can mark all grouped stops visited. Quest and supply evidence still drives task completion separately. Verify the grouped routes, arrival callbacks and visual layout in the Forever client using TESTING.md.
 

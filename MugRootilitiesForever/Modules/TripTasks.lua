@@ -3,6 +3,7 @@ local R=M.read
 M.file("travel",function()
   local view
   local pendingPins={}
+  local routeStatus
   local function routeOptions()
     local itinerary=MRFCharacter.itinerary
     itinerary.taskRoute=itinerary.taskRoute or {}
@@ -118,10 +119,12 @@ M.file("travel",function()
       pendingPins[#pendingPins+1]={r={map=p.map,x=p.x,y=p.y,zone=p.zone,name=p.name,detail=note,layer="T"}}
     end
     if #route==0 then rows[3]={"No destinations to route","Queue a ready turn-in or supply stop, or enable Include checks."} end
-    v.launch:SetEnabled(#route>0)
+    local ready,status=M.tripRouteAvailability()
+    routeStatus=status
+    v.launch:SetEnabled(#route>0 and ready)
     v.map:SetEnabled(#route>0)
     local summary=("%s    •    %d route destinations"):format(name,#route)
-    return rows,summary,"Start tasks submits this preview to Shortest Path. Click a stop for individual directions."
+    return rows,summary,status
   end
 
   local badge={open="|cffffce73Open|r",check="|cffff9d78Check|r",done="|cff9ce077Done|r",travel="Travel only"}
@@ -169,6 +172,15 @@ M.file("travel",function()
       end)
       M.btn(view.frame,382,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen(4) end)
       view.refreshButton=M.btn(view.frame,488,489,102,"Refresh",view.refresh)
+      local elapsed=0
+      view.frame:SetScript("OnUpdate",function(_,dt)
+        if view.tab~=4 then return end
+        elapsed=elapsed+dt
+        if elapsed<1 then return end
+        elapsed=0
+        local _,status=M.tripRouteAvailability()
+        if status~=routeStatus then view.refresh() end
+      end)
       view.launch=M.btn(view.frame,488,489,102,"Start tasks",function()
         local route=routeDestinations(M.tripTaskSnapshot())
         local ok,message=M.launchTripTaskRoute(route)
@@ -180,7 +192,8 @@ M.file("travel",function()
   end
 
   local events=CreateFrame("Frame")
-  for _,event in ipairs({"QUEST_TURNED_IN","QUEST_LOG_UPDATE","BAG_UPDATE_DELAYED","ZONE_CHANGED_NEW_AREA"}) do events:RegisterEvent(event) end
+  for _,event in ipairs({"QUEST_TURNED_IN","QUEST_LOG_UPDATE","BAG_UPDATE_DELAYED","ZONE_CHANGED_NEW_AREA",
+      "PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED"}) do events:RegisterEvent(event) end
   events:SetScript("OnEvent",function(_,event,id)
     if event=="QUEST_TURNED_IN" and type(id)=="number" and id>0 then
       for _,stops in ipairs(MRFCharacter.itinerary.trips) do
