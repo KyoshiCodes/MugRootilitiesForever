@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.38.0 is live with a verified 0.37.0 backup. Keep 0.39.0 separate until requested.
+0.39.0 is live with a verified 0.38.0 backup. Keep 0.40.0 separate until requested.
+
+0.40.0 adds /mrf trip tasks and independent progress for itinerary turn-ins and supply goals. Quest stops created from ready reward plans save their quest IDs. QUEST_TURNED_IN records completion on matching saved stops, including inactive trips. Requeue a ready quest to clear a prior turn-in on that stop. The live view also checks the current quest log and client completion flags. Supply status uses shared Bag Desk goal counts and can reopen when carried stock falls. Missing evidence shows as Check. The Open list and map include unresolved tasks even when their travel stops are visited. Legacy stops appear in All stops. Verify the live quest events, map and theme layout in TESTING.md.
 
 0.39.0 adds /mrf trip shopping and a saved shopping snapshot on itinerary vendor stops created or updated by Errands. Requeueing the same vendor replaces its shopping snapshot and keeps its visit state and place in the itinerary. Live quotes require the merchant name, map and recorded location to match. They use carried item counts from current Bag Desk goals, available coin offers and current gold. Shopping can be opened from All Tools, a Field Dock slot or a vendor row in Itinerary Progress. Verify actual merchant timing, counts and visual layout in TESTING.md.
 

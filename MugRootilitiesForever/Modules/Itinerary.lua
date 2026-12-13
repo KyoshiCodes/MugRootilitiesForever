@@ -27,14 +27,16 @@ M.file("travel",function()
     if not valid(p) then return false end
     local stops=trip()
     for _,old in ipairs(stops) do
-      if old.map==p.map and old.name==p.name and math.abs(old.x-p.x)+math.abs(old.y-p.y)<.001 then
+      if old.map==p.map and old.name==p.name and math.abs(old.x-p.x)+math.abs(old.y-p.y)<.001
+        and (not old.questID or not p.questID or old.questID==p.questID) then
         if p.shopping then old.shopping=p.shopping end
+        if p.questID then old.questID=p.questID; old.questComplete=nil end
         return false,true
       end
     end
     if #stops>=limit then return false end
     stops[#stops+1]={map=p.map,x=p.x,y=p.y,name=p.name,zone=p.zone or ("Map "..p.map),
-      icon=p.kind,detail=p.detail,shopping=p.shopping}
+      icon=p.kind,detail=p.detail,shopping=p.shopping,questID=p.questID}
     return true
   end
 
@@ -335,6 +337,9 @@ M.file("travel",function()
           end,p.shopping and "Shift-click for shopping. Click to mark visited. Right-click for directions."
             or "Click to toggle the visit marker. Right-click for directions."}
       end
+      rows[#rows+1]={"Trip tasks","Check shopping and quest progress for this itinerary.",function()
+        view.frame:Hide(); M.tripTasksOpen()
+      end}
       return rows,"Saved itinerary progress","Launch skips visited stops. Verified arrivals can mark stops when Shortest Path supports observation."
     elseif v.tab==5 then
       local modes={"Off","Active route","Saved trip"}

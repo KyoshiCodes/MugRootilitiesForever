@@ -168,13 +168,17 @@ M.file("pack",function()
 
   M.packTargets=tracked
 
+  function M.packGoalRemaining(id,target)
+    local count=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
+    if type(count)=="number" then return math.max(0,target.want-count) end
+  end
+
   function M.packShortages()
     local short,unknown={},0
-    local api=C_Item and C_Item.GetItemCount or GetItemCount
     for id,target in pairs(tracked()) do
-      local count=R(api,id,false)
-      if type(count)~="number" then unknown=unknown+1
-      elseif target.want>count then short[id]=target.want-count end
+      local need=M.packGoalRemaining(id,target)
+      if not need then unknown=unknown+1
+      elseif need>0 then short[id]=need end
     end
     return short,unknown
   end

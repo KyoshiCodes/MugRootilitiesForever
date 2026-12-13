@@ -1898,3 +1898,71 @@ restored=boot("""MRFCharacter={enabled={pack=false},itinerary={active=2,trips={{
     [107]={name='Thread',need=3,qty=5,cost=110}}}},{}},names={[2]='Supply loop'}}}""")
 restored.execute(ui7+"""cmd("trip shopping");tap("Saved vendor");assert(MRFPanelTripShopping:IsShown())""")
 print("0.39.0 saved vendor shopping, reload, distinct merchants, live changes, budget, and revising an existing stop passed.")
+
+l=boot('C_QuestLog={}; MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local active,ready,carried,flag=true,true,2,false
+function GetNumQuestLogEntries() return active and 1 or 0 end
+function GetQuestLogTitle()
+  return "Quest delivery",20,nil,false,false,ready and 1 or 0,nil,12
+end
+function GetQuestUiMapID() return 1 end
+C_QuestLog.GetQuestsOnMap=function() return {{questID=12,x=.25,y=.4}} end
+C_QuestLog.IsQuestFlaggedCompleted=function(id) return id==12 and flag end
+C_Map={GetBestMapForUnit=function() return 1 end,GetMapInfo=function() return {name="City"} end}
+C_Item.GetItemCount=function() return carried end
+local vendor={map=1,x=.2,y=.3,name="Supply stop",zone="City",
+  shopping={[42]={name="Thread",need=6,qty=6,cost=12}}}
+local old={map=1,x=.25,y=.4,name="Quest delivery",zone="City"}
+assert(M.itinerarySave(old))
+assert(M.itinerarySave(vendor))
+assert(M.itinerarySave({map=1,x=.6,y=.7,name="Flight stop",zone="City"}))
+local trip=MRFCharacter.itinerary.trips[1]
+trip[1].visited=true
+trip[2].visited=true
+MRFCharacter.pack.targets[42]=8
+MRFCharacter.rewardPlan.picks[12]={title="Quest delivery",itemName="Reward",item=15,kind="choice"}
+cmd("turnins");tap("Queue mapped");assert(#trip==3 and trip[1].questID==12 and trip[1].visited)
+MRFPanelQuestRewards:Hide()
+cmd("trip tasks")
+assert(shown("2 open") and shown("Ready to turn in") and shown("1 short") and not shown("Flight stop"))
+local plotted,route
+M.drawMap=function(data) plotted=data end
+M.navigateStop=function(stop) route=stop end
+tap("Map open");assert(#plotted==2 and plotted[1].r.name=="Quest delivery")
+tap("Supply stop","RightButton");assert(route==trip[2])
+active=false
+fire("QUEST_LOG_UPDATE");assert(shown("Turn-in unconfirmed") and not trip[1].questComplete)
+flag=true
+fire("QUEST_LOG_UPDATE");tap("Done");assert(shown("Quest completion confirmed"))
+flag=false
+fire("QUEST_TURNED_IN",12);assert(trip[1].questComplete and shown("Turn-in recorded"))
+carried=8;fire("BAG_UPDATE_DELAYED");assert(shown("1 goal met in bags") and shown("2 done"))
+tap("All stops");assert(shown("Flight stop") and shown("Travel only"))
+carried=nil;fire("BAG_UPDATE_DELAYED")
+tap("Open");assert(shown("1 untracked or unknown") and not shown("Quest delivery"))
+carried=2;active=true;ready=true
+cmd("turnins");tap("Queue mapped")
+assert(#trip==3 and trip[1].visited and not trip[1].questComplete)
+MRFPanelQuestRewards:Hide()
+cmd("trip tasks");assert(shown("Ready to turn in"))
+tap("Supply stop");assert(MRFPanelTripShopping:IsShown())
+""")
+off=boot("""MRFCharacter={enabled={pack=false,quests=false},itinerary={active=1,trips={{{
+  map=1,x=.1,y=.1,name='Quest',zone='City',questID=102,visited=true},{
+  map=1,x=.2,y=.3,name='Vendor',zone='City',shopping={[42]={need=2,cost=1,qty=2}}}},{},{}}}}""")
+off.execute(ui7+"""
+local pins
+M.drawMap=function(points) pins=points end
+cmd("trip tasks");tap("Map open")
+assert(MRFPanelTripTasks:IsShown() and #pins==2)
+assert(pins[1].r.detail:find("Enable Quest Desk",1,true) and pins[2].r.detail:find("Enable Bag Desk",1,true))
+""")
+print("0.40.0 Trip Tasks, legacy stop upgrades, quest proof, repeatable reset, carried goals, map and optional modules passed.")

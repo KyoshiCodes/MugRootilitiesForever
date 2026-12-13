@@ -128,6 +128,9 @@ M.file("home",function()
           or "Enable Bag Desk to check supply goals.",function() v.select(3) end},
         {M.icon(134269).."Staged route",#chosen.." selected stops",function() v.select(4) end}
       }
+      if M.active.travel and M.tripTasksOpen then
+        rows[#rows+1]={M.icon(134939).."Trip tasks","Review open turn-ins and supplies on the active trip.",open(M.tripTasksOpen)}
+      end
       if M.active.travel and M.tripShoppingOpen then
         rows[#rows+1]={M.icon(133784).."Trip shopping","Check prices and bag progress at saved vendor stops.",open(M.tripShoppingOpen)}
       end

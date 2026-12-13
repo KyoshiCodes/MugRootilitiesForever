@@ -90,6 +90,8 @@ M.file("quests",function()
       return {id=id,title=read(q.GetTitleForQuestID,id) or ("Quest #"..id),ready=read(q.IsComplete,id)}
     end
   end
+  M.questLogEntry=lookup
+
   -- Keep the regular objective waypoint fallback separate from turn-in routing.
   function M.plannedQuestStops(picks)
     local byID={}
@@ -103,7 +105,7 @@ M.file("quests",function()
           if valid(map,x,y) then
             local info=read(C_Map and C_Map.GetMapInfo,map)
             stop={map=map,x=x,y=y,name=row.title,zone=info and info.name or ("Map "..map),
-              kind=2,detail="Planned reward    •    Turn in"}
+              kind=2,questID=row.id,detail="Planned reward    •    Turn in"}
           end
         end
         byID[row.id]={ready=row.ready and not row.failed,failed=row.failed,stop=stop}

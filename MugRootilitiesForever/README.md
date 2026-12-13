@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.39.0 · WoW Forever · interface 16001**
+**0.40.0 · WoW Forever · interface 16001**
+
+### New in 0.40.0
+
+**/mrf trip tasks** shows quest turn-ins and vendor supply goals attached to the active itinerary. Use Open, Done and All stops to check what still needs attention. Arrival and task progress are tracked independently, so a visited shop can still have supply goals and a quest turned in remotely can still have an unvisited waypoint.
+
+Queue mapped turn-ins through Errands or Quest Rewards to attach quest IDs. Existing quest stops gain a task when you queue them again. Turn-ins use the quest log, client completion flags and observed turn-in events. Supply goals update against the items currently in your bags. Unknown counts or retired goals show as Check. Map open shows the outstanding locations, and right-clicking a row requests directions. The Trip tasks shortcut is available from the Field Dock, Errands and Itinerary Progress.
 
 ### New in 0.39.0
 

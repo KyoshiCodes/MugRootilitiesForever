@@ -42,13 +42,11 @@ M.file("home",function()
     local _,savedCost=totals(stop.shopping)
     local rows,liveTotal,missing={},0,0
     local itemAPI=C_Item and C_Item.GetItemInfo or GetItemInfo
-    local countAPI=C_Item and C_Item.GetItemCount or GetItemCount
     for id,item in pairs(stop.shopping) do
       local name,link,_,_,_,_,_,_,_,icon=R(itemAPI,id)
       local saved=("Saved plan    •    Need %d    •    %s for %d"):format(item.need,coin(item.cost),item.qty)
       local target=targets and targets[id]
-      local count=target and R(countAPI,id,false)
-      local need=type(count)=="number" and math.max(0,target.want-count) or nil
+      local need=target and M.packGoalRemaining(id,target)
       local status=saved
       if targets then
         if not target then status="Goal no longer tracked"
