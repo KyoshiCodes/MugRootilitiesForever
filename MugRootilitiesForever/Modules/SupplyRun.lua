@@ -112,10 +112,10 @@ M.file("pack",function()
 
   function M.supplyMerchants() return catalog end
 
-  function M.liveSupplyMerchant()
-    if not merchantOpen then return end
-    return location(),currentOffers()
+  function M.supplyMerchantLocation()
+    if merchantOpen then return location() end
   end
+  M.liveSupplyOffers=currentOffers
 
   function M.supplyPlan(short,offers)
     local plan,residual={},{}
@@ -258,6 +258,7 @@ M.file("pack",function()
   events:RegisterEvent("MERCHANT_SHOW")
   events:RegisterEvent("MERCHANT_CLOSED")
   events:RegisterEvent("MERCHANT_UPDATE")
+  events:RegisterEvent("PLAYER_ENTERING_WORLD")
   events:SetScript("OnEvent",function(_,event)
     if event~="MERCHANT_UPDATE" then merchantOpen=event=="MERCHANT_SHOW" end
     if view and view.frame:IsVisible() then view.refresh() end

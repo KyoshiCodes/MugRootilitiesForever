@@ -42,6 +42,10 @@ M.file("travel",function()
     return true
   end
 
+  local function shoppingChanged()
+    if M.refreshTripShopping then M.refreshTripShopping() end
+  end
+
   function M.itinerarySaveMany(points)
     local added,handled=0,{}
     for _,p in ipairs(points) do
@@ -51,6 +55,7 @@ M.file("travel",function()
     end
     if view and view.frame:IsVisible() then view.refresh() end
     if refreshHUD then refreshHUD() end
+    shoppingChanged()
     return added,#trip(),handled
   end
 
@@ -59,6 +64,7 @@ M.file("travel",function()
       M.say("Added "..p.name.." to itinerary "..db.active..".")
       if view and view.frame:IsVisible() then view.refresh() end
       if refreshHUD then refreshHUD() end
+      shoppingChanged()
       return true
     end
     M.say("Stop unavailable, already saved, or itinerary full (12 stops).")
@@ -361,11 +367,13 @@ M.file("travel",function()
           db.active=db.active%#db.trips+1; first=1; resetTrip=nil; v.page=1
           v.nameEntry:SetText(db.names[db.active] or "")
           refreshHUD()
+          shoppingChanged()
         end}
       for i,p in ipairs(stops) do
         local marker=p.visited and "|cff98d97bVisited|r    •    " or i==(first or 1) and "Start here    •    " or ""
         rows[#rows+1]={M.icon(icons[p.icon] or 134269)..marker..p.name,stopNote(p),function(mouse)
-          if mouse=="RightButton" then table.remove(stops,i); first=1
+          if mouse=="RightButton" then
+            table.remove(stops,i); first=1; shoppingChanged()
           elseif R(IsShiftKeyDown) and i>1 then
             stops[i],stops[i-1]=stops[i-1],stops[i]; first=1
           else first=i end
@@ -460,6 +468,7 @@ M.file("travel",function()
             db.active=slot
             v.nameEntry:SetText(db.names[slot] or "")
             refreshHUD()
+            shoppingChanged()
           end}
       end
       return rows,"Itinerary names    •    Choose a list to rename","Leave the field blank to restore the default name."

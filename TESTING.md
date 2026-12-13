@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.43.0 development package
+### 0.44.0 development package
+
+1. Add a saved vendor with several Bag Desk goals to a trip. Open it before enabling /mrf trip shopping hud and check that the strip stays off. Enable it and verify it appears alongside the merchant window. Open a different vendor or switch to a trip without this stop and check that it hides.
+2. Buy part of a target, then finish it. Check bundle quantities, remaining counts and the gold shortfall. Test stock that cannot cover a goal, a pending bag count and a removed goal. Check that four or more goals show the overflow hint and that clicking opens the full checklist with the same quote.
+3. Right-click to fold, Shift-drag to move, and try the HUD Editor and both themes. Close and reopen the merchant, then reload and check the saved setting and placement.
+
+### 0.43.0 live package
 
 1. Enable PvP Watch in /mrf alerts. Have one hostile player target you. Check the icon, class color, level and class. Target or focus that same player and verify the count still shows one. Have more players target you and check the overflow count with zero, one, two and three detail rows.
 2. Test a skull-level enemy and an unavailable class or level. Mark a nemesis and check ordering, the pressure threshold and harmful effects. Click the strip to open Threat Radar, compare Visible with Threat history, then try both themes and shift-drag placement.
 3. Open /mrf trip route without Shortest Path, with a foreign route active, and during combat. Check that the ready message and Start tasks update as each condition changes. Confirm Map route still works during a blocked launch when the world map is available.
 
-### 0.42.0 live package
+### 0.42.0 regression checks
 
 1. Prepare a ready quest turn-in and a vendor with a supply shortage. Mark one destination visited and add a travel-only stop. Open /mrf trip route and check that both tasks appear while the travel-only stop stays out. Test two task records at identical coordinates and check that the preview shows one destination.
 2. Change route order and Include checks. Test with an unconfirmed turn-in, a quest that has unfinished objectives, and a quest that is already complete. Open Map route and check its destinations against the preview.

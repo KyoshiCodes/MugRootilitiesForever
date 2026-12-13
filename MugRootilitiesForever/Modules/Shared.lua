@@ -68,7 +68,7 @@ function M.strip(name,saved,w,h,x,y,fold)
   local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); M.paint(bg,.06,.06,.07,.94)
   local line=f:CreateTexture(nil,"ARTWORK"); line:SetPoint("TOPLEFT"); line:SetSize(w,2); M.paint(line,.9,.65,.25,1)
   f:Hide()
-  local names={MRFPvPWarning="PvP warning",MRFTransitStrip="Departures",MRFSupplyWarning="Supplies",MRFRunMeter="Session meter",MRFLootReceipt="Loot receipt",MRFRewardPrompt="Quest reward prompt",MRFTripHUD="Itinerary HUD"}
+  local names={MRFPvPWarning="PvP warning",MRFTransitStrip="Departures",MRFSupplyWarning="Supplies",MRFRunMeter="Session meter",MRFLootReceipt="Loot receipt",MRFRewardPrompt="Quest reward prompt",MRFTripHUD="Itinerary HUD",MRFMerchantHUD="Merchant HUD"}
   M.widget(f,name,names[name],saved,x,y,nil,fold or name=="MRFRunMeter" and function() saved.fold=not saved.fold; M.renderMeter() end or nil)
   return f
 end

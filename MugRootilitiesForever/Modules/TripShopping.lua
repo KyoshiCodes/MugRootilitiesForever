@@ -1,7 +1,11 @@
 local _,M=...
 local R=M.read
 M.file("home",function()
-  local view,selected
+  local view,selected,reading
+  local hud,headline,counter,summary,more,lines,activeStop
+  local settings=MRFCharacter.tripShoppingHUD or {}
+  MRFCharacter.tripShoppingHUD=settings
+  local maxLines=3
 
   local function coin(amount)
     return R(GetCoinTextureString,amount) or (amount.."c")
@@ -16,9 +20,17 @@ M.file("home",function()
     return count,cost
   end
 
-  local function sameMerchant(stop,merchant)
-    return merchant and stop.name==merchant.name and stop.map==merchant.map
-      and math.abs(stop.x-merchant.x)+math.abs(stop.y-merchant.y)<.01
+  local function distance(stop,merchant)
+    if merchant and stop.name==merchant.name and stop.map==merchant.map then
+      return math.abs(stop.x-merchant.x)+math.abs(stop.y-merchant.y)
+    end
+    return math.huge
+  end
+
+  local function readMerchant()
+    local session={models={}}
+    if M.active.pack then session.merchant=M.supplyMerchantLocation() end
+    return session
   end
 
   local function liveQuote(offers,id,need)
@@ -34,54 +46,144 @@ M.file("home",function()
     return cost,qty,reason or "Item unavailable"
   end
 
-  local function merchantRows(stop)
-    local stock,offers
-    if M.active.pack and M.liveSupplyMerchant then stock,offers=M.liveSupplyMerchant() end
-    local matching=sameMerchant(stop,stock)
-    local targets=M.active.pack and M.packTargets and M.packTargets()
+  local function merchantModel(stop,session)
+    if session.models[stop] then return session.models[stop] end
+    local matching=distance(stop,session.merchant)<.01
+    if M.active.pack and not session.targets then session.targets=M.packTargets() end
+    if matching and not session.offers then session.offers=M.liveSupplyOffers() end
+    local targets=session.targets
     local _,savedCost=totals(stop.shopping)
-    local rows,liveTotal,missing={},0,0
+    local model={rows={},pending={},liveTotal=0,missing=0,tracked=0,matching=matching,targets=targets,savedCost=savedCost}
     local itemAPI=C_Item and C_Item.GetItemInfo or GetItemInfo
     for id,item in pairs(stop.shopping) do
       local name,link,_,_,_,_,_,_,_,icon=R(itemAPI,id)
       local saved=("Saved plan    •    Need %d    •    %s for %d"):format(item.need,coin(item.cost),item.qty)
       local target=targets and targets[id]
       local need=target and M.packGoalRemaining(id,target)
-      local status=saved
+      local row={id=id,title=M.icon(icon or item.icon)..(name or item.name or ("Item #"..id)),link=link,
+        note=saved,tooltip=item.when and (saved.."    •    "..item.when) or saved}
+      if target then model.tracked=model.tracked+1 end
       if targets then
-        if not target then status="Goal no longer tracked"
+        if not target then row.note="Goal no longer tracked"
         elseif not need then
-          status="Bag count unavailable    •    "..saved
-          missing=missing+1
-        elseif need==0 then status="Goal met in bags"
+          row.note="Bag count unavailable    •    "..saved
+          row.short="Count unavailable"
+          model.missing=model.missing+1
+        elseif need==0 then row.note="Goal met in bags"
         elseif matching then
-          local cost,qty,reason=liveQuote(offers,id,need)
+          local cost,qty,reason=liveQuote(session.offers,id,need)
           if cost then
-            liveTotal=liveTotal+cost
-            status=("Need %d    •    Now %s for %d"):format(need,coin(cost),qty)
+            model.liveTotal=model.liveTotal+cost
+            row.short=coin(cost).." / "..qty
+            row.note=("Need %d    •    Now %s for %d"):format(need,coin(cost),qty)
           else
-            missing=missing+1
-            status=("Need %d    •    %s"):format(need,reason)
+            model.missing=model.missing+1
+            row.short=reason
+            row.note=("Need %d    •    %s"):format(need,reason)
           end
-        else status="Still need "..need.." in bags    •    "..coin(item.cost).." saved estimate" end
+          row.need=need
+        else row.note="Still need "..need.." in bags    •    "..coin(item.cost).." saved estimate" end
       end
-      rows[#rows+1]={M.icon(icon or item.icon)..(name or item.name or ("Item #"..id)),status,nil,
-        item.when and (saved.."    •    "..item.when) or saved,id,link=link}
+      model.rows[#model.rows+1]=row
     end
-    table.sort(rows,function(a,b) if a[1]==b[1] then return a[5]<b[5] end return a[1]<b[1] end)
+    table.sort(model.rows,function(a,b) if a.title==b.title then return a.id<b.id end return a.title<b.title end)
+    for _,row in ipairs(model.rows) do
+      if row.short then model.pending[#model.pending+1]=row end
+    end
+    local cash=matching and R(GetMoney)
+    if model.missing==0 and type(cash)=="number" and model.liveTotal>cash then
+      model.shortfall=model.liveTotal-cash
+    end
+    session.models[stop]=model
+    return model
+  end
 
-    local status="Saved plan    •    "..coin(savedCost)
-    if matching and targets then
-      status=(missing>0 and "Partial live quote    •    " or "Live total    •    ")..coin(liveTotal)
-      local cash=R(GetMoney)
-      if missing==0 and type(cash)=="number" and liveTotal>cash then
-        status=status.."    •    Need "..coin(liveTotal-cash).." more"
+  local function merchantRows(stop)
+    local model=merchantModel(stop,reading or readMerchant())
+    local rows={}
+    for _,row in ipairs(model.rows) do rows[#rows+1]={row.title,row.note,nil,row.tooltip,link=row.link} end
+    local status="Saved plan    •    "..coin(model.savedCost)
+    if model.matching and model.targets then
+      status=(model.missing>0 and "Partial live quote    •    " or "Live total    •    ")..coin(model.liveTotal)
+      if model.shortfall then status=status.."    •    Need "..coin(model.shortfall).." more" end
+    end
+    local footer=model.matching and "Live price and carried stock. Purchase through the merchant."
+      or "Open this merchant to compare current prices with the saved plan."
+    if not model.targets then footer="Enable Bag Desk for current goals and merchant quotes." end
+    return rows,stop.name.."    •    "..status,footer
+  end
+
+  local function fold()
+    settings.fold=not settings.fold or nil
+    M.refreshTripShopping()
+  end
+
+  local function createHUD()
+    hud=M.strip("MRFMerchantHUD",settings,322,48,250,90,fold)
+    hud:SetFrameStrata("HIGH")
+    headline=M.flat(hud,8,7,223,"GameFontNormal")
+    counter=M.flat(hud,235,8,78,"GameFontHighlightSmall")
+    counter:SetJustifyH("RIGHT")
+    summary=M.flat(hud,8,26,305,"GameFontHighlightSmall")
+    more=M.flat(hud,8,104,305,"GameFontHighlightSmall")
+    lines={}
+    for i=1,maxLines do
+      local y=47+(i-1)*19
+      lines[i]={title=M.flat(hud,8,y,157),price=M.flat(hud,170,y,143,"GameFontHighlightSmall")}
+    end
+    hud:SetScript("OnMouseUp",function(_,button)
+      if R(IsShiftKeyDown) then return end
+      if button=="RightButton" then fold()
+      elseif button=="LeftButton" and activeStop then M.tripShoppingOpen(activeStop) end
+    end)
+  end
+
+  local function updateHUD(session)
+    activeStop=nil
+    if session and settings.on and session.merchant and M.itineraryCurrent then
+      local stops=M.itineraryCurrent()
+      local nearest=.01
+      for _,stop in ipairs(stops) do
+        local gap=stop.shopping and distance(stop,session.merchant)
+        if gap and gap<nearest then activeStop,nearest=stop,gap end
       end
     end
-    local footer=matching and "Live price and carried stock. Purchase through the merchant."
-      or "Open this merchant to compare current prices with the saved plan."
-    if not targets then footer="Enable Bag Desk for current goals and merchant quotes." end
-    return rows,stop.name.."    •    "..status,footer
+    if not activeStop then
+      if hud then M.hudShow(hud,false) end
+      return
+    end
+    if not hud then createHUD() end
+    if not hud:IsShown() and not settings.x and not settings.y
+      and R(MerchantFrame and MerchantFrame.IsShown,MerchantFrame) then
+      hud:ClearAllPoints()
+      hud:SetPoint("TOPLEFT",MerchantFrame,"TOPRIGHT",8,-12)
+    end
+    local model=merchantModel(activeStop,session)
+    local pending=#model.pending
+    headline:SetText(M.icon(133784)..activeStop.name)
+    counter:SetText(pending.." left")
+    if pending==0 then
+      summary:SetText(model.tracked>0 and "Tracked goals met in bags" or "No active goals for this vendor")
+    elseif model.missing==pending then summary:SetText("No live quotes available")
+    else
+      local quote=(model.missing>0 and "Partial    •    " or "")..coin(model.liveTotal)
+      if model.shortfall then quote=quote.."    •    Need "..coin(model.shortfall).." more" end
+      summary:SetText(quote)
+    end
+    summary:SetShown(not settings.fold)
+    for i,line in ipairs(lines) do
+      local row=not settings.fold and model.pending[i]
+      line.title:SetShown(not not row)
+      line.price:SetShown(not not row)
+      if row then
+        line.title:SetText(row.title)
+        line.price:SetText(row.need and (row.need.." left    •    "..row.short) or row.short)
+      end
+    end
+    more:SetShown(not settings.fold and pending>maxLines)
+    more:SetText(pending>maxLines and ("+"..(pending-maxLines).." more    •    Click for checklist") or "")
+    hud:SetHeight(settings.fold and 27 or (46+19*math.min(maxLines,pending)+(pending>maxLines and 18 or 0)))
+    M.hudShow(hud,true)
   end
 
   local function build(v)
@@ -90,7 +192,19 @@ M.file("home",function()
     if M.itineraryCurrent then stops,name=M.itineraryCurrent() end
     v.trip:SetShown(stops~=nil)
     v.direction:SetShown(v.tab==2 and selected~=nil)
-    if v.tab==2 and selected then return merchantRows(selected) end
+    if v.tab==3 then
+      return {
+        {"Merchant HUD    •    "..(settings.on and "On" or "Off"),
+          "Show the shopping list when you open a matching vendor on the active itinerary.",function()
+            settings.on=not settings.on or nil; M.refreshTripShopping()
+          end},
+        {"Folded    •    "..(settings.fold and "Yes" or "No"),"Keep just the vendor and remaining count.",fold}
+      },"Merchant HUD settings","Click for the full checklist. Right-click to fold. Shift-drag to place."
+    end
+    if v.tab==2 then
+      if selected then return merchantRows(selected) end
+      return {{"Choose a merchant","Open Trip list to see saved vendors.",function() v.select(1) end}},"Trip shopping"
+    end
     local total=0
     for _,stop in ipairs(stops or {}) do
       if stop.shopping then
@@ -105,26 +219,28 @@ M.file("home",function()
         view.frame:Hide(); M.errandsOpen(3)
       end}
     end
-    if v.tab==2 then
-      rows={{"Choose a merchant","Open Trip list to see saved vendors.",function() v.select(1) end}}
-    end
     return rows,(name or "Trip shopping").."    •    "..coin(total).." saved estimate",
       "A saved plan reflects the prices and bundle counts when the stop was added."
   end
 
-  function M.tripShoppingOpen(stop)
+  function M.tripShoppingOpen(stop,tab)
     selected=stop
     if not view then
-      view=M.sheet("TripShopping","Trip shopping",{"Trip list","Merchant"},build)
+      view=M.sheet("TripShopping","Trip shopping",{"Trip list","Merchant","HUD"},build)
       view.trip=M.btn(view.frame,276,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen(4) end)
       view.direction=M.btn(view.frame,382,489,102,"Directions",function() M.navigateStop(selected) end)
       M.btn(view.frame,488,489,102,"Refresh",view.refresh)
     end
-    view.open(stop and 2 or 1)
+    view.open(tab or (stop and 2 or 1))
   end
 
   function M.refreshTripShopping()
-    if view and view.frame:IsVisible() then view.refresh() end
+    local visible=view and view.frame:IsVisible()
+    if not visible and not settings.on then updateHUD(); return end
+    reading=readMerchant()
+    if visible then view.refresh() end
+    updateHUD(reading)
+    reading=nil
   end
 
   local events=CreateFrame("Frame")

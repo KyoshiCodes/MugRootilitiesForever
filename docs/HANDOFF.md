@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.42.0 is live with a verified 0.41.0 backup. Keep 0.43.0 separate until requested.
+0.43.0 is live with a verified 0.42.0 backup. Keep 0.44.0 separate until requested.
+
+0.44.0 adds the opt-in Merchant HUD through /mrf trip shopping hud. It matches the open merchant by name, map and position against shopping stops on the active itinerary. The full checklist and strip share a per-refresh quote model, which reads the offer list only if a matching merchant is needed. Up to three goals are shown, with a partial quote or gold shortfall when applicable. Close or change merchants and change active itineraries to verify visibility. Check default adjacency to the WoW merchant window and saved position in the Forever client using TESTING.md.
 
 0.43.0 adds compact class and level rows to PvP Watch and Threat Radar. Set zero to three attack rows under HUD Alerts. The scan reuses the unit tokens, reads each visible opponent by GUID and merges targeting from alternate tokens before writing threat history or choosing the HUD rows. Harmful effects retain their own line. Trip Tasks now checks route availability in its preview, including combat, provider loading and ownership. Test PvP icons, HUD layout and the Shortest Path status transitions in the Forever client using TESTING.md.
 

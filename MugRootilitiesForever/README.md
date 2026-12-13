@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.43.0 · WoW Forever · interface 16001**
+**0.44.0 · WoW Forever · interface 16001**
+
+### New in 0.44.0
+
+Enable the compact **Merchant HUD** from **/mrf trip shopping hud**. It appears beside a matching merchant on the active itinerary and shows up to three remaining goals, current whole-bundle prices and any gold shortfall on a complete quote. A partial total covers only the goals the shop can quote. Carried counts, stock and money changes refresh the list, so completed items drop out as you shop.
+
+Click the strip for the full checklist, right-click to fold it, and Shift-drag to place it. It also uses the HUD Editor and the MRF theme. The strip closes with the shop. Purchase items in the normal merchant window.
 
 ### New in 0.43.0
 

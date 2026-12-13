@@ -2178,3 +2178,66 @@ owner=nil;locked=true;fire("PLAYER_REGEN_DISABLED");assert(start().enabled==fals
 locked=false;fire("PLAYER_REGEN_ENABLED");assert(start().enabled)
 """)
 print("0.43.0 PvP attacker icons, levels, alias deduplication, compact controls, and route preflight passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function has(parent,text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame.parent==parent and frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local x,stock,cash,reads=.4,-1,300,0
+local carried={}
+function UnitName(unit) if unit=="npc" then return "Supply vendor" end end
+function GetMoney() return cash end
+GetCoinTextureString=nil
+C_Map={GetBestMapForUnit=function() return 2 end,
+       GetPlayerMapPosition=function() return {GetXY=function() return x,.5 end} end,
+       GetMapInfo=function() return {name="Test zone"} end}
+C_Item.GetItemCount=function(id,bank) assert(bank==false);return carried[id] or 1 end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+C_MerchantFrame={GetNumItems=function() reads=reads+1;return 4 end,GetItemInfo=function(i)
+  return {itemID=106+i,name="Item "..(106+i),price=100,stackCount=5,numAvailable=stock,
+    isPurchasable=true,hasExtendedCost=false}
+end}
+local shopping={}
+for id=107,110 do
+  MRFCharacter.pack.targets[id]=5
+  shopping[id]={name="Item "..id,need=4,qty=5,cost=100}
+end
+local stop={map=2,x=.4,y=.5,name="Supply vendor",zone="Test zone",shopping=shopping}
+assert(M.itinerarySave(stop))
+fire("MERCHANT_SHOW")
+assert(not MRFMerchantHUD and reads==0)
+cmd("trip shopping hud");tap("Merchant HUD")
+local hud=MRFMerchantHUD
+assert(hud:IsShown() and has(hud,"4 left") and has(hud,"+1 more") and has(hud,"Need 100c more"))
+tap("Merchant HUD");assert(not hud:IsShown())
+tap("Merchant HUD");assert(hud:IsShown())
+MRFPanelTripShopping:Hide()
+hud.scripts.OnMouseUp(hud,"LeftButton")
+assert(MRFPanelTripShopping:IsShown())
+local before=reads
+carried[107]=5;cash=250;fire("BAG_UPDATE_DELAYED")
+assert(hud:IsShown() and has(hud,"3 left") and not has(hud,"Item 107") and has(hud,"Need 50c more"))
+assert(reads==before+1)
+hud.scripts.OnMouseUp(hud,"RightButton")
+assert(hud.height==27 and not has(hud,"Need 50c more"))
+hud.scripts.OnMouseUp(hud,"RightButton")
+assert(hud.height>27 and has(hud,"Item 108"))
+stock=1;fire("MERCHANT_UPDATE")
+assert(has(hud,"No live quotes available") and has(hud,"Stock cannot cover the goal"))
+for id=108,110 do carried[id]=5 end
+fire("BAG_UPDATE_DELAYED");assert(has(hud,"Tracked goals met in bags") and has(hud,"0 left"))
+x=.8;before=reads;fire("MERCHANT_UPDATE");assert(not hud:IsShown() and reads==before)
+x=.4;fire("MERCHANT_UPDATE");assert(hud:IsShown())
+cmd("itinerary");tap("Itinerary 1");assert(not hud:IsShown())
+tap("Itinerary 2");tap("Itinerary 3");assert(hud:IsShown())
+fire("MERCHANT_CLOSED");assert(not hud:IsShown())
+""")
+
+off=boot('MRFCharacter={enabled={pack=false},tripShoppingHUD={on=true}}')
+off.execute(ui7+"""cmd("trip shopping hud");fire("BAG_UPDATE_DELAYED");assert(not MRFMerchantHUD)""")
+print("0.44.0 compact merchant match, active trip, shared quotes, stock updates, controls and optional modules passed.")
