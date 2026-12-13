@@ -7,6 +7,10 @@ M.file("travel",function()
   local owner="MRF Itinerary"
   local limit=12
   local view,first,allZones,sourceKind,running,resetTrip
+  db.hud=db.hud or {mode=1,peaceful=true}
+  local hud=db.hud
+  local strip,caption,detail,fill,ticker
+  local refreshHUD,makeHUD
 
   local function trip() return db.trips[db.active] end
   local function valid(p)
@@ -36,6 +40,7 @@ M.file("travel",function()
       if save(p) then added=added+1 end
     end
     if view and view.frame:IsVisible() then view.refresh() end
+    if refreshHUD then refreshHUD() end
     return added,#trip()
   end
 
@@ -43,6 +48,7 @@ M.file("travel",function()
     if save(p) then
       M.say("Added "..p.name.." to itinerary "..db.active..".")
       if view and view.frame:IsVisible() then view.refresh() end
+      if refreshHUD then refreshHUD() end
       return true
     end
     M.say("Stop unavailable, already saved, or itinerary full (12 stops).")
@@ -108,11 +114,113 @@ M.file("travel",function()
       if previous then R(previous.unsubscribe) end
       run.accepted=true
       for index in pairs(run.arrived) do recordArrival(run,index) end
+      if refreshHUD then refreshHUD() end
       return true,"Started itinerary "..db.active.." with "..#run.submitted.." unvisited stops."
     end
     running=previous
     R(run.unsubscribe)
     return false,"Shortest Path declined these stops. Check the saved locations."
+  end
+
+  local function etaText(s,info)
+    if not info or s.pending or s.blocked or s.failure then return end
+    local seconds=info.secondsLeft
+    if type(seconds)~="number" or seconds~=seconds or seconds<=0 or seconds>86400 then return end
+    seconds=math.ceil(seconds)
+    return ("~%d:%02d to stop"):format(math.floor(seconds/60),seconds%60)
+  end
+
+  local function hudContent()
+    local s=status()
+    local own=s and s.busy and s.owner==owner
+    if hud.mode==2 and not own then return end
+    local list=own and running and running.list or trip()
+    local slot=db.active
+    for i,stops in ipairs(db.trips) do if stops==list then slot=i; break end end
+    local n=#list
+    if n==0 and not own then return end
+    local visited=0
+    local pending
+    for _,p in ipairs(list) do
+      if p.visited then visited=visited+1 elseif not pending then pending=p end
+    end
+    local label=pending and pending.name or "All stops visited"
+    local info
+    if own then
+      local current=R(api().Journey)
+      if type(current)=="table" and current.owner==owner then info=current end
+      local index=R(api().CurrentStop,owner)
+      local destination=running and index and running.submitted[index]
+      if destination then label=destination.title
+      else
+        local title=info and type(info.goal)=="table" and info.goal.title
+        label=type(title)=="string" and title or "MRF route active"
+      end
+    end
+    local state
+    if own then
+      state=s.blocked and "Route blocked" or s.failure and "Route needs attention" or s.pending and "Planning route" or "Guiding"
+    elseif s and s.busy then state="Another route active"
+    elseif not s then state="Manual itinerary"
+    else state="Saved itinerary" end
+    local eta=etaText(s,info)
+    local note=("Trip %d    •    %d / %d visited    •    %s"):format(slot,visited,n,eta or state)
+    if own and not running then
+      return label,eta or (state.."    •    Route from an earlier login"),0
+    end
+    return label,note,n>0 and visited/n or 0
+  end
+
+  refreshHUD=function()
+    if not strip then return end
+    if hud.mode==1 or (hud.peaceful and R(InCombatLockdown)) then M.hudShow(strip,false); return end
+    local title,note,fraction=hudContent()
+    if not title then M.hudShow(strip,false); return end
+    caption:SetText(M.icon(M.logo,17)..title)
+    detail:SetText(note)
+    detail:SetShown(not hud.fold)
+    fill:SetShown(not hud.fold and fraction>0)
+    fill:SetWidth(math.max(1,313*fraction))
+    strip:SetHeight(hud.fold and 27 or 48)
+    strip.button:SetHeight(hud.fold and 25 or 44)
+    M.hudShow(strip,true)
+  end
+
+  local function applyHUD()
+    if hud.mode==1 then
+      if ticker then ticker:Cancel(); ticker=nil end
+    else
+      if not strip then makeHUD() end
+      if not ticker and C_Timer and C_Timer.NewTicker then ticker=C_Timer.NewTicker(1,refreshHUD) end
+    end
+    refreshHUD()
+  end
+
+  makeHUD=function()
+    local function fold()
+      hud.fold=not hud.fold
+      refreshHUD()
+    end
+    strip=M.strip("MRFTripHUD",hud,315,48,306,130,fold)
+    local button=M.control(strip)
+    strip.button=button
+    button:SetSize(311,44)
+    button:SetPoint("TOPLEFT",2,-2)
+    caption=M.flat(button,6,4,298)
+    detail=M.flat(button,6,24,298,"GameFontHighlightSmall")
+    fill=strip:CreateTexture(nil,"ARTWORK")
+    fill:SetPoint("BOTTOMLEFT",1,1); fill:SetHeight(2)
+    M.paint(fill,.84,.69,.32,.95)
+    button:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    button:RegisterForDrag("LeftButton")
+    button:SetScript("OnDragStart",function() if R(IsShiftKeyDown) then strip:StartMoving() end end)
+    button:SetScript("OnDragStop",function()
+      local stop=strip:GetScript("OnDragStop")
+      if stop then stop(strip) end
+    end)
+    button:SetScript("OnClick",function(_,mouse)
+      if mouse=="RightButton" then fold() else M.itineraryOpen(4) end
+    end)
   end
 
   local function currentMap()
@@ -210,6 +318,19 @@ M.file("travel",function()
           end,"Click to toggle the visit marker. Right-click for directions."}
       end
       return rows,"Saved itinerary progress","Launch skips visited stops. Verified arrivals can mark stops when Shortest Path supports observation."
+    elseif v.tab==5 then
+      local modes={"Off","Active route","Saved trip"}
+      rows[1]={"Travel HUD    •    "..modes[hud.mode],"Click to cycle Off, Active route and Saved trip.",function()
+        hud.mode=hud.mode%#modes+1
+        applyHUD()
+      end}
+      rows[2]={"Hide in combat    •    "..(hud.peaceful and "On" or "Off"),"Click to change visibility.",function()
+        hud.peaceful=not hud.peaceful; refreshHUD()
+      end}
+      rows[3]={"Folded    •    "..(hud.fold and "Yes" or "No"),"Click to toggle. Right-click the HUD to fold it.",function()
+        hud.fold=not hud.fold; refreshHUD()
+      end}
+      return rows,"Itinerary HUD settings","Shift-drag the overlay or move it in the HUD Editor. Click it to open Progress."
     else
       rows[1]={"Add current position","Save your current map position to this itinerary.",addHere}
       rows[2]={"Add active farming circuit","Copy saved stops from the Field Desk when available.",function()
@@ -238,7 +359,7 @@ M.file("travel",function()
 
   function M.itineraryOpen(tab)
     if not view then
-      view=M.sheet("Itinerary","MRF   /   Itinerary",{"Trip","Sources","Add stops","Progress"},build)
+      view=M.sheet("Itinerary","MRF   /   Itinerary",{"Trip","Sources","Add stops","Progress","HUD"},build)
       M.btn(view.frame,276,489,101,"Launch",function()
         local _,message=M.launchItinerary()
         M.say(message); view.refresh()
@@ -252,9 +373,17 @@ M.file("travel",function()
           if running and (not after or after.owner~=owner) then R(running.unsubscribe); running=nil end
         else M.say("No active MRF itinerary to stop.") end
         view.refresh()
+        refreshHUD()
       end)
     end
     resetTrip=nil
     view.open(tab or 1)
   end
+
+  local events=CreateFrame("Frame")
+  for _,event in ipairs({"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD"}) do
+    events:RegisterEvent(event)
+  end
+  events:SetScript("OnEvent",refreshHUD)
+  applyHUD()
 end)

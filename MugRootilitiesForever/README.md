@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.32.0 · WoW Forever · interface 16001**
+**0.33.0 · WoW Forever · interface 16001**
+
+### New in 0.33.0
+
+Open **/mrf itinerary hud** to configure the compact travel overlay. **Active route** displays it during MRF-owned guidance. **Saved trip** also shows the next unvisited stop while planning. The overlay starts off and hides in combat by default. Click it to open Progress, right-click to fold it, or shift-drag to move it. Once enabled, it is also available in HUD Editor.
+
+The full overlay shows visit progress and a Shortest Path estimate when it is available for the active MRF route. It skips estimates when the route is pending, blocked or failed. A route restored from an earlier login can show its current destination without being matched to a saved list. The overlay refreshes once per second while enabled.
 
 ### New in 0.32.0
 

@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.31.0 is live with all 102 previous addon files backed up. Keep 0.32.0 separate until requested.
+0.32.0 is live with all 102 previous addon files backed up. Keep 0.33.0 separate until requested.
+
+0.33.0 adds a lazily-created itinerary HUD with an opt-in one-second ticker. Active route mode scopes guidance to MRF. Saved trip mode also shows manual next stops. Reload-restored routes cannot identify the original saved list. Use TESTING.md to check actual ETA, layout and route changes in WoW.
 
 0.32.0 adds visited flags to itinerary stops and an optional Shortest Path observer scoped to a submitted in-session route. Progress supports manual visit markers, resume and reset. Real callback coordinates and visual map behavior should be checked using TESTING.md.
 

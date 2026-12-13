@@ -1568,3 +1568,50 @@ assert(not M.launchItinerary() and stopped==3)
 observer("arrived",1,packet[1],{owner="MRF Itinerary"});assert(not trip[3].visited)
 """)
 print("0.32.0 owner-scoped arrivals, manual progress, resume, reset and failed route cleanup passed.")
+
+l=boot()
+l.execute(ui7+"""
+local tick,canceled
+C_Timer.NewTicker=function(n,fn)
+  assert(n==1);tick=fn
+  return {Cancel=function() canceled=true;tick=nil end}
+end
+local locked=false
+function InCombatLockdown() return locked end
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+assert(M.itinerarySave({name="Alpha stop",map=7,x=.2,y=.3}))
+assert(M.itinerarySave({name="Beta stop",map=7,x=.4,y=.3}))
+local who,current,index,pending
+local journeyReads=0
+ShortestPathForever={API={
+ JourneyState=function() return {owner=who,busy=who~=nil,pending=pending} end,
+ NavigateRoute=function(owner,stops) who=owner;current=stops;index=1;return true end,
+ CurrentStop=function(owner) if owner==who then return index end end,
+ Journey=function()
+   journeyReads=journeyReads+1
+   return {owner=who,goal={title="Restored destination"},secondsLeft=64.1}
+ end,
+}}
+cmd("itinerary hud");assert(not tick and not MRFTripHUD)
+tap("Travel HUD");assert(tick and not MRFTripHUD:IsShown())
+who="Another addon";tick();assert(not MRFTripHUD:IsShown() and journeyReads==0)
+who=nil
+tap("Travel HUD");assert(MRFTripHUD:IsShown() and shown("Alpha stop") and shown("Saved itinerary"))
+tap("Launch");assert(MRFTripHUD:IsShown() and shown("~1:05 to stop"))
+index=2;pending=true;tick();assert(shown("Beta stop") and shown("Planning route") and not shown("~1:05"))
+pending=false;tick();assert(shown("~1:05"))
+local hud=MRFTripHUD.button
+hud.scripts.OnClick(hud,"RightButton");assert(MRFTripHUD.height==27 and not shown("~1:05"))
+hud.scripts.OnClick(hud,"RightButton");assert(MRFTripHUD.height==48)
+locked=true;fire("PLAYER_REGEN_DISABLED");assert(not MRFTripHUD:IsShown())
+locked=false;fire("PLAYER_REGEN_ENABLED");assert(MRFTripHUD:IsShown())
+hud.scripts.OnClick(hud,"LeftButton");assert(shown("Saved itinerary progress"))
+cmd("itinerary hud");tap("Travel HUD");assert(canceled and not tick and not MRFTripHUD:IsShown())
+""")
+print("0.33.0 opt-in itinerary HUD, current stop, owner guards, ETA, folding and combat visibility passed.")

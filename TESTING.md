@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.32.0 development package
+### 0.33.0 development package
+
+1. Open /mrf itinerary hud and confirm Off. Save two stops. Switch to Saved trip and check the next unvisited stop and progress. Mark a visit and check the update. Fold, open Progress, drag and change the MRF theme.
+2. Switch to Active route. Launch an MRF itinerary and compare the current stop and estimate with Shortest Path. Check planning, combat, stop completion and cancellation. Start a route from another addon and verify Active route stays hidden.
+3. Test a restored route and an environment without Shortest Path. Check that only available progress and estimates show. Turn the overlay off and verify it disappears.
+
+### 0.32.0 live package
 
 1. Launch an itinerary with two nearby stops using Shortest Path. Reach the first, then open /mrf itinerary progress and verify only that stop is marked. Inspect map markers. Relaunch from Progress and confirm only the pending stop is submitted.
 2. Mark a stop manually, reload, and check that it remains visited. Clear the trip markers with two right-clicks. Try the Progress tab without Shortest Path and confirm manual marks remain available.
 3. Try a route owned by another addon, a failed itinerary, and a route restored by Shortest Path after logging in. Check that MRF leaves unrelated stops pending and only cancels its own route.
 
-### 0.31.0 live package
+### 0.31.0 regression checks
 
 1. Plan rewards for two quests in different zones. Complete their objectives, then compare /mrf turnins against the native map. Check a turn-in with no visible pin.
 2. Seed an itinerary with a vendor or transit stop. Queue mapped turn-ins twice and confirm local quests append first, existing stops stay in place, and duplicates are skipped. Open Itinerary, check the stop limit and launch manually.
