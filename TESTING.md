@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.40.0 development package
+### 0.41.0 development package
+
+1. In /mrf itinerary hud, cycle to Open tasks. With unfinished errands on two maps, verify the local one is shown by default and switch to Itinerary order. Mark a stop visited and verify its remaining errands still qualify. Put an unconfirmed task first and check that confirmed open tasks take precedence.
+2. Complete a quest or fill a Bag Desk goal. Check the title, counts and progress line; spend the supply again and check that it reappears. With all tracked tasks done, try Show completed trips. Try a trip with travel-only stops and switch between two named trips.
+3. Click the strip to open Trip Tasks. Shift-click outside combat for directions, including when another Shortest Path owner is active. Right-click to fold, Shift-drag to move, and try both themes and Hide in combat. Cycle back to Off, Active route and Saved trip to verify the previous modes still work.
+
+### 0.40.0 live package
 
 1. Queue a mapped reward turn-in and a supply vendor under Errands. Mark both travel stops visited. Open /mrf trip tasks and check that both can still have open tasks. Verify Map open and the right-click directions.
 2. Turn in the quest, then check Done and reload. Requeue a ready repeatable quest to start a new task at the same stop. Try an abandoned quest and confirm its stop remains under Check.
 3. Buy or obtain the tracked supply items manually and check that the vendor task moves to Done. Spend the items and confirm it opens again. Remove a Bag Desk goal and check the result against a goal with temporarily unavailable counts.
 4. Open Trip tasks from Itinerary Progress and the Field Dock. Check a legacy stop under All stops, multiple saved trips, both themes, and the view with Bag Desk or Quest Desk disabled.
 
-### 0.39.0 live package
+### 0.39.0 regression checks
 
 1. Stage two supply goals sold by one vendor in Errands. Shift-click the vendor in Route and check the saved quantities and price estimate. Add the vendor to an itinerary and reload. Open /mrf trip shopping and check that the list survives and switches with the active trip.
 2. Open the saved vendor and check current bag counts, bundle prices, and a gold shortfall. Buy one item manually, then check that its goal status and the total update. Test limited stock, untracked goals, an unrelated merchant and closing the shop.

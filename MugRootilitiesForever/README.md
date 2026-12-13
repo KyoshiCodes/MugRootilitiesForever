@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.40.0 · WoW Forever · interface 16001**
+**0.41.0 · WoW Forever · interface 16001**
+
+### New in 0.41.0
+
+Choose **Open tasks** in **/mrf itinerary hud** to put the next errand on the existing travel HUD. The strip shows your next quest or supply stop, open and check counts, and a progress line. Already visited stops stay eligible while their errands remain open. Choose current map first or itinerary order. Confirmed open tasks take precedence over tasks that need checking.
+
+Click the strip for Trip Tasks, Shift-click for directions to the displayed stop, and right-click to fold it. The HUD uses your existing position, scale, theme and combat visibility settings. It hides when the list is clear unless you enable Show completed trips.
 
 ### New in 0.40.0
 

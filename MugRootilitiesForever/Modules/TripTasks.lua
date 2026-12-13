@@ -36,24 +36,47 @@ M.file("travel",function()
     return "done",info
   end
 
+  function M.tripTaskSnapshot(preferTripOrder)
+    local stops,name=M.itineraryCurrent()
+    local targets
+    local remaining={}
+    local tasks,counts={},{open=0,check=0,done=0}
+    local currentMap=not preferTripOrder and R(C_Map and C_Map.GetBestMapForUnit,"player")
+    local nextTask,best
+    for _,stop in ipairs(stops) do
+      local function add(kind,state,note)
+        local task={stop=stop,kind=kind,state=state,note=note}
+        tasks[#tasks+1]=task
+        if state=="travel" then return end
+        counts[state]=counts[state]+1
+        if state=="done" then return end
+        local priority=(state=="open" and 2 or 0)+(stop.map==currentMap and 1 or 0)
+        if best==nil or priority>best then nextTask,best=task,priority end
+      end
+      if stop.questID then add("quest",questState(stop)) end
+      if stop.shopping then
+        if targets==nil then targets=M.active.pack and M.packTargets() end
+        add("shop",supplyState(stop,targets,remaining))
+      end
+      if not stop.questID and not stop.shopping then add("travel","travel","Travel stop") end
+    end
+    return tasks,counts,name,nextTask
+  end
+
   local badge={open="|cffffce73Open|r",check="|cffff9d78Check|r",done="|cff9ce077Done|r",travel="Travel only"}
   local function build(v)
-    local stops,name=M.itineraryCurrent()
-    local targets=M.active.pack and M.packTargets()
-    local remaining={}
-    local rows,counts={},{open=0,check=0,done=0,travel=0}
+    local tasks,counts,name=M.tripTaskSnapshot()
+    local rows={}
     pendingPins={}
-    for _,stop in ipairs(stops) do
-      local visit=stop.visited and "Visited" or "Unvisited"
-      local function add(kind,state,note)
-        counts[state]=counts[state]+1
-        local detail=note.."    •    "..visit
-        if state=="open" or state=="check" then
-          pendingPins[#pendingPins+1]={r={map=stop.map,x=stop.x,y=stop.y,zone=stop.zone,
-            name=stop.name,detail=detail,layer="T",tint=state=="check" and {.41,.16,.08,.95} or {.30,.23,.08,.95}}}
-        end
-        local visible=v.tab==3 or v.tab==2 and state=="done" or v.tab==1 and (state=="open" or state=="check")
-        if not visible then return end
+    for _,task in ipairs(tasks) do
+      local stop,kind,state=task.stop,task.kind,task.state
+      local detail=task.note.."    •    "..(stop.visited and "Visited" or "Unvisited")
+      if state=="open" or state=="check" then
+        pendingPins[#pendingPins+1]={r={map=stop.map,x=stop.x,y=stop.y,zone=stop.zone,
+          name=stop.name,detail=detail,layer="T",tint=state=="check" and {.41,.16,.08,.95} or {.30,.23,.08,.95}}}
+      end
+      local visible=v.tab==3 or v.tab==2 and state=="done" or v.tab==1 and (state=="open" or state=="check")
+      if visible then
         rows[#rows+1]={M.icon(kind=="quest" and 134939 or kind=="shop" and 133784 or 134269)..
             stop.name.."    •    "..badge[state],detail,
           function(mouse)
@@ -62,9 +85,6 @@ M.file("travel",function()
             else M.navigateStop(stop) end
           end,stop.zone.."    •    "..detail}
       end
-      if stop.questID then add("quest",questState(stop)) end
-      if stop.shopping then add("shop",supplyState(stop,targets,remaining)) end
-      if not stop.questID and not stop.shopping then add("travel","travel","Travel stop") end
     end
     if #rows==0 then
       local labels={"No open tasks","No completed tasks","No stops in this trip"}
@@ -89,7 +109,7 @@ M.file("travel",function()
   end
 
   local events=CreateFrame("Frame")
-  for _,event in ipairs({"QUEST_TURNED_IN","QUEST_LOG_UPDATE","BAG_UPDATE_DELAYED"}) do events:RegisterEvent(event) end
+  for _,event in ipairs({"QUEST_TURNED_IN","QUEST_LOG_UPDATE","BAG_UPDATE_DELAYED","ZONE_CHANGED_NEW_AREA"}) do events:RegisterEvent(event) end
   events:SetScript("OnEvent",function(_,event,id)
     if event=="QUEST_TURNED_IN" and type(id)=="number" and id>0 then
       for _,stops in ipairs(MRFCharacter.itinerary.trips) do
@@ -99,5 +119,6 @@ M.file("travel",function()
       end
     end
     if view and view.frame:IsVisible() then view.refresh() end
+    M.refreshTripTaskHUD()
   end)
 end)

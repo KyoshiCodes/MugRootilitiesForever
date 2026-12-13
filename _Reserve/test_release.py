@@ -1573,7 +1573,7 @@ l=boot()
 l.execute(ui7+"""
 local tick,canceled
 C_Timer.NewTicker=function(n,fn)
-  assert(n==1);tick=fn
+  assert(n==1 or n==5);tick=fn
   return {Cancel=function() canceled=true;tick=nil end}
 end
 local locked=false
@@ -1612,7 +1612,8 @@ hud.scripts.OnClick(hud,"RightButton");assert(MRFTripHUD.height==48)
 locked=true;fire("PLAYER_REGEN_DISABLED");assert(not MRFTripHUD:IsShown())
 locked=false;fire("PLAYER_REGEN_ENABLED");assert(MRFTripHUD:IsShown())
 hud.scripts.OnClick(hud,"LeftButton");assert(shown("Saved itinerary progress"))
-cmd("itinerary hud");tap("Travel HUD");assert(canceled and not tick and not MRFTripHUD:IsShown())
+cmd("itinerary hud");tap("Travel HUD");assert(tick and not MRFTripHUD:IsShown())
+tap("Travel HUD");assert(canceled and not tick and not MRFTripHUD:IsShown())
 """)
 print("0.33.0 opt-in itinerary HUD, current stop, owner guards, ETA, folding and combat visibility passed.")
 
@@ -1966,3 +1967,63 @@ assert(MRFPanelTripTasks:IsShown() and #pins==2)
 assert(pins[1].r.detail:find("Enable Quest Desk",1,true) and pins[2].r.detail:find("Enable Bag Desk",1,true))
 """)
 print("0.40.0 Trip Tasks, legacy stop upgrades, quest proof, repeatable reset, carried goals, map and optional modules passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local have={[51]=1,[52]=1}
+local shift,combat=false,false
+local zone=1
+function IsShiftKeyDown() return shift end
+function InCombatLockdown() return combat end
+C_Map={GetBestMapForUnit=function() return zone end}
+C_Item.GetItemCount=function(id) return have[id] end
+local function stop(name,map,id)
+  return {map=map,x=.3,y=.4,name=name,zone="Test zone",shopping={[id]={need=5,qty=5,cost=1}}}
+end
+local far=stop("Far supplies",2,51)
+local close=stop("Local supplies",1,52)
+local unknown=stop("Retired goal",1,53)
+assert(M.itinerarySave(unknown) and M.itinerarySave(far) and M.itinerarySave(close))
+local trip=MRFCharacter.itinerary.trips[1]
+trip[3].visited=true
+MRFCharacter.pack.targets={[51]=5,[52]=5}
+local tick,interval,cancels
+C_Timer.NewTicker=function(n,fn)
+  tick,interval=fn,n
+  return {Cancel=function() cancels=(cancels or 0)+1 end}
+end
+cmd("itinerary hud");tap("Travel HUD");tap("Travel HUD");tap("Travel HUD")
+assert(interval==5 and cancels==1 and MRFTripHUD:IsShown())
+assert(shown("Local supplies") and shown("2 open") and shown("1 to check"))
+tap("Task order");assert(shown("Far supplies"))
+tap("Task order");zone=2;fire("ZONE_CHANGED_NEW_AREA");assert(shown("Far supplies"))
+zone=1;fire("ZONE_CHANGED_NEW_AREA");assert(shown("Local supplies"))
+local routed
+M.navigateStop=function(p) routed=p end
+local hud=MRFTripHUD.button
+shift=true;hud.scripts.OnClick(hud,"LeftButton");shift=false
+assert(routed==trip[3] and not MRFPanelTripTasks)
+hud.scripts.OnClick(hud,"LeftButton");assert(MRFPanelTripTasks:IsShown())
+MRFPanelTripTasks:Hide()
+hud.scripts.OnClick(hud,"RightButton");assert(MRFTripHUD.height==27)
+hud.scripts.OnClick(hud,"RightButton");assert(MRFTripHUD.height==48)
+combat=true;fire("PLAYER_REGEN_DISABLED");assert(not MRFTripHUD:IsShown())
+combat=false;fire("PLAYER_REGEN_ENABLED");assert(MRFTripHUD:IsShown())
+have[51],have[52]=5,5;fire("BAG_UPDATE_DELAYED")
+assert(shown("Retired goal") and shown("0 open"))
+MRFCharacter.pack.targets[53]=5;have[53]=5;tick()
+assert(not MRFTripHUD:IsShown())
+tap("Show completed trips");assert(shown("Trip tasks complete"))
+have[52]=0;fire("BAG_UPDATE_DELAYED")
+assert(shown("Local supplies") and shown("1 open"))
+cmd("itinerary");tap("Itinerary 1");assert(not MRFTripHUD:IsShown())
+cmd("itinerary hud");tap("Travel HUD");assert(not MRFTripHUD:IsShown() and cancels==2)
+""")
+print("0.41.0 Open tasks HUD, map and itinerary priority, controls, visibility, and refresh behavior passed.")

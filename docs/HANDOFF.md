@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.39.0 is live with a verified 0.38.0 backup. Keep 0.40.0 separate until requested.
+0.40.0 is live with a verified 0.39.0 backup. Keep 0.41.0 separate until requested.
+
+0.41.0 adds Open tasks to /mrf itinerary hud. The existing travel strip can display the next unresolved quest or supply stop, task counts, and completed fraction. Preference for current map or itinerary order is saved with the HUD. The list and HUD share one task snapshot routine. Bag, quest and zone events refresh task mode, and its five-second fallback catches local setting changes that have no client event. Left-click opens Trip Tasks. Shift-click uses the existing directions path and its route ownership guard. Retest visibility, layout and routing in the Forever client using TESTING.md.
 
 0.40.0 adds /mrf trip tasks and independent progress for itinerary turn-ins and supply goals. Quest stops created from ready reward plans save their quest IDs. QUEST_TURNED_IN records completion on matching saved stops, including inactive trips. Requeue a ready quest to clear a prior turn-in on that stop. The live view also checks the current quest log and client completion flags. Supply status uses shared Bag Desk goal counts and can reopen when carried stock falls. Missing evidence shows as Check. The Open list and map include unresolved tasks even when their travel stops are visited. Legacy stops appear in All stops. Verify the live quest events, map and theme layout in TESTING.md.
 

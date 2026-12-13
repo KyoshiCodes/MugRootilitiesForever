@@ -12,6 +12,8 @@ M.file("travel",function()
   db.names=db.names or {}
   local function tripName(slot) return db.names[slot] or ("Itinerary "..slot) end
   local strip,caption,detail,fill,ticker
+  local tickInterval,nextTask
+  local taskMode=4
   local refreshHUD,makeHUD
 
   local function trip() return db.trips[db.active] end
@@ -138,7 +140,25 @@ M.file("travel",function()
     return ("~%d:%02d to stop"):format(math.floor(seconds/60),seconds%60)
   end
 
+  local function taskContent()
+    nextTask=nil
+    if not M.tripTaskSnapshot then return end
+    local _,counts,name,task=M.tripTaskSnapshot(hud.taskOrder)
+    local total=counts.open+counts.check+counts.done
+    if total==0 then return end
+    if not task then
+      if hud.showDone then return "Trip tasks complete",name.."    •    "..counts.done.." done",1 end
+      return
+    end
+    nextTask=task
+    local label=task.kind=="quest" and "Quest" or "Supplies"
+    if task.state=="check" then label="Check" end
+    local note=("%s    •    %d open    •    %d to check"):format(label,counts.open,counts.check)
+    return task.stop.name,note,counts.done/total
+  end
+
   local function hudContent()
+    if hud.mode==taskMode then return taskContent() end
     local s=status()
     local own=s and s.busy and s.owner==owner
     if hud.mode==2 and not own then return end
@@ -194,13 +214,18 @@ M.file("travel",function()
     M.hudShow(strip,true)
   end
 
+  function M.refreshTripTaskHUD()
+    if hud.mode==taskMode then refreshHUD() end
+  end
+
   local function applyHUD()
-    if hud.mode==1 then
-      if ticker then ticker:Cancel(); ticker=nil end
-    else
+    local interval=hud.mode==taskMode and 5 or hud.mode~=1 and 1 or nil
+    if ticker and interval~=tickInterval then ticker:Cancel(); ticker=nil end
+    if interval then
       if not strip then makeHUD() end
-      if not ticker and C_Timer and C_Timer.NewTicker then ticker=C_Timer.NewTicker(1,refreshHUD) end
+      if not ticker and C_Timer and C_Timer.NewTicker then ticker=C_Timer.NewTicker(interval,refreshHUD) end
     end
+    tickInterval=interval
     refreshHUD()
   end
 
@@ -227,8 +252,23 @@ M.file("travel",function()
       if stop then stop(strip) end
     end)
     button:SetScript("OnClick",function(_,mouse)
-      if mouse=="RightButton" then fold() else M.itineraryOpen(4) end
+      if mouse=="RightButton" then fold()
+      elseif hud.mode~=taskMode then M.itineraryOpen(4)
+      elseif R(IsShiftKeyDown) and nextTask then M.navigateStop(nextTask.stop)
+      elseif M.tripTasksOpen then M.tripTasksOpen() end
     end)
+    button:SetScript("OnEnter",function()
+      if hud.mode~=taskMode then return end
+      GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+      if nextTask then
+        GameTooltip:SetText(nextTask.stop.name)
+        GameTooltip:AddLine(nextTask.note,1,1,1,true)
+        GameTooltip:AddLine("Shift-click for directions.",1,.85,.4)
+      else GameTooltip:SetText("Trip tasks complete") end
+      GameTooltip:AddLine("Click for Trip Tasks. Right-click to fold.",1,.85,.4)
+      GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() GameTooltip:Hide() end)
   end
 
   local function currentMap()
@@ -285,6 +325,7 @@ M.file("travel",function()
           elseif R(IsShiftKeyDown) and i>1 then
             stops[i],stops[i-1]=stops[i-1],stops[i]; first=1
           else first=i end
+          refreshHUD()
         end,p.detail}
       end
       if #stops==0 then rows[2]={"Add destinations","Open Sources or alt-click a World atlas location.",function() v.select(2) end} end
@@ -342,8 +383,8 @@ M.file("travel",function()
       end}
       return rows,"Saved itinerary progress","Launch skips visited stops. Verified arrivals can mark stops when Shortest Path supports observation."
     elseif v.tab==5 then
-      local modes={"Off","Active route","Saved trip"}
-      rows[1]={"Travel HUD    •    "..modes[hud.mode],"Click to cycle Off, Active route and Saved trip.",function()
+      local modes={"Off","Active route","Saved trip","Open tasks"}
+      rows[1]={"Travel HUD    •    "..modes[hud.mode],"Choose route progress, saved stops or trip tasks.",function()
         hud.mode=hud.mode%#modes+1
         applyHUD()
       end}
@@ -353,7 +394,17 @@ M.file("travel",function()
       rows[3]={"Folded    •    "..(hud.fold and "Yes" or "No"),"Click to toggle. Right-click the HUD to fold it.",function()
         hud.fold=not hud.fold; refreshHUD()
       end}
-      return rows,"Itinerary HUD settings","Shift-drag the overlay or move it in the HUD Editor. Click it to open Progress."
+      if hud.mode==taskMode then
+        rows[4]={"Show completed trips    •    "..(hud.showDone and "Yes" or "No"),
+          "Keep the task HUD visible after every tracked task is done.",function()
+            hud.showDone=not hud.showDone or nil; refreshHUD()
+          end}
+        rows[5]={"Task order    •    "..(hud.taskOrder and "Itinerary order" or "Current map first"),
+          "Choose which open task appears. Tasks to check come after confirmed open tasks.",function()
+            hud.taskOrder=not hud.taskOrder or nil; refreshHUD()
+          end}
+      end
+      return rows,"Itinerary HUD settings","Shift-drag to move. Open tasks links to the checklist and supports Shift-click directions."
     elseif naming then
       for slot=1,#db.trips do
         rows[slot]={tripName(slot),#db.trips[slot].." stops"..(db.active==slot and "    •    Current" or ""),
