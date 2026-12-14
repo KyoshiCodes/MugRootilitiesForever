@@ -1831,10 +1831,20 @@ tap("Saved turn-in","RightButton");assert(sent==turnIn)
 tap("Saved turn-in");tap("Supplies")
 assert(shown("200c for 10") and shown("Local shop") and not shown("Far shop") and not shown("Low stock"))
 assert(shown("Covered by recorded") and shown("No qualifying saved merchant"))
-tap("Thread");assert(shown("2 staged"));tap("Lye");assert(shown("1 staged"));tap("Lye")
+tap("Stage vendors");assert(shown("2 staged"))
+tap("Lye");assert(shown("1 staged"));tap("Stage vendors")
 tap("Route");assert(shown("2 supply goals") and shown("2 staged"))
+assert(shown("0 new") and shown("1 already saved") and shown("1 will stay staged"))
+assert(shown("Staged supply estimate: 225c"))
+local actualPins
+M.drawMap=function(pins) actualPins=pins;return true end
+tap("Map staged")
+assert(#trip==12 and #actualPins==2 and actualPins[1].r.layer=="Q" and actualPins[2].r.layer=="S")
+assert(actualPins[2].r.detail:find("225c",1,true))
+cmd("errands")
 tap("Add to trip");assert(#trip==12 and trip[1]==head and shown("1 staged") and not shown(turnIn.name))
 table.remove(trip)
+tap("Refresh");assert(shown("1 new") and shown("0 will stay staged"))
 tap("Add to trip");assert(#trip==12 and trip[12].name=="Local shop" and shown("No stops staged"))
 """)
 off=boot('MRFCharacter={enabled={travel=false,pack=false,quests=false}}')
@@ -3138,12 +3148,13 @@ assert(shown("Nearby ready")<shown("Far ready") and shown("Far reward item"))
 assert(shown("Ready without map pin") and shown("No visible turn-in pin"))
 assert(not shown("Incomplete task") and not shown("Failed task") and not shown("Duplicate entry"))
 tap("Nearby ready","RightButton");assert(sent.questID==61)
-tap("Nearby ready");tap("All ready")
-assert(shown("Nearby ready") and not shown("Far ready") and not shown("Ready without map pin"))
+tap("All ready")
+tap("Stage filtered")
+assert(shown("1 staged") and shown("Nearby ready") and not shown("Far ready") and not shown("Ready without map pin"))
 current=2;fire("ZONE_CHANGED_NEW_AREA")
 assert(shown("Far ready") and not shown("Nearby ready"))
-tap("Far ready");tap("This map")
-assert(shown("Far ready") and not shown("Nearby ready"))
+tap("Stage filtered");tap("This map")
+assert(shown("2 staged") and shown("Far ready") and not shown("Nearby ready"))
 tap("Route");assert(shown("Nearby ready") and shown("Far ready"))
 table.remove(quests,2)
 table.remove(quests)
@@ -3166,3 +3177,26 @@ assert(MRFPanelErrands:IsShown() and #M.readyQuestTurnIns()==1)
 tap("All ready");tap("This map");tap("All ready")
 """)
 print("0.60.0 quest errands, map and plan filters, live turn-in updates and itinerary staging passed.")
+
+preview=boot()
+preview.execute("""
+local stops=M.itineraryCurrent()
+for i=1,11 do assert(M.itinerarySave({name="Prior "..i,map=1,x=.3,y=.3})) end
+local existing=stops[1]
+existing.questComplete=true
+existing.shopping={[5]={cost=50}}
+local points={
+  {name="Prior 1",map=1,x=.3,y=.3,questID=1,shopping={[6]={cost=60}}},
+  {name="New",map=1,x=.4,y=.4,questID=2},
+  {name="New",map=1,x=.4,y=.4,questID=2},
+  {name="New",map=1,x=.4,y=.4,questID=3}
+}
+local plan=M.itineraryPreview(points)
+assert(plan.used==11 and plan.limit==12 and plan.added==1 and plan.existing==2 and plan.pending==1)
+assert(#stops==11 and existing.questComplete and not existing.questID and existing.shopping[5])
+local added,total,handled,matched=M.itinerarySaveMany(points)
+assert(added==plan.added and matched==plan.existing and total==12)
+assert(handled[points[1]] and handled[points[2]] and handled[points[3]] and not handled[points[4]])
+assert(existing.questID==1 and not existing.questComplete and existing.shopping[6])
+""")
+print("0.61.0 batch staging, map and budget preview, overflow and mutation-free itinerary forecast passed.")

@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.60.0 · WoW Forever · interface 16001**
+**0.61.0 · WoW Forever · interface 16001**
+
+### New in 0.61.0
+
+In **Errands**, use **Stage filtered** to stage every mapped turn-in matching the current filter, or **Stage vendors** to stage the suggested vendors for your supply shortages. The **Route** tab shows the active itinerary, how many stops will be added or matched, how many will stay staged, and the estimated cost of staged supplies. **Map staged** opens numbered quest and supply pins. Review the plan before clicking **Add to trip**.
 
 ### New in 0.60.0
 

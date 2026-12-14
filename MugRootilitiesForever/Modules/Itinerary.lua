@@ -25,9 +25,8 @@ M.file("travel",function()
 
   function M.itineraryCurrent() return trip(),tripName(db.active) end
 
-  local function save(p)
+  local function save(stops,p)
     if not valid(p) then return false end
-    local stops=trip()
     for _,old in ipairs(stops) do
       if old.map==p.map and old.name==p.name and math.abs(old.x-p.x)+math.abs(old.y-p.y)<.001
         and (not old.questID or not p.questID or old.questID==p.questID) then
@@ -46,21 +45,39 @@ M.file("travel",function()
     if M.refreshTripShopping then M.refreshTripShopping() end
   end
 
-  function M.itinerarySaveMany(points)
-    local added,handled=0,{}
+  local function applyStops(stops,points)
+    local added,existing,handled=0,0,{}
     for _,p in ipairs(points) do
-      local saved,alreadyPresent=save(p)
+      local saved,alreadyPresent=save(stops,p)
       if saved then added=added+1 end
+      if alreadyPresent then existing=existing+1 end
       if saved or alreadyPresent then handled[p]=true end
     end
+    return added,existing,handled
+  end
+
+  function M.itineraryPreview(points)
+    local stops,copy=trip(),{}
+    for i,stop in ipairs(stops) do
+      local snapshot={}
+      for key,value in pairs(stop) do snapshot[key]=value end
+      copy[i]=snapshot
+    end
+    local added,existing=applyStops(copy,points)
+    return {name=tripName(db.active),used=#stops,limit=limit,added=added,existing=existing,
+      pending=#points-added-existing}
+  end
+
+  function M.itinerarySaveMany(points)
+    local added,existing,handled=applyStops(trip(),points)
     if view and view.frame:IsVisible() then view.refresh() end
     if refreshHUD then refreshHUD() end
     shoppingChanged()
-    return added,#trip(),handled
+    return added,#trip(),handled,existing,limit
   end
 
   function M.itinerarySave(p)
-    if save(p) then
+    if save(trip(),p) then
       M.say("Added "..p.name.." to itinerary "..db.active..".")
       if view and view.frame:IsVisible() then view.refresh() end
       if refreshHUD then refreshHUD() end

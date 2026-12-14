@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.60.0 development package
+### 0.61.0 development package
+
+1. Use This map in Errand Planner → Turn-ins and click Stage filtered. Switch filters and confirm only mapped quests from the original filter were staged. Then click Stage vendors on Supplies, with at least two items sold by one merchant, and verify Route shows one stop for that merchant and one sum for staged quotes.
+2. Preview a full itinerary containing one staged stop. Check the existing match and overflow counts, then click Add to trip. Confirm the match clears and the overflow remains staged. Free one slot or switch itineraries and compare the preview with the next save.
+3. Click Map staged and check the numbered quest and supply pins on each destination map. Verify that bag updates refresh staged quantities and both themes fit the Route summary.
+
+### 0.60.0 live package
 
 1. Finish objectives for several quests across two maps, leaving one unfinished. Save a reward for one ready quest. In Quest Desk, click Quest errands. Check All ready, This map and Reward plans. Verify the reward stays visible and the unfinished quest is absent.
 2. Include a ready quest that lacks a visible turn-in pin. Confirm that it appears in All ready and cannot be staged. Stage a mapped quest and supply vendor, change the turn-in filter, and verify Route retains both stops. Add them to an itinerary and check Trip Tasks.
 3. Turn in a staged quest before adding it to the itinerary. Verify the live list refreshes and the staged quest is removed. Confirm the list works with Class Planner disabled and check layout under both themes.
 
-### 0.59.0 live package
+### 0.59.0 regression checks
 
 1. Save several journal targets across at least two dungeons. In Dungeon Targets → Choose dungeon, cycle By status, Leveling, and PvP score. Verify alphabetical and gear ordering, and hover to check the best item and replaced gear.
 2. Include an owned target, a completed target, an uncached item, a level-locked item and a target with unknown ownership. Verify only confirmed needed items with positive estimates influence dungeon rank. Check sorting on equip, after the cache fills, and during and after combat.

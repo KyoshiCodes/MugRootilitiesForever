@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.59.0 is live with a verified 0.58.0 backup. Keep 0.60.0 separate until requested.
+0.60.0 is live with a verified 0.59.0 backup. Keep 0.61.0 separate until requested.
+
+0.61.0 adds Stage filtered for mapped turn-ins and Stage vendors for suggested supply vendors in Errands. Route previews new, existing and overflow stops using the same itinerary merge logic on copies. The supply estimate covers all staged merchant stops. Map staged draws numbered quest and supply pins through the existing MRF map overlay. Bag changes refresh readable views. Verify mixed-map pins, slot pressure and both themes with TESTING.md.
 
 0.60.0 adds /mrf errands turnins and Quest errands in Quest Desk. Errands and the planned reward turn-in list reuse the ready quest lookup. All ready includes quests without reward plans, This map uses the current UI map, and Reward plans requires Class Planner. Only ready quests with a visible non-start map pin can be staged. The Route tab preserves staged stops across filters and appends quests and vendors to the existing itinerary. Quest log, turn-in and zone events refresh visible views. Validate actual quest pins, post-turn-in refresh and both themes with TESTING.md.
 
