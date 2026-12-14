@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.65.0 development package
+### 0.66.0 development package
+
+1. At a planned vendor, open /mrf trip shopping budget with three goals at different prices, including a multi-unit bundle. Set a cap below the quoted total. Verify the preview uses complete bundles, fits the cheapest goals first, and shows the right subtotal and remainder.
+2. Set the cap above carried coin, then spend money or buy one planned item manually. Confirm the preview updates as money and bag counts change. Check a zero cap, invalid input, Clear cap, and persistence after reload.
+3. Check an out-of-stock line and a different merchant with the same name. Use the item locator and inspect the Budget layout in both themes.
+
+### 0.65.0 live package
 
 1. Save a merchant stop with a quote for ten units. Open the matching merchant and obtain enough items elsewhere that you only need five. In Quote review, check same-price, higher-price, and lower-price comparisons for the live quantity.
 2. Include an out-of-stock item and click Save quotes while another line has changed. Verify that only the quoted line updates, the shopping stop keeps its visit marker, and another itinerary remains independent.
 3. Open a merchant with the same name at a different location, close the merchant window, and enter combat. Verify stale quotes cannot be saved. Check live refresh, the item locator, and both themes.
 
-### 0.64.0 live package
+### 0.64.0 regression checks
 
 1. Stage two shortages at one vendor and move to another map with a cheaper suggestion. Check the draft keeps the original merchant while it can still quote both goals.
 2. Increase one shortage beyond the saved stock at that merchant. Check its remaining quote and the replacement row, then click the replacement. Verify both vendors show their respective goals, and only the previewed quotes appear in the itinerary.

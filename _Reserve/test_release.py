@@ -3407,3 +3407,61 @@ M.tripShoppingOpen(db.trips[2][1],4)
 assert(saveButton().enabled==false and shown("Save this merchant to the active itinerary"))
 """)
 print("0.65.0 comparable merchant quotes, partial updates, stale checks and itinerary isolation passed.")
+
+budget=boot('MRFCharacter={tripShoppingHUD={budget=200}}')
+budget.execute(ui7+"""
+local function shown(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+local function field()
+  for _,frame in ipairs(frames) do
+    if frame.kind=="EditBox" and frame:IsVisible() then return frame end
+  end
+end
+local function cap(value)
+  local input=field()
+  input:SetText(value)
+  input.scripts.OnEnterPressed(input)
+end
+GetCoinTextureString=nil
+local cash,need=170,4
+function GetMoney() return cash end
+local merchant={map=1,x=.3,y=.4,name="Merchant",zone="City"}
+M.supplyMerchantLocation=function() return merchant end
+M.packTargets=function() return {[81]=4,[82]=1,[83]=2,[84]=1} end
+M.packGoalRemaining=function(id,want) return id==81 and need or want end
+M.liveSupplyOffers=function()
+  return {{id=81,index=1,price=30,bundle=2,left=-1},{id=82,index=2,price=100,bundle=1,left=-1},
+    {id=83,index=3,price=65,bundle=1,left=-1},{id=84,index=4,price=10,bundle=1,left=0}}
+end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+local items={}
+for id=81,84 do items[id]={cost=100,qty=4,need=4,name="Item "..id} end
+assert(M.itinerarySave({map=1,x=.3,y=.4,name="Merchant",zone="City",shopping=items}))
+cmd("trip shopping budget")
+assert(field():GetText()=="200" and shown("2 of 3 quoted goals fit"))
+assert(shown("160c for selected bundles") and shown("10c left"))
+assert(shown("Item 81")<shown("Item 82") and shown("Item 82")<shown("Item 83"))
+assert(shown("1 unavailable") and shown("Stock cannot cover"))
+cap("1s")
+assert(MRFCharacter.tripShoppingHUD.budget==100 and shown("1 of 3 quoted goals fit") and shown("40c left"))
+cap("1g 2g");assert(MRFCharacter.tripShoppingHUD.budget==100)
+cap("2g50s");assert(MRFCharacter.tripShoppingHUD.budget==25000 and shown("2 of 3 quoted goals fit"))
+cash=95;fire("PLAYER_MONEY")
+assert(shown("1 of 3 quoted goals fit") and shown("35c left"))
+need=2;fire("BAG_UPDATE_DELAYED")
+assert(shown("30c for selected bundles") and shown("65c left"))
+cap("0");assert(shown("0 of 3 quoted goals fit"))
+tap("Clear cap");assert(not MRFCharacter.tripShoppingHUD.budget and shown("1 of 3 quoted goals fit"))
+cash=nil;fire("PLAYER_MONEY")
+assert(shown("Coin balance unavailable") and shown("Check coin balance"))
+cap("1s");assert(shown("1 of 3 quoted goals fit the cap"))
+local located
+M.locateSupplyOffer=function(id,index) located=id+index;return true end
+tap("Item 81");assert(located==82 and not MRFPanelTripShopping:IsShown())
+merchant.x=.8;cmd("trip shopping budget");assert(shown("Open a planned merchant") and not shown("Item 81"))
+""")
+print("0.66.0 shopping budgets, bundle ordering, cap persistence, unavailable stock and live refresh passed.")

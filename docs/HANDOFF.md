@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.64.0 is live with a verified 0.63.0 backup. Keep 0.65.0 separate until requested.
+0.65.0 is live with a verified 0.64.0 backup. Keep 0.66.0 separate until requested.
+
+0.66.0 adds the Trip Shopping Budget tab and /mrf trip shopping budget. The preview reads live complete-goal bundle quotes and fits the cheapest goals against carried coin and an optional saved per-character checkout cap. A configured cap is usable for planning if coin balance is unavailable, with that distinction labeled. Unquoted goals stay visible separately and click uses the merchant locator. Verify actual coin updates and both themes using TESTING.md.
 
 0.65.0 adds Quote review and /mrf trip shopping quotes. Trip Shopping compares current coin quotes with saved unit prices scaled to the same live bundle quantity. It reuses the existing merchant identity and offer reader and supports the vendor item locator. Save quotes rereads the merchant and updates changed lines only for a stop in the active itinerary. Unavailable lines retain their saved values, and cloned quote changes stay local to the selected stop. Verify a real merchant, current quantities and both themes using TESTING.md.
 

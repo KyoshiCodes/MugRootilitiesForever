@@ -39,6 +39,7 @@ local function command(msg)
   if arg=="trip tasks" and M.active.travel then M.tripTasksOpen(); return end
   if arg=="trip shopping hud" and M.active.home then M.tripShoppingOpen(nil,3); return end
   if arg=="trip shopping quotes" and M.active.home then M.tripShoppingOpen(nil,4); return end
+  if arg=="trip shopping budget" and M.active.home then M.tripShoppingOpen(nil,5); return end
   if arg=="trip shopping" and M.active.home then M.tripShoppingOpen(); return end
   if (arg=="errands" or arg=="errands turnins" or arg=="errands route") and M.active.home then
     M.errandsOpen(arg=="errands turnins" and 2 or arg=="errands route" and 4 or nil); return

@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.65.0 · WoW Forever · interface 16001**
+**0.66.0 · WoW Forever · interface 16001**
+
+### New in 0.66.0
+
+At a planned merchant, open **Trip Shopping → Budget** or **/mrf trip shopping budget**. The preview uses your carried coin and an optional cap, which you can enter as copper or as an amount like **2g 50s**. The cap is saved per character and applies to the current checkout. The preview lists the cheapest complete goals first using merchant bundle sizes, shows the subtotal and remaining budget, and lists unavailable quotes separately. Click an item to locate it in the merchant window.
 
 ### New in 0.65.0
 

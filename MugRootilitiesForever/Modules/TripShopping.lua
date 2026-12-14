@@ -118,8 +118,9 @@ M.file("home",function()
       if row.short then model.pending[#model.pending+1]=row end
     end
     local cash=matching and R(GetMoney)
-    if model.missing==0 and type(cash)=="number" and model.liveTotal>cash then
-      model.shortfall=model.liveTotal-cash
+    model.cash=type(cash)=="number" and cash or nil
+    if model.missing==0 and model.cash and model.liveTotal>model.cash then
+      model.shortfall=model.liveTotal-model.cash
     end
     session.models[stop]=model
     return model
@@ -228,6 +229,88 @@ M.file("home",function()
     return rows,stop.name.."    •    "..status,hint
   end
 
+  local function budgetValue(text)
+    text=(text or ""):lower():match("^%s*(.-)%s*$")
+    if text:match("^%d+$") then return tonumber(text) end
+    local weights,seen={g=10000,s=100,c=1},{}
+    local amount=0
+    local extra,count=text:gsub("(%d+)%s*([gsc])",function(n,unit)
+      if seen[unit] then return "?" end
+      seen[unit]=true
+      amount=amount+tonumber(n)*weights[unit]
+      return ""
+    end)
+    if count>0 and extra:match("^%s*$") then return amount end
+  end
+
+  local function setBudget()
+    local amount=budgetValue(view.cap:GetText())
+    if not amount or amount>2147483647 then
+      M.say("Enter a budget in copper or use coin units, for example 2g 50s.")
+      return
+    end
+    settings.budget=amount
+    view.cap:SetText(tostring(amount))
+    view.cap:ClearFocus()
+    view.page=1
+    view.refresh()
+  end
+
+  local function budgetRows()
+    local session=reading or readMerchant()
+    local stop=selected or matchingStop(session.merchant)
+    local cap=settings.budget
+    local capLabel=cap and ("Spending cap "..coin(cap)) or "No spending cap"
+    local hint="Enter copper or 2g 50s. The cap applies to the current checkout."
+    if not stop then
+      return {{"Open a planned merchant",capLabel}},"Shopping budget",hint
+    end
+    local model=merchantModel(stop,session)
+    if not model.matching then
+      return {{"Open "..stop.name.." for current prices",capLabel}},"Shopping budget",hint
+    end
+
+    local cash=model.cash
+    local limit=cash and math.min(cash,cap or cash) or cap
+    local quoted,unquoted={},{}
+    for _,row in ipairs(model.pending) do
+      if row.quote then quoted[#quoted+1]=row else unquoted[#unquoted+1]=row end
+    end
+    table.sort(quoted,function(a,b)
+      if a.quote.cost==b.quote.cost then return a.id<b.id end
+      return a.quote.cost<b.quote.cost
+    end)
+    local remaining,fit=limit,0
+    local summary={stop.name,capLabel}
+    summary[#summary+1]=cash and ("Carried "..coin(cash)) or "Coin balance unavailable"
+    local rows={{"Budget at "..stop.name,table.concat(summary,"    •    ")}}
+    for _,row in ipairs(quoted) do
+      local quote=row.quote
+      local status="Check coin balance"
+      if remaining then
+        if quote.cost<=remaining then
+          remaining=remaining-quote.cost
+          fit=fit+1
+          status=cash and "|cff90d470Fits|r" or "Fits cap"
+        else status="|cffffa07aOver budget|r" end
+      end
+      rows[#rows+1]={row.title,("%s    •    %s for %d"):format(status,coin(quote.cost),quote.qty),
+        row.index and function(mouse) if mouse~="RightButton" then locate(stop,row.id) end end,row.tooltip,link=row.link}
+    end
+    for _,row in ipairs(unquoted) do rows[#rows+1]={row.title,row.note,nil,row.tooltip,link=row.link} end
+    if #quoted==0 and #unquoted==0 then
+      rows[#rows+1]={"No remaining goals","Every tracked item at this stop is filled or untracked."}
+    end
+    local top=stop.name.."    •    "..#quoted.." quoted    •    "..#unquoted.." unavailable"
+    if limit then
+      rows[1][1]=("%d of %d quoted goals %s"):format(fit,#quoted,cash and "fit" or "fit the cap")
+      rows[1][2]=("%s for selected bundles    •    %s left    •    %s"):format(
+        coin(limit-remaining),coin(remaining),capLabel)
+      rows[1][4]=table.concat(summary,"    •    ")
+    end
+    return rows,top,"Cheapest goals first. Cap accepts copper or 2g 50s. Click an item to locate it."
+  end
+
   local function fold()
     settings.fold=not settings.fold or nil
     M.refreshTripShopping()
@@ -318,12 +401,18 @@ M.file("home",function()
     local rows={}
     local stops,name
     if M.itineraryCurrent then stops,name=M.itineraryCurrent() end
-    v.trip:SetShown(stops~=nil)
+    local budget=v.tab==5
+    v.trip:SetShown(stops~=nil and not budget)
     v.direction:SetShown(v.tab==2 and selected~=nil)
     v.filter:SetShown(v.tab==2 and selected~=nil)
     v.filter:SetText(settings.remaining and "Show all" or "Hide filled")
-    v.refreshButton:SetShown(v.tab~=4 and (v.tab~=2 or selected==nil))
+    v.refreshButton:SetShown(v.tab~=4 and not budget and (v.tab~=2 or selected==nil))
     v.save:SetShown(v.tab==4)
+    v.cap:SetShown(budget)
+    v.setCap:SetShown(budget)
+    v.clearCap:SetShown(budget)
+    v.clearCap:SetEnabled(settings.budget~=nil)
+    if budget then return budgetRows() end
     if v.tab==4 then return quoteRows(v) end
     if v.tab==3 then
       return {
@@ -359,7 +448,18 @@ M.file("home",function()
   function M.tripShoppingOpen(stop,tab)
     selected=stop
     if not view then
-      view=M.sheet("TripShopping","Trip shopping",{"Trip list","Merchant","HUD","Quote review"},build)
+      view=M.sheet("TripShopping","Trip shopping",{"Trip list","Merchant","HUD","Quote review","Budget"},build)
+      view.cap=M.entry(view.frame,276,489,102,28)
+      view.cap:SetText(settings.budget and tostring(settings.budget) or "")
+      view.cap:SetScript("OnEnterPressed",setBudget)
+      view.setCap=M.btn(view.frame,382,489,102,"Set cap",setBudget)
+      view.clearCap=M.btn(view.frame,488,489,102,"Clear cap",function()
+        settings.budget=nil
+        view.cap:SetText("")
+        view.cap:ClearFocus()
+        view.page=1
+        view.refresh()
+      end)
       view.trip=M.btn(view.frame,276,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen(4) end)
       view.direction=M.btn(view.frame,382,489,102,"Directions",function() M.navigateStop(selected) end)
       view.refreshButton=M.btn(view.frame,488,489,102,"Refresh",view.refresh)
