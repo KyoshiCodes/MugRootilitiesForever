@@ -2819,3 +2819,59 @@ tap("Thread ×5");assert(opened==1 and not marker:IsShown() and pickups==0)
 off=boot('MRFCharacter={enabled={pack=false}}')
 off.execute(ui7+"""cmd("bag locations");assert(not MRFPanelPack)""")
 print("0.54.0 per-stack bag locations, filters, native and ElvUI outlines, and changed-slot guards passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local cached,combat=false,false
+local lookups,requests,opened=0,0,nil
+function InCombatLockdown() return combat end
+C_Item.GetItemInfo=function(id)
+  if cached then return "Test blade","item:"..id,nil,nil,nil,nil,nil,nil,nil,123 end
+end
+C_Item.RequestLoadItemDataByID=function(id) requests=requests+1 end
+M.rewardComparison=function(id,link)
+  assert(link=="item:"..id)
+  return {a=2,b=-1,replaces="Old blade",changes="+4 Strength"}
+end
+ForeverDungeonJournal_NS={
+  GetItemSource=function(id)
+    lookups=lookups+1
+    if id==42 then return {mode="bosses",dungeonName="Maraudon",bossName="Test boss"} end
+    if id==43 then return {mode="quests",dungeonName="The Deadmines",questName="Test quest"} end
+    if id==44 then error("fixture failure") end
+  end,
+  OpenItemSource=function(id) opened=id;return true end
+}
+cmd("dungeon prep");tap("Review loot")
+assert(MRFPanelDungeonLoot:IsShown())
+cmd("dungeon loot |Hitem:42:0|h[Test blade]|h")
+assert(lookups==1 and requests==1 and shown("Maraudon") and shown("Waiting for the item"))
+cached=true;fire("GET_ITEM_INFO_RECEIVED",42)
+assert(shown("Leveling +2.0") and shown("Old blade") and shown("+4 Strength"))
+tap("Save to Wishlist")
+local wish=MRFCharacter.hub.wishes[42]
+assert(wish.zone=="Maraudon" and wish.provider=="Dungeon Journal" and wish.detail:find("Test boss",1,true))
+tap("Save to Wishlist");assert(MRFCharacter.hub.wishes[42]==wish)
+tap("Wishlist");tap("Test blade")
+assert(opened==42 and not MRFPanelHub:IsShown())
+combat=true;cmd("dungeon loot 43")
+assert(lookups==1 and shown("Look up the dungeon source after combat"))
+combat=false;fire("PLAYER_REGEN_ENABLED")
+assert(lookups==2 and shown("Test quest"))
+tap("Open source");assert(opened==43 and not MRFPanelDungeonLoot:IsShown())
+cmd("dungeon loot 44");assert(shown("could not look up"))
+ForeverDungeonJournal_NS=nil
+cmd("dungeon loot 45");assert(shown("Enable Forever Dungeon Journal") and shown("Leveling +2.0"))
+tap("Save to Wishlist");assert(MRFCharacter.hub.wishes[45] and not MRFCharacter.hub.wishes[45].provider)
+cmd("dungeon loot invalid");assert(shown("Choose an item"))
+""")
+off=boot('MRFCharacter={enabled={plan=false}}')
+off.execute(ui7+"""cmd("dungeon loot 42");assert(not MRFPanelDungeonLoot)""")
+print("0.55.0 dungeon loot source, item data refresh, tracked links, combat and optional providers passed.")

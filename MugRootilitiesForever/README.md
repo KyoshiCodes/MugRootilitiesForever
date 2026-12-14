@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.54.0 · WoW Forever · interface 16001**
+**0.55.0 · WoW Forever · interface 16001**
+
+### New in 0.55.0
+
+Open **/mrf dungeon loot** and enter an item ID or paste a WoW item link, or choose **Review loot** in Dungeon Prep. MRF checks the installed Forever Dungeon Journal for a boss, trash, or quest source, and compares cached stats with your equipped gear. Save the item to Wishlist to keep the source with it. Reopen the source directly from the review or from its Wishlist entry.
+
+You can still compare an item or save it without a journal source. Existing Wishlist entries keep their saved source when you review the same item again.
 
 ### New in 0.54.0
 

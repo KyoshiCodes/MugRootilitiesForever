@@ -191,14 +191,15 @@ M.file("home",function()
   end
 
   local mode=1
-  function M.addWish(id,detail,zone)
+  function M.addWish(id,detail,zone,provider)
     id=tonumber(id)
     if not id or id<=0 or id>99999999 or id%1~=0 then return end
     local count=0
     for _ in pairs(db.wishes) do count=count+1 end
     if count>=40 and not db.wishes[id] then M.say("Wishlist full. Remove an item first."); return end
-    db.wishes[id]={detail=detail or "Added by item ID",zone=zone}
+    db.wishes[id]={detail=detail or "Added by item ID",zone=zone,provider=provider}
     mode=1
+    return true
   end
   local function wishlist(v)
     local rows={{({"Saved targets","GearQuest hunts","Bag upgrades"})[mode].."    •    Click to cycle",
@@ -211,7 +212,10 @@ M.file("home",function()
         local count=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
         rows[#rows+1]={label(id).."    •    "..(w.zone or "#"..id).."    •    Owned "..(count or "?"),
           priority.."    •    "..compare,function(mouse)
-            if mouse=="RightButton" then db.wishes[id]=nil else go(M.gearOpen,5)() end
+            if mouse=="RightButton" then db.wishes[id]=nil
+            elseif w.provider=="Dungeon Journal" and M.openDungeonItemSource then
+              if M.openDungeonItemSource(id) then v.frame:Hide() end
+            else go(M.gearOpen,5)() end
           end,w.detail.."\n"..compare.." against equipped gear. Verify restrictions and bonuses."}
       end
       if #rows==1 then rows[2]={"No saved targets","Cycle to hunts or bag upgrades to start a list."} end
@@ -223,7 +227,7 @@ M.file("home",function()
         rows[#rows+1]={r[1],r[2],r.id and function() M.addWish(r.id,r[4],r.zone); v.select(5) end,r[4]}
       end
     end
-    return rows,"Wishlist    •    40 slots    •    Hover for source details","Right-click a saved item to remove. Scores estimate stat changes. Click for GearQuest sources."
+    return rows,"Wishlist    •    40 slots    •    Hover for source details","Right-click a saved item to remove. Scores estimate stat changes. Click for the source."
   end
   local pages={alts,inventory,inventory,timeline,wishlist}
   local function build(v)

@@ -2,7 +2,7 @@
 ## Title: Mug Rootilities Forever (MRF)
 ## Notes: Type /mrf to choose your modules and open their tools.
 ## Author: Mug Rootilities project
-## Version: 0.54.0
+## Version: 0.55.0
 ## X-License: GPL-3.0-only
 ## X-Credits: Hunter Forever by Memarised. Data from ForeverDB.net (https://foreverdb.net). Recipe index from OneForAll by Smoergi.
 ## IconTexture: Interface\AddOns\MugRootilitiesForever\Media\MRF
@@ -76,6 +76,7 @@ Modules\LootReceipt.lua
 Modules\QuestRewards.lua
 Modules\PvPProviders.lua
 Modules\FieldGuide.lua
+Modules\DungeonLoot.lua
 GuildSnapshot.lua
 Modules\HunterForever\Data\Pets.lua
 Modules\HunterForever\Data\Ammo.lua

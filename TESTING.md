@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.54.0 development package
+### 0.55.0 development package
+
+1. Open /mrf dungeon loot with a numeric item ID, then paste an item link from chat. Inspect a known dungeon boss item and a quest reward. Verify the source and gear estimate, and check that Open source lands at the selected item in Forever Dungeon Journal.
+2. Save the item to Wishlist, click it from Saved targets to reopen the source, and check that saving the same target again keeps the saved record. Test Wishlist full and with Dashboard disabled.
+3. Review an uncached item and a journal-unknown item. Disable Forever Dungeon Journal and confirm cached comparisons and Wishlist still work. Try in combat and verify the journal lookup defers until combat ends.
+4. Open Review loot from Dungeon Prep and try both themes. Check the item tooltip, long source labels and two-handed or off-hand comparison messages.
+
+### 0.54.0 live package
 
 1. Carry the same item in two bags. Open /mrf bag locations and search by name or ID. Check each slot and count, cycle the bag filter, and Shift-click the item from the Carried tab.
 2. With the default bag UI, locate a stack in separate bags and combined bags. Repeat with ElvUI. Verify that the outline clears after moving an item, closing the bags, or waiting eight seconds.
 3. Test a stack that moves before the Bag Desk refresh, a hidden or filtered bag slot, and combat. Verify the locator leaves the cursor and backpack contents alone. Test with Narcissus Bag Filter and BetterVendorPrice already enabled if you use them.
 
-### 0.53.0 live package
+### 0.53.0 regression checks
 
 1. Open /mrf dungeon prep outside an instance and in a supported dungeon such as Maraudon. Check role, bag space and durability. Verify the journal opens normally outdoors and opens the supported dungeon inside.
 2. Test Find a group, Dungeon tracker, Dungeon run log and Encounter reminders. Disable either provider and verify the relevant shortcut explains what to enable while the rest of the Class Field Guide remains usable. Try a shortcut in combat and confirm the guide stays open.

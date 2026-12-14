@@ -35,6 +35,7 @@ M.file("plan",function()
     local role=M.levelPath and M.levelPath.role or "Solo"
     local p=roles[id]
     local list={}
+    v.planner:SetText(v.tab==3 and "Review loot" or "Planner")
     local top=M.classBadge(id,name).."    •    "..role.."    •    Level "..UnitLevel("player")
     local footer="Suggestions follow the previewed build. Check trained ranks, form and group assignments."
     local function row(title,detail,fn) list[#list+1]={title,detail,fn,detail} end
@@ -127,7 +128,10 @@ M.file("plan",function()
     if not roles[id] then M.say("No field guide for this class."); return end
     if not view then
       view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets","Encounters"},build)
-      M.btn(view.frame,300,489,140,"Planner",function() view.frame:Hide(); M.planOpen() end)
+      view.planner=M.btn(view.frame,300,489,140,"Planner",function()
+        view.frame:Hide()
+        if view.tab==3 then M.dungeonLootOpen() else M.planOpen() end
+      end)
       M.btn(view.frame,450,489,140,"Refresh",view.refresh)
     end
     view.open(tab or 1)

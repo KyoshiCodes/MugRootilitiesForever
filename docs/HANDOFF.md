@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.53.0 is live with a verified 0.52.0 backup. Keep 0.54.0 separate until requested.
+0.54.0 is live with a verified 0.53.0 backup. Keep 0.55.0 separate until requested.
+
+0.55.0 adds /mrf dungeon loot and Review loot in Dungeon Prep. Paste an item link or type an ID to look up an optional source and use the existing equipped-gear comparison. The installed Forever Dungeon Journal 3.0.9 exposes GetItemSource and OpenItemSource from Systems/ItemSource.lua. MRF checks the functions, defers source lookup in combat, and never stores provider rows. Save to Wishlist stores plain source details and a provider label, preserving existing entries. Validate native journal navigation, caching and layout in TESTING.md.
 
 0.54.0 adds /mrf bag locations, a bag filter, and a Shift-click drill-down from Carried. Highlighting uses an MRF-owned mouse-transparent frame and verifies the bag, slot, item ID and known stack link. The native and ElvUI button lookup was checked against installed addon source. The merchant locator shares the outline visual. No inventory pickup, move, sale or restack calls are used. Exercise real bag frame visibility, relocation and filter interactions with TESTING.md.
 
