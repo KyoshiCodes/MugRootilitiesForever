@@ -30,7 +30,12 @@ M.file("travel",function()
     for _,old in ipairs(stops) do
       if old.map==p.map and old.name==p.name and math.abs(old.x-p.x)+math.abs(old.y-p.y)<.001
         and (not old.questID or not p.questID or old.questID==p.questID) then
-        if p.shopping then old.shopping=p.shopping end
+        if p.shopping and old.shopping and p.mergeShopping then
+          local merged={}
+          for id,quote in pairs(old.shopping) do merged[id]=quote end
+          for id,quote in pairs(p.shopping) do merged[id]=quote end
+          old.shopping=merged
+        elseif p.shopping then old.shopping=p.shopping end
         if p.questID then old.questID=p.questID; old.questComplete=nil end
         return false,true
       end

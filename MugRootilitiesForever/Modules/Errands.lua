@@ -19,8 +19,20 @@ M.file("home",function()
     return ("vendor:%d:%s:%.5f:%.5f"):format(vendor.map,vendor.name,vendor.x,vendor.y)
   end
 
+  local function vendorStop(key,p)
+    return {key=key,point={map=p.map,x=p.x,y=p.y,name=p.name,zone=p.zone or ("Map "..p.map),
+      kind=3,detail="Errand planner    •    Supply vendor",shopping={},mergeShopping=true},count=0,cost=0}
+  end
+
+  local function addSupply(stop,id,quote)
+    stop.point.shopping[id]=quote
+    stop.count=stop.count+1
+    stop.cost=stop.cost+quote.cost
+    stop.note=stop.count.." supply "..(stop.count==1 and "goal" or "goals").."    •    "..coin(stop.cost).." estimated"
+  end
+
   local function snapshot()
-    local data={quests={},questStops={},supplies={},unknown=0,points={},vendors={}}
+    local data={quests={},questStops={},supplies={},unknown=0,points={},vendors={},supplyStops={}}
     local current=R(C_Map and C_Map.GetBestMapForUnit,"player")
     if M.active.quests and M.readyQuestTurnIns then
       local plans=M.active.plan and MRFCharacter.rewardPlan
@@ -45,7 +57,7 @@ M.file("home",function()
         for _,offer in ipairs(vendor.offers) do
           local entries=offersByItem[offer.id] or {}
           offersByItem[offer.id]=entries
-          entries[#entries+1]={vendor=vendor,offer=offer}
+          entries[#entries+1]={vendor=vendor,offer=offer,key=merchantKey(vendor)}
         end
       end
     end
@@ -56,26 +68,26 @@ M.file("home",function()
         local cost,qty=M.quoteSupplyOffer(entry.offer,row.left)
         if cost then
           local near=entry.vendor.map==current
-          if not best or (near and not best.near) or (near==best.near and cost<best.cost) then
-            best={vendor=entry.vendor,offer=entry.offer,cost=cost,qty=qty,near=near}
+          local record=staged[entry.key]
+          local pinned=not not (record and record.items and record.items[row.id])
+          if not best or pinned and not best.pinned or pinned==best.pinned
+            and ((near and not best.near) or near==best.near and cost<best.cost) then
+            best={vendor=entry.vendor,offer=entry.offer,key=entry.key,cost=cost,qty=qty,near=near,pinned=pinned}
           end
         end
       end
       if best then
         local vendor=best.vendor
-        local key=merchantKey(vendor)
+        local key=best.key
         local stop=data.vendors[key]
         if not stop then
-          stop={key=key,point={map=vendor.map,x=vendor.x,y=vendor.y,name=vendor.name,zone=vendor.zone or ("Map "..vendor.map),
-            kind=3,detail="Errand planner    •    Supply vendor",shopping={}},count=0,cost=0}
+          stop=vendorStop(key,vendor)
           data.vendors[key]=stop
           data.points[#data.points+1]=stop
         end
-        stop.point.shopping[row.id]={name=best.offer.name,icon=best.offer.icon,need=row.left,
-          qty=best.qty,cost=best.cost,when=vendor.when}
-        stop.count=stop.count+1
-        stop.cost=stop.cost+best.cost
-        stop.note=stop.count.." supply "..(stop.count==1 and "goal" or "goals").."    •    "..coin(stop.cost).." estimated"
+        addSupply(stop,row.id,{name=best.offer.name,icon=best.offer.icon,need=row.left,
+          qty=best.qty,cost=best.cost,when=vendor.when})
+        data.supplyStops[row.id]=stop
         row.errand={stop=stop,offer=best.offer,cost=best.cost,qty=best.qty}
       end
     end
@@ -85,8 +97,17 @@ M.file("home",function()
   local function selected(data)
     local points,matched,unavailable={},{},{}
     for _,entry in ipairs(data.points) do
-      if staged[entry.key] then
-        points[#points+1]=entry
+      local record=staged[entry.key]
+      local ready=record and entry
+      if record and record.items then
+        ready=vendorStop(entry.key,entry.point)
+        for id,quote in pairs(entry.point.shopping) do
+          if record.items[id] then addSupply(ready,id,quote) end
+        end
+        if ready.count==0 then ready=nil end
+      end
+      if ready then
+        points[#points+1]=ready
         matched[entry.key]=true
       end
     end
@@ -115,7 +136,13 @@ M.file("home",function()
     local added,total,handled,existing,limit=M.itinerarySaveMany(points,draft.destination)
     local pending=0
     for _,entry in ipairs(entries) do
-      if handled[entry.point] then staged[entry.key]=nil else pending=pending+1 end
+      if handled[entry.point] then
+        local record=staged[entry.key]
+        if record.items then
+          for id in pairs(entry.point.shopping) do record.items[id]=nil end
+        end
+        if not record.items or not next(record.items) then staged[entry.key]=nil end
+      else pending=pending+1 end
     end
     local suffix=pending>0 and (" "..pending.." still staged. Free a stop or choose another trip.") or ""
     M.say(("%s: added %d and matched %d existing stops (%d / %d)."):format(
@@ -123,8 +150,51 @@ M.file("home",function()
     view.refresh()
   end
 
-  local function stage(entry)
-    staged[entry.key]={name=entry.point.name,questID=entry.questID}
+  local function stage(entry,id)
+    local previous=staged[entry.key]
+    local record=previous or {name=entry.point.name,questID=entry.questID}
+    if entry.point.shopping then
+      if previous and not record.items then id=nil end
+      record.items=record.items or {}
+      if id then record.items[id]=true
+      else
+        for itemID in pairs(entry.point.shopping) do record.items[itemID]=true end
+      end
+    end
+    staged[entry.key]=record
+  end
+
+  local function isStaged(entry,id)
+    local record=entry and staged[entry.key]
+    return record and (not record.items or record.items[id])
+  end
+
+  local function replacements(key,data)
+    local moves,labels,seen={},{},{}
+    local record=staged[key]
+    for id in pairs(record and record.items or {}) do
+      local stop=data.supplyStops[id]
+      if stop and stop.key~=key then
+        moves[id]=stop
+        if not seen[stop.key] then
+          labels[#labels+1]=stop.point.name
+          seen[stop.key]=true
+        end
+      end
+    end
+    table.sort(labels)
+    return moves,table.concat(labels,", ")
+  end
+
+  local function applyReplacements(key)
+    local record=staged[key]
+    if not (record and record.items) then return end
+    local moves=replacements(key,snapshot())
+    for id,stop in pairs(moves) do
+      stage(stop,id)
+      record.items[id]=nil
+    end
+    if not next(record.items) then staged[key]=nil end
   end
 
   local function act(entry,mouse)
@@ -160,8 +230,10 @@ M.file("home",function()
         if stop and not staged[stop.key] and visibleQuest(entry,filter) then candidates[#candidates+1]=stop end
       end
     elseif tab==3 then
-      for key,stop in pairs(data.vendors) do
-        if not staged[key] then candidates[#candidates+1]=stop end
+      for _,stop in pairs(data.vendors) do
+        for id in pairs(stop.point.shopping) do
+          if not isStaged(stop,id) then candidates[#candidates+1]=stop; break end
+        end
       end
     end
     return candidates
@@ -258,12 +330,16 @@ M.file("home",function()
         local rec=row.errand
         local n,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,row.id)
         local offer=rec and rec.offer
-        local label=mark(rec and staged[rec.stop.key])..M.icon(icon or (offer and offer.icon))..
+        local label=mark(rec and isStaged(rec.stop,row.id))..M.icon(icon or (offer and offer.icon))..
           (n or (offer and offer.name) or ("Item #"..row.id))
         local note,handler,tip
         if rec then
           note=("Need %d after transfers    •    %s    •    %s for %d"):format(row.left,rec.stop.point.name,coin(rec.cost),rec.qty)
-          handler=function(mouse) act(rec.stop,mouse) end
+          handler=function(mouse)
+            if mouse=="RightButton" then M.navigateStop(rec.stop.point)
+            elseif isStaged(rec.stop,row.id) then act(rec.stop,mouse)
+            else stage(rec.stop) end
+          end
           tip="Saved vendor estimate. Verify price and availability when you arrive. Click to stage. Right-click for directions."
         elseif row.left==0 then
           note="Covered by recorded bank or alt stock    •    "..row.want.." to move"
@@ -302,7 +378,13 @@ M.file("home",function()
         else rows[1]={"Staged route",budget} end
       end
       for i,entry in ipairs(chosen) do
-        rows[#rows+1]={M.icon(entry.point.shopping and 133784 or 134939)..i..". "..entry.point.name,(entry.note or "Quest turn-in").."    •    "..directions(entry.point),
+        local note=entry.note or "Quest turn-in"
+        local missing=0
+        for id in pairs(staged[entry.key].items or {}) do
+          if not entry.point.shopping[id] then missing=missing+1 end
+        end
+        if missing>0 then note=note.."    •    "..missing.." unavailable" end
+        rows[#rows+1]={M.icon(entry.point.shopping and 133784 or 134939)..i..". "..entry.point.name,note.."    •    "..directions(entry.point),
           function(mouse)
             if mouse~="RightButton" and entry.point.shopping and R(IsShiftKeyDown) and M.tripShoppingOpen then
               view.frame:Hide(); M.tripShoppingOpen(entry.point)
@@ -315,6 +397,17 @@ M.file("home",function()
         rows[#rows+1]={M.icon(record.questID and 134939 or 133784)..record.name.."    •    Unavailable",
           note.."    •    Click to remove",function() staged[entry.key]=nil end,
           "This draft stop will become available if it matches a ready errand again."}
+      end
+      local repairs={}
+      for key in pairs(staged) do
+        local _,labels=replacements(key,data)
+        if labels~="" then repairs[#repairs+1]={key=key,name=staged[key].name,labels=labels} end
+      end
+      table.sort(repairs,function(a,b) return a.key<b.key end)
+      for _,repair in ipairs(repairs) do
+        rows[#rows+1]={M.icon(133784).."Replace quotes from "..repair.name,repair.labels,
+          function() applyReplacements(repair.key) end,
+          "Click to move eligible supply goals to "..repair.labels..". Goals without a replacement stay in the draft."}
       end
       if stagedCount==0 then rows[#rows+1]={"No stops staged","Choose mapped turn-ins or supply vendors to build a trip."} end
       if plan and plan.active and plan.used>0 and M.tripTasksOpen then

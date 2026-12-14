@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.63.0 development package
+### 0.64.0 development package
+
+1. Stage two shortages at one vendor and move to another map with a cheaper suggestion. Check the draft keeps the original merchant while it can still quote both goals.
+2. Increase one shortage beyond the saved stock at that merchant. Check its remaining quote and the replacement row, then click the replacement. Verify both vendors show their respective goals, and only the previewed quotes appear in the itinerary.
+3. Leave one staged item without a valid alternate and add the valid stops. Confirm the unresolved item remains in the draft. Test a legacy draft saved on 0.63.0 and review both themes.
+
+### 0.63.0 live package
 
 1. Stage a quest and a supply vendor, choose a saved trip, then reload. Open /mrf errands and verify Route resumes the draft with the chosen trip. Change a supply quantity and verify the estimate updates.
 2. Change map or fill the shortage so a staged merchant is no longer suggested. Confirm it appears as Unavailable and is excluded from Map staged and Add to trip. Restore the matching quote or click the unavailable stop to remove it.
 3. Turn in a staged quest with Errands closed, then reopen Route and verify it is removed. Add ready stops to a nearly full itinerary and check that overflow and unavailable rows survive another reload.
 4. Review the unavailable rows in both themes and check /mrf errands route from another MRF panel.
 
-### 0.62.0 live package
+### 0.62.0 regression checks
 
 1. Name two saved itineraries, fill one, and leave the other partly empty. Stage mixed errands and open Choose trip. Check the capacity and match counts for each destination, save to the non-active trip, and verify the active trip and any running route remain in place.
 2. Choose Follow active trip, then save errands and open Route open tasks. Verify the task list uses the active trip and that routing starts only through the existing explicit launch action.

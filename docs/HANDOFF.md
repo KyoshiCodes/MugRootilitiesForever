@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.62.0 is live with a verified 0.61.0 backup. Keep 0.63.0 separate until requested.
+0.63.0 is live with a verified 0.62.0 backup. Keep 0.64.0 separate until requested.
+
+0.64.0 records supply item IDs for newly staged vendor stops. The snapshot prefers staged vendors when their quotes still cover the shortage. Route shows when particular goals lack quotes and offers explicit replacements from current suggestions. Replacing a quote moves only matching item IDs. Committing only removes staged items that were handled, and itinerary merges update matching quotes while preserving unrelated purchases. Legacy stops still work with their original matching rules until restaged. Verify provider stock changes, revisiting merchants, and both themes using TESTING.md.
 
 0.63.0 persists staged quest and vendor keys, display names and the selected itinerary under MRFCharacter.errandDraft. It reconstructs ready stops from current quest pins and merchant quotes. Unavailable matches remain visible and removable and are excluded from the map, estimates and itinerary commits. The quest turn-in event clears matching draft keys even before the panel opens. The first /mrf errands opens an existing Route draft, and /mrf errands route opens the tab directly. Verify actual reload, event timing and both themes with TESTING.md.
 

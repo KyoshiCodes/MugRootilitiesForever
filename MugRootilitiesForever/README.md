@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.63.0 · WoW Forever · interface 16001**
+**0.64.0 · WoW Forever · interface 16001**
+
+### New in 0.64.0
+
+Staged supply goals keep their chosen merchant when changing zones as long as its saved quote still covers the shortage. **Errands → Route** shows replacement merchants for goals whose quotes changed. Click **Replace quotes from …** to move eligible goals to the current suggestions. Goals without a quote stay in the draft. Saving to an existing merchant stop updates the matching quotes and keeps its other shopping items. Any goals the itinerary did not receive stay staged.
+
+Older drafts can still be saved. To track specific supply goals in a merchant stop staged in 0.63.0, remove it and stage it again from Supplies when a quote is available.
 
 ### New in 0.63.0
 

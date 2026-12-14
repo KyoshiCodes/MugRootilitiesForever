@@ -3299,3 +3299,54 @@ tap("Choose trip");tap("Follow active trip")
 assert(not saved.destination and shown("Itinerary 1"))
 """)
 print("0.63.0 restored errand drafts, unavailable retention, live requoting and dismissal passed.")
+
+merchants=boot()
+merchants.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+local current=1
+local original={map=1,x=.3,y=.4,name="Original vendor",zone="One",offers={
+  {id=80,name="Thread",bundle=1,price=10,left=2},
+  {id=81,name="Dye",bundle=1,price=5,left=-1},
+  {id=82,name="Salt",bundle=1,price=15,left=1}}}
+local alternate={map=2,x=.2,y=.2,name="Alternate vendor",zone="Two",offers={
+  {id=80,name="Thread",bundle=1,price=7,left=-1},
+  {id=83,name="Unstaged item",bundle=1,price=8,left=-1}}}
+C_Map={GetBestMapForUnit=function() return current end}
+GetCoinTextureString=nil
+C_Timer.After=function(_,fn) fn() end
+M.supplyMerchants=function() return {original,alternate} end
+M.packShortages=function() return {},0 end
+local needThread,needSalt,includeOther=2,1,false
+M.supplyPlan=function()
+  local rows={{id=80,left=needThread},{id=81,left=1},{id=82,left=needSalt}}
+  if includeOther then rows[4]={id=83,left=1} end
+  return rows
+end
+cmd("errands");tap("Supplies");tap("Stage vendors");tap("Route")
+assert(shown("3 supply goals") and shown("Staged supply estimate: 40c"))
+current=2;includeOther=true;fire("ZONE_CHANGED_NEW_AREA")
+assert(shown("Original vendor") and not shown("Alternate vendor") and shown("Staged supply estimate: 40c"))
+needThread,needSalt=4,2
+fire("BAG_UPDATE_DELAYED")
+assert(shown("2 unavailable") and shown("Replace quotes from Original vendor"))
+tap("Replace quotes from Original vendor")
+assert(shown("Original vendor") and shown("Alternate vendor") and shown("1 unavailable"))
+assert(shown("Staged supply estimate: 33c") and not shown("Replace quotes from Original vendor"))
+tap("Add to trip")
+local trip=MRFCharacter.itinerary.trips[1]
+assert(#trip==2 and trip[1].name=="Alternate vendor" and trip[1].shopping[80].qty==4 and not trip[1].shopping[83])
+assert(trip[2].name=="Original vendor" and trip[2].shopping[81] and not trip[2].shopping[82])
+local draft=MRFCharacter.errandDraft.stops["vendor:1:Original vendor:0.30000:0.40000"]
+assert(draft.items[82] and not draft.items[80] and not draft.items[81] and shown("1 unavailable"))
+needSalt=1;fire("BAG_UPDATE_DELAYED")
+assert(shown("Staged supply estimate: 15c"))
+assert(not trip[2].shopping[82])
+tap("Add to trip")
+assert(#trip==2 and trip[2].shopping[81] and trip[2].shopping[82])
+""")
+print("0.64.0 stable merchant selection, explicit replacements and unmatched goal retention passed.")
