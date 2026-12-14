@@ -6,6 +6,8 @@ M.file("home",function()
   local settings=MRFCharacter.tripShoppingHUD or {}
   MRFCharacter.tripShoppingHUD=settings
   local maxLines=3
+  local priorities=settings.priorities or {}
+  settings.priorities=priorities
 
   local function coin(amount)
     return R(GetCoinTextureString,amount) or (amount.."c")
@@ -140,15 +142,28 @@ M.file("home",function()
     M.say("This item has no matching live quote to locate.")
   end
 
+  local function shoppingTitle(row,compact)
+    local mark=compact and "|cffffd477*|r  " or "|cffffd477[Priority]|r    "
+    return (priorities[row.id] and mark or "")..row.title
+  end
+
+  local function shoppingClick(stop,row)
+    return function(mouse)
+      if mouse=="RightButton" then
+        priorities[row.id]=not priorities[row.id] or nil
+        M.refreshTripShopping()
+      elseif row.index then locate(stop,row.id) end
+    end
+  end
+
   local function merchantRows(stop)
     local model=merchantModel(stop,reading or readMerchant())
     local rows={}
     for _,row in ipairs(model.rows) do
       if not settings.remaining or not row.finished then
         local tooltip=row.index and ("Click to locate on merchant page "..M.supplyOfferPage(row.index)..".\n"..row.tooltip) or row.tooltip
-        rows[#rows+1]={row.title,row.note,row.index and function(mouse)
-          if mouse~="RightButton" then locate(stop,row.id) end
-        end,tooltip,link=row.link}
+        rows[#rows+1]={shoppingTitle(row),row.note,shoppingClick(stop,row),
+          tooltip.."\nRight-click to toggle shopping priority.",link=row.link}
       end
     end
     if #rows==0 then rows[1]={"No remaining goals","Use Show all to see the saved checklist."} end
@@ -157,8 +172,8 @@ M.file("home",function()
       status=(model.missing>0 and "Partial live quote    •    " or "Live total    •    ")..coin(model.liveTotal)
       if model.shortfall then status=status.."    •    Need "..coin(model.shortfall).." more" end
     end
-    local footer=model.matching and "Click a quoted item to locate it. Buy from the vendor window."
-      or "Open this merchant to compare current prices with the saved plan."
+    local footer=model.matching and "Click to locate a quoted item. Right-click to prioritize it."
+      or "Open this merchant for prices. Right-click an item to prioritize it."
     if not model.targets then footer="Enable Bag Desk for current goals and merchant quotes." end
     return rows,stop.name.."    •    "..status,footer
   end
@@ -216,9 +231,8 @@ M.file("home",function()
           quote.qty,coin(row.savedEquivalent),coin(quote.cost),change)
         tooltip=note.."\n"..row.tooltip
       end
-      rows[#rows+1]={row.title,note,row.index and function(mouse)
-        if mouse~="RightButton" then locate(stop,row.id) end
-      end,tooltip,link=row.link}
+      rows[#rows+1]={shoppingTitle(row),note,shoppingClick(stop,row),
+        tooltip.."\nRight-click to toggle shopping priority.",link=row.link}
     end
     local status=model.matching and ("%d live quotes    •    %d unavailable"):format(model.quotes,model.missing)
       or "Open this merchant for live prices"
@@ -256,59 +270,75 @@ M.file("home",function()
     view.refresh()
   end
 
+  local function budgetPlan(model)
+    local cap,cash=settings.budget,model.cash
+    local limit=cash and math.min(cash,cap or cash) or cap
+    local plan={limit=limit,left=limit,fit=0,priority=0,priorityFit=0,lines={}}
+    for _,row in ipairs(model.pending) do
+      plan.lines[#plan.lines+1]={row=row,priority=not not priorities[row.id]}
+    end
+    table.sort(plan.lines,function(a,b)
+      if a.priority~=b.priority then return a.priority end
+      local costA=a.row.quote and a.row.quote.cost or math.huge
+      local costB=b.row.quote and b.row.quote.cost or math.huge
+      if costA~=costB then return costA<costB end
+      return a.row.id<b.row.id
+    end)
+    for _,entry in ipairs(plan.lines) do
+      local quote=entry.row.quote
+      if entry.priority then plan.priority=plan.priority+1 end
+      if quote then
+        if not limit then entry.status="Check coin balance"
+        elseif quote.cost<=plan.left then
+          plan.left=plan.left-quote.cost
+          plan.fit=plan.fit+1
+          if entry.priority then plan.priorityFit=plan.priorityFit+1 end
+          entry.status=cash and "|cff90d470Fits|r" or "Fits cap"
+        else entry.status="|cffffa07aOver budget|r" end
+      end
+    end
+    return plan
+  end
+
   local function budgetRows()
     local session=reading or readMerchant()
     local stop=selected or matchingStop(session.merchant)
     local cap=settings.budget
     local capLabel=cap and ("Spending cap "..coin(cap)) or "No spending cap"
-    local hint="Enter copper or 2g 50s. The cap applies to the current checkout."
     if not stop then
-      return {{"Open a planned merchant",capLabel}},"Shopping budget",hint
+      return {{"Open a planned merchant",capLabel}},"Shopping budget",
+        "Enter copper or 2g 50s. The cap applies to the current checkout."
     end
     local model=merchantModel(stop,session)
     if not model.matching then
-      return {{"Open "..stop.name.." for current prices",capLabel}},"Shopping budget",hint
+      local rows={{"Open "..stop.name.." for current prices",capLabel}}
+      for _,row in ipairs(model.rows) do
+        rows[#rows+1]={shoppingTitle(row),row.note,shoppingClick(stop,row),
+          row.tooltip.."\nRight-click to toggle shopping priority.",link=row.link}
+      end
+      return rows,"Shopping budget","Set a cap in copper or 2g 50s. Right-click an item to prioritize it."
     end
 
-    local cash=model.cash
-    local limit=cash and math.min(cash,cap or cash) or cap
-    local quoted,unquoted={},{}
-    for _,row in ipairs(model.pending) do
-      if row.quote then quoted[#quoted+1]=row else unquoted[#unquoted+1]=row end
-    end
-    table.sort(quoted,function(a,b)
-      if a.quote.cost==b.quote.cost then return a.id<b.id end
-      return a.quote.cost<b.quote.cost
-    end)
-    local remaining,fit=limit,0
-    local summary={stop.name,capLabel}
-    summary[#summary+1]=cash and ("Carried "..coin(cash)) or "Coin balance unavailable"
+    local plan=budgetPlan(model)
+    local summary={stop.name,capLabel,model.cash and ("Carried "..coin(model.cash)) or "Coin balance unavailable"}
     local rows={{"Budget at "..stop.name,table.concat(summary,"    •    ")}}
-    for _,row in ipairs(quoted) do
+    for _,entry in ipairs(plan.lines) do
+      local row=entry.row
       local quote=row.quote
-      local status="Check coin balance"
-      if remaining then
-        if quote.cost<=remaining then
-          remaining=remaining-quote.cost
-          fit=fit+1
-          status=cash and "|cff90d470Fits|r" or "Fits cap"
-        else status="|cffffa07aOver budget|r" end
-      end
-      rows[#rows+1]={row.title,("%s    •    %s for %d"):format(status,coin(quote.cost),quote.qty),
-        row.index and function(mouse) if mouse~="RightButton" then locate(stop,row.id) end end,row.tooltip,link=row.link}
+      local note=quote and ("%s    •    %s for %d"):format(entry.status,coin(quote.cost),quote.qty) or row.note
+      rows[#rows+1]={shoppingTitle(row),note,shoppingClick(stop,row),
+        row.tooltip.."\nRight-click to toggle shopping priority.",link=row.link}
     end
-    for _,row in ipairs(unquoted) do rows[#rows+1]={row.title,row.note,nil,row.tooltip,link=row.link} end
-    if #quoted==0 and #unquoted==0 then
-      rows[#rows+1]={"No remaining goals","Every tracked item at this stop is filled or untracked."}
-    end
-    local top=stop.name.."    •    "..#quoted.." quoted    •    "..#unquoted.." unavailable"
-    if limit then
-      rows[1][1]=("%d of %d quoted goals %s"):format(fit,#quoted,cash and "fit" or "fit the cap")
+    if #plan.lines==0 then rows[#rows+1]={"No remaining goals","Every tracked item at this stop is filled or untracked."} end
+    local top=stop.name.."    •    "..model.quotes.." quoted    •    "..model.missing.." unavailable"
+    if plan.limit then
+      rows[1][1]=("%d of %d quoted goals %s"):format(plan.fit,model.quotes,model.cash and "fit" or "fit the cap")
+      if plan.priority>0 then rows[1][1]=rows[1][1]..("    •    %d / %d priority"):format(plan.priorityFit,plan.priority) end
       rows[1][2]=("%s for selected bundles    •    %s left    •    %s"):format(
-        coin(limit-remaining),coin(remaining),capLabel)
+        coin(plan.limit-plan.left),coin(plan.left),capLabel)
       rows[1][4]=table.concat(summary,"    •    ")
     end
-    return rows,top,"Cheapest goals first. Cap accepts copper or 2g 50s. Click an item to locate it."
+    return rows,top,"Priority items first. Right-click to toggle. Enter copper or 2g 50s to set a cap."
   end
 
   local function fold()
@@ -353,7 +383,7 @@ M.file("home",function()
     hud:SetScript("OnMouseUp",function(_,button)
       if R(IsShiftKeyDown) then return end
       if button=="RightButton" then fold()
-      elseif button=="LeftButton" and activeStop then M.tripShoppingOpen(activeStop) end
+      elseif button=="LeftButton" and activeStop then M.tripShoppingOpen(activeStop,settings.budgetHUD and 5 or nil) end
     end)
   end
 
@@ -370,12 +400,16 @@ M.file("home",function()
       hud:SetPoint("TOPLEFT",MerchantFrame,"TOPRIGHT",8,-12)
     end
     local model=merchantModel(activeStop,session)
+    local plan=settings.budgetHUD and budgetPlan(model)
     local pending=#model.pending
     headline:SetText(M.icon(133784)..activeStop.name)
     counter:SetText(pending.." left")
     if pending==0 then
       summary:SetText(model.tracked>0 and "Tracked goals met in bags" or "No active goals for this vendor")
     elseif model.missing==pending then summary:SetText("No live quotes available")
+    elseif plan and plan.limit then
+      local label=model.cash and " fit" or " fit cap"
+      summary:SetText(plan.fit..label.."    •    "..coin(plan.left).." left")
     else
       local quote=(model.missing>0 and "Partial    •    " or "")..coin(model.liveTotal)
       if model.shortfall then quote=quote.."    •    Need "..coin(model.shortfall).." more" end
@@ -383,12 +417,14 @@ M.file("home",function()
     end
     summary:SetShown(not settings.fold)
     for i,line in ipairs(lines) do
-      local row=not settings.fold and model.pending[i]
+      local entry=plan and plan.lines[i]
+      local row=not settings.fold and (entry and entry.row or model.pending[i])
       line.row=row
       line.button:SetShown(not not row)
       if row then
-        line.title:SetText(row.title)
-        line.price:SetText(row.need and (row.need.." left    •    "..row.short) or row.short)
+        line.title:SetText(plan and shoppingTitle(row,true) or row.title)
+        local detail=entry and entry.status and row.quote and (entry.status.."    •    "..coin(row.quote.cost))
+        line.price:SetText(detail or (row.need and (row.need.." left    •    "..row.short) or row.short))
       end
     end
     more:SetShown(not settings.fold and pending>maxLines)
@@ -420,7 +456,12 @@ M.file("home",function()
           "Show the shopping list when you open a matching vendor on the active itinerary.",function()
             settings.on=not settings.on or nil; M.refreshTripShopping()
           end},
-        {"Folded    •    "..(settings.fold and "Yes" or "No"),"Keep just the vendor and remaining count.",fold}
+        {"Folded    •    "..(settings.fold and "Yes" or "No"),"Keep just the vendor and remaining count.",fold},
+        {"Budget preview    •    "..(settings.budgetHUD and "On" or "Off"),
+          "Show priority and affordability at planned merchants. Click the HUD to open Budget.",function()
+            settings.budgetHUD=not settings.budgetHUD or nil
+            M.refreshTripShopping()
+          end}
       },"Merchant HUD settings","Click the header for the checklist or a quoted item to locate it. Shift-drag the header to place."
     end
     if v.tab==2 then

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.66.0 development package
+### 0.67.0 development package
+
+1. Open a saved merchant checklist before visiting. Right-click a higher-cost item to prioritize it. Open Budget at the merchant and use a cap that fits that item or several cheaper items. Verify the priority receives first consideration and can be removed with another right-click.
+2. Mark a goal that is out of stock or over budget. Confirm it stays visible, consumes no coin, and other goals can still fit. Check that a priority carries to another merchant and persists after reload.
+3. Enable Merchant HUD and Budget preview. Compare the compact rows with Budget, then click the header, fold the HUD, and switch Budget preview off. Verify the result in both themes.
+
+### 0.66.0 live package
 
 1. At a planned vendor, open /mrf trip shopping budget with three goals at different prices, including a multi-unit bundle. Set a cap below the quoted total. Verify the preview uses complete bundles, fits the cheapest goals first, and shows the right subtotal and remainder.
 2. Set the cap above carried coin, then spend money or buy one planned item manually. Confirm the preview updates as money and bag counts change. Check a zero cap, invalid input, Clear cap, and persistence after reload.
 3. Check an out-of-stock line and a different merchant with the same name. Use the item locator and inspect the Budget layout in both themes.
 
-### 0.65.0 live package
+### 0.65.0 regression checks
 
 1. Save a merchant stop with a quote for ten units. Open the matching merchant and obtain enough items elsewhere that you only need five. In Quote review, check same-price, higher-price, and lower-price comparisons for the live quantity.
 2. Include an out-of-stock item and click Save quotes while another line has changed. Verify that only the quoted line updates, the shopping stop keeps its visit marker, and another itinerary remains independent.

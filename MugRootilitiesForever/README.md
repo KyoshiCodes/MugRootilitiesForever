@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.66.0 · WoW Forever · interface 16001**
+**0.67.0 · WoW Forever · interface 16001**
+
+### New in 0.67.0
+
+Right-click an item in Trip Shopping to mark it as a **shopping priority**. Priority is saved per item on your character and carries between merchants. Budget checks priority items first, cheapest within each group. A priority item with no valid quote or insufficient funds stays visible, and other goals can still fit. You can set priorities on a saved merchant checklist before visiting.
+
+Turn on **Budget preview** under **Trip Shopping → HUD** to show the same order, affordability, and budget remainder in the compact merchant HUD. Click its header to open Budget.
 
 ### New in 0.66.0
 

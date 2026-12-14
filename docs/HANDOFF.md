@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.65.0 is live with a verified 0.64.0 backup. Keep 0.66.0 separate until requested.
+0.66.0 is live with a verified 0.65.0 backup. Keep 0.67.0 separate until requested.
+
+0.67.0 adds per-character item priorities to Trip Shopping. Right-click item rows in Merchant, Quote review or Budget to toggle priority. Budget uses a shared plan for the full panel and optional Merchant HUD Budget preview, checking priority items first and ordering within each group by full bundle quote. Unavailable or unaffordable goals stay visible and consume no budget. The HUD opens Budget when the preview option is enabled. Verify persistence, merchant HUD behavior and both themes with TESTING.md.
 
 0.66.0 adds the Trip Shopping Budget tab and /mrf trip shopping budget. The preview reads live complete-goal bundle quotes and fits the cheapest goals against carried coin and an optional saved per-character checkout cap. A configured cap is usable for planning if coin balance is unavailable, with that distinction labeled. Unquoted goals stay visible separately and click uses the merchant locator. Verify actual coin updates and both themes using TESTING.md.
 

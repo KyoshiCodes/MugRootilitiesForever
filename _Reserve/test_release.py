@@ -3465,3 +3465,55 @@ tap("Item 81");assert(located==82 and not MRFPanelTripShopping:IsShown())
 merchant.x=.8;cmd("trip shopping budget");assert(shown("Open a planned merchant") and not shown("Item 81"))
 """)
 print("0.66.0 shopping budgets, bundle ordering, cap persistence, unavailable stock and live refresh passed.")
+
+priority=boot('MRFCharacter={tripShoppingHUD={budget=170,priorities={[84]=true}}}')
+priority.execute(ui7+"""
+local function shown(text,parent)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    local owner=rawget(frame,"parent")
+    local child=not parent or owner==parent or type(owner)=="table" and rawget(owner,"parent")==parent
+    if child and frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+GetCoinTextureString=nil
+function GetMoney() return 300 end
+local location={map=1,x=.2,y=.3,name="Merchant",zone="City"}
+local open=false
+M.supplyMerchantLocation=function() return open and location or nil end
+M.packTargets=function() return {[81]=1,[82]=1,[83]=2,[84]=1} end
+M.packGoalRemaining=function(_,want) return want end
+local expensive=65
+M.liveSupplyOffers=function()
+  return {{id=81,index=1,price=60,bundle=1,left=-1},{id=82,index=2,price=100,bundle=1,left=-1},
+    {id=83,index=3,price=expensive,bundle=1,left=-1},{id=84,index=4,price=10,bundle=1,left=0}}
+end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+local items={}
+for id=81,84 do items[id]={cost=100,qty=1,need=1,name="Item "..id} end
+assert(M.itinerarySave({map=1,x=.2,y=.3,name="Merchant",zone="City",shopping=items}))
+cmd("trip shopping");tap("Merchant");tap("Item 83","RightButton")
+assert(MRFCharacter.tripShoppingHUD.priorities[83] and shown("[Priority]"))
+open=true
+cmd("trip shopping budget")
+assert(shown("Item 83")<shown("Item 81") and shown("Item 84")<shown("Item 81"))
+assert(shown("1 of 3 quoted goals fit") and shown("1 / 2 priority") and shown("40c left"))
+expensive=100;fire("PLAYER_MONEY")
+assert(shown("2 of 3 quoted goals fit") and shown("0 / 2 priority") and shown("10c left"))
+expensive=65
+cmd("trip shopping hud");tap("Merchant HUD");tap("Budget preview")
+local hud=MRFMerchantHUD
+assert(shown("1 fit",hud) and shown("40c left",hud) and shown("Item 83",hud)<shown("Item 81",hud))
+MRFPanelTripShopping:Hide()
+hud.scripts.OnMouseUp(hud,"LeftButton")
+assert(shown("1 / 2 priority"))
+for _,name in ipairs({"Item 83","Item 84"}) do
+  local title=frames[shown(name,MRFPanelTripShopping)]
+  title.parent.scripts.OnClick(title.parent,"RightButton")
+end
+assert(not next(MRFCharacter.tripShoppingHUD.priorities) and shown("2 of 3 quoted goals fit"))
+assert(shown("2 fit",hud))
+cmd("trip shopping hud");tap("Budget preview")
+assert(not shown("2 fit",hud) and shown("4 left",hud))
+""")
+print("0.67.0 persistent shopping priorities, unaffordable fallbacks and shared merchant HUD budget passed.")
