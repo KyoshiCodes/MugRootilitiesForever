@@ -56,24 +56,37 @@ M.file("travel",function()
     return added,existing,handled
   end
 
-  function M.itineraryPreview(points)
-    local stops,copy=trip(),{}
+  function M.itineraryPreview(points,slot)
+    slot=slot or db.active
+    local stops,copy=db.trips[slot],{}
+    if not stops then return end
     for i,stop in ipairs(stops) do
       local snapshot={}
       for key,value in pairs(stop) do snapshot[key]=value end
       copy[i]=snapshot
     end
     local added,existing=applyStops(copy,points)
-    return {name=tripName(db.active),used=#stops,limit=limit,added=added,existing=existing,
-      pending=#points-added-existing}
+    return {name=tripName(slot),used=#stops,limit=limit,added=added,existing=existing,
+      pending=#points-added-existing,active=slot==db.active}
   end
 
-  function M.itinerarySaveMany(points)
-    local added,existing,handled=applyStops(trip(),points)
-    if view and view.frame:IsVisible() then view.refresh() end
-    if refreshHUD then refreshHUD() end
-    shoppingChanged()
-    return added,#trip(),handled,existing,limit
+  function M.itineraryPreviews(points)
+    local previews={}
+    for slot=1,#db.trips do previews[slot]=M.itineraryPreview(points,slot) end
+    return previews
+  end
+
+  function M.itinerarySaveMany(points,slot)
+    slot=slot or db.active
+    local stops=db.trips[slot]
+    if not stops then return 0,0,{},0,limit end
+    local added,existing,handled=applyStops(stops,points)
+    if slot==db.active then
+      if view and view.frame:IsVisible() then view.refresh() end
+      if refreshHUD then refreshHUD() end
+      shoppingChanged()
+    end
+    return added,#stops,handled,existing,limit
   end
 
   function M.itinerarySave(p)
@@ -494,7 +507,10 @@ M.file("travel",function()
       rows[2]={"Add active farming circuit","Copy saved stops from the Field Desk when available.",function()
         if not (M.active.home and char.desk) then M.say("Enable Dashboard and save a circuit first."); return end
         local count=0
-        for _,p in ipairs(char.desk.circuits[char.desk.slot]) do if save(p) then count=count+1 end end
+        local stops=trip()
+        for _,p in ipairs(char.desk.circuits[char.desk.slot]) do
+          if save(stops,p) then count=count+1 end
+        end
         M.say("Added "..count.." stops. Duplicate and excess stops were skipped.")
       end}
       rows[3]={"Open World atlas","Alt-click an atlas destination to add it. Shift-click still saves to a farming circuit.",function()

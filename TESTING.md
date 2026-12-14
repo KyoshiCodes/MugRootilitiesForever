@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.61.0 development package
+### 0.62.0 development package
+
+1. Name two saved itineraries, fill one, and leave the other partly empty. Stage mixed errands and open Choose trip. Check the capacity and match counts for each destination, save to the non-active trip, and verify the active trip and any running route remain in place.
+2. Choose Follow active trip, then save errands and open Route open tasks. Verify the task list uses the active trip and that routing starts only through the existing explicit launch action.
+3. Copy a Field Desk farming circuit into an itinerary twice. Verify the stops appear once. Review the trip picker and its counts with both themes.
+
+### 0.61.0 live package
 
 1. Use This map in Errand Planner → Turn-ins and click Stage filtered. Switch filters and confirm only mapped quests from the original filter were staged. Then click Stage vendors on Supplies, with at least two items sold by one merchant, and verify Route shows one stop for that merchant and one sum for staged quotes.
 2. Preview a full itinerary containing one staged stop. Check the existing match and overflow counts, then click Add to trip. Confirm the match clears and the overflow remains staged. Free one slot or switch itineraries and compare the preview with the next save.
 3. Click Map staged and check the numbered quest and supply pins on each destination map. Verify that bag updates refresh staged quantities and both themes fit the Route summary.
 
-### 0.60.0 live package
+### 0.60.0 regression checks
 
 1. Finish objectives for several quests across two maps, leaving one unfinished. Save a reward for one ready quest. In Quest Desk, click Quest errands. Check All ready, This map and Reward plans. Verify the reward stays visible and the unfinished quest is absent.
 2. Include a ready quest that lacks a visible turn-in pin. Confirm that it appears in All ready and cannot be staged. Stage a mapped quest and supply vendor, change the turn-in filter, and verify Route retains both stops. Add them to an itinerary and check Trip Tasks.

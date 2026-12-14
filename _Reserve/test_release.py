@@ -3200,3 +3200,51 @@ assert(handled[points[1]] and handled[points[2]] and handled[points[3]] and not 
 assert(existing.questID==1 and not existing.questComplete and existing.shopping[6])
 """)
 print("0.61.0 batch staging, map and budget preview, overflow and mutation-free itinerary forecast passed.")
+
+destinations=boot()
+destinations.execute(ui7+"""
+local function shown(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+local db=MRFCharacter.itinerary
+db.names[1],db.names[2],db.names[3]="Main journey","Trade route","Separate"
+local active=db.trips[1]
+for i=1,12 do assert(M.itinerarySave({name="Prior "..i,map=1,x=.2,y=.2})) end
+local q={map=1,x=.4,y=.4,name="Ready quest",zone="City",questID=71}
+local merchant={map=1,x=.6,y=.6,name="Supply shop",zone="City",left=-1,
+  offers={{id=88,name="Thread",bundle=1,price=10,left=-1}}}
+M.readyQuestTurnIns=function() return {{id=71,title=q.name,stop=q,near=true}} end
+M.packShortages=function() return {[88]=2},0 end
+M.supplyPlan=function() return {{id=88,want=2,left=2}} end
+M.supplyMerchants=function() return {merchant} end
+local refreshed
+M.refreshTripShopping=function() refreshed=true end
+ShortestPathForever={API={
+  JourneyState=function() return {busy=true,owner="MRF Itinerary"} end,
+  NavigateRoute=function() error("Route should stay in place") end,
+  Cancel=function() error("Route should stay in place") end
+}}
+cmd("errands turnins");tap("Stage filtered");tap("Supplies");tap("Stage vendors");tap("Route")
+assert(shown("2 will stay staged"))
+tap("Choose trip")
+assert(shown("Main journey") and shown("Trade route") and shown("Separate") and shown("2 new"))
+assert(not M.itineraryPreview({q},99))
+tap("Trade route");assert(shown("Trade route") and shown("2 new"))
+tap("Add to trip")
+assert(db.active==1 and #active==12 and #db.trips[2]==2 and not refreshed)
+assert(db.trips[2][1].questID==71 and db.trips[2][2].shopping[88].cost==20)
+assert(shown("Trade route") and shown("No stops staged") and not shown("Route open tasks"))
+tap("Choose trip");tap("Follow active trip")
+assert(shown("Main journey") and shown("Route open tasks"))
+tap("Route open tasks");assert(MRFPanelTripTasks:IsShown())
+table.remove(active)
+local desk=MRFCharacter.desk
+desk.circuits[desk.slot]={{map=2,x=.3,y=.5,name="Herb spot",zone="Field"}}
+cmd("itinerary");tap("Add stops");tap("Add active farming circuit")
+assert(#active==12 and active[12].name=="Herb spot" and #db.trips[2]==2)
+tap("Add active farming circuit");assert(#active==12)
+""")
+print("0.62.0 alternate itinerary previews, isolated routing and farming circuit import passed.")

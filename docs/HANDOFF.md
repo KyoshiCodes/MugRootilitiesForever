@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.60.0 is live with a verified 0.59.0 backup. Keep 0.61.0 separate until requested.
+0.61.0 is live with a verified 0.60.0 backup. Keep 0.62.0 separate until requested.
+
+0.62.0 adds a Trips tab in Errands and Choose trip from Route. The selector compares merge/capacity previews for all saved lists. It can explicitly target an inactive list without changing the active trip, route owner, or navigation state. Follow active trip is the default and resets after reload. Route open tasks links directly to Trip Tasks for the active list. 0.61.0 passed the wrong arguments when importing a Field Desk circuit. 0.62.0 restores circuit copying and tests duplicate handling. Validate the selector and active route preservation using TESTING.md.
 
 0.61.0 adds Stage filtered for mapped turn-ins and Stage vendors for suggested supply vendors in Errands. Route previews new, existing and overflow stops using the same itinerary merge logic on copies. The supply estimate covers all staged merchant stops. Map staged draws numbered quest and supply pins through the existing MRF map overlay. Bag changes refresh readable views. Verify mixed-map pins, slot pressure and both themes with TESTING.md.
 

@@ -1,7 +1,7 @@
 local _,M=...
 local R=M.read
 M.file("home",function()
-  local view,refreshPending
+  local view,refreshPending,destination
   local staged={}
   local questFilters={"All ready","This map","Reward plans"}
 
@@ -97,13 +97,17 @@ M.file("home",function()
   local function queue()
     if not M.itinerarySaveMany then return end
     local entries=selected(snapshot())
-    local added,total,handled,existing,limit=M.itinerarySaveMany(routePoints(entries))
+    local points=routePoints(entries)
+    local plan=M.itineraryPreview(points,destination)
+    if not plan then return end
+    local added,total,handled,existing,limit=M.itinerarySaveMany(points,destination)
     local pending=0
     for _,entry in ipairs(entries) do
       if handled[entry.point] then staged[entry.key]=nil else pending=pending+1 end
     end
     local suffix=pending>0 and (" "..pending.." still staged. Free a stop or choose another trip.") or ""
-    M.say(("Added %d and matched %d existing stops (%d / %d)."):format(added,existing,total,limit)..suffix)
+    M.say(("%s: added %d and matched %d existing stops (%d / %d)."):format(
+      plan.name,added,existing,total,limit)..suffix)
     view.refresh()
   end
 
@@ -156,6 +160,21 @@ M.file("home",function()
         layer=point.shopping and "S" or "Q",detail=entry.note.."    •    "..directions(point)}}
     end
     if #pins>0 and M.drawMap(pins) then view.frame:Hide() end
+  end
+
+  local function tripRows(v,chosen)
+    if not (M.active.travel and M.itineraryPreviews) then
+      return {{"Guide & Travel is disabled","Enable it in Modules to save staged errands."}}
+    end
+    local points=routePoints(chosen)
+    local rows={{"Follow active trip","Use whichever itinerary is active when you add stops."..
+      (destination==nil and "    •    Selected" or ""),function() destination=nil; v.select(4) end}}
+    for slot,plan in ipairs(M.itineraryPreviews(points)) do
+      local label=plan.name..(plan.active and "    •    Active" or "")..(destination==slot and "    •    Selected" or "")
+      rows[#rows+1]={M.icon(134269)..label,("%d / %d used    •    %d new    •    %d already saved    •    %d will stay staged"):format(
+        plan.used,plan.limit,plan.added,plan.existing,plan.pending),function() destination=slot; v.select(4) end}
+    end
+    return rows
   end
 
   local function rowsFor(v)
@@ -242,21 +261,26 @@ M.file("home",function()
         rows[#rows+1]={"Supply Run","Record visited merchants and review transfer options.",open(M.supplyRunOpen)}
       end
       footer="Vendor estimates use saved stock and prices. Offers on this map take priority."
+    elseif v.tab==5 then
+      rows=tripRows(v,chosen)
+      footer="Choose where to save staged errands. The active trip stays selected for navigation."
     else
       local cost,vendors=0,0
       for _,entry in ipairs(chosen) do
         if entry.cost then cost=cost+entry.cost; vendors=vendors+1 end
       end
-      local plan=travel and M.itineraryPreview(routePoints(chosen))
+      local plan=travel and M.itineraryPreview(routePoints(chosen),destination)
       v.queue:SetEnabled(not not (plan and plan.added+plan.existing>0))
-      if #chosen>0 then
-        local budget=vendors>0 and ("Staged supply estimate: "..coin(cost)) or "Quest stops only"
+      if plan or #chosen>0 then
+        local budget=vendors>0 and ("Staged supply estimate: "..coin(cost))
+          or (#chosen>0 and "Quest stops only" or "Nothing staged")
         if plan then
           local counts=("%d new    •    %d already saved    •    %d will stay staged"):format(
             plan.added,plan.existing,plan.pending)
-          rows[1]={("%s    •    %d / %d slots used"):format(plan.name,plan.used,plan.limit),
-            counts.."    •    "..budget,nil,counts.."\n"..budget..
-              "\nExisting matches use no new slots. Supply estimates use saved merchant quotes."}
+          local label=plan.name..(plan.active and "    •    Active" or "")
+          rows[1]={("%s    •    %d / %d slots used"):format(label,plan.used,plan.limit),
+            counts.."    •    "..budget,function() v.select(5) end,counts.."\n"..budget..
+              "\nClick to choose another trip. Supply estimates use saved merchant quotes."}
         else rows[1]={"Staged route",budget} end
       end
       for i,entry in ipairs(chosen) do
@@ -267,7 +291,10 @@ M.file("home",function()
             else act(entry,mouse) end
           end,entry.point.shopping and "Shift-click for the shopping list."}
       end
-      if #rows==0 then rows[1]={"No stops staged","Choose mapped turn-ins or supply vendors to build a trip."} end
+      if #chosen==0 then rows[#rows+1]={"No stops staged","Choose mapped turn-ins or supply vendors to build a trip."} end
+      if plan and plan.active and plan.used>0 and M.tripTasksOpen then
+        rows[#rows+1]={"Route open tasks","Review and launch the active itinerary's outstanding errands.",open(M.tripTasksOpen,4)}
+      end
       footer=M.active.travel and "Click to remove. Shift-click vendor for shopping. Right-click for directions." or "Enable Travel to save staged stops to an itinerary."
     end
     return rows,top,footer
@@ -275,7 +302,7 @@ M.file("home",function()
 
   function M.errandsOpen(tab)
     if not view then
-      view=M.sheet("Errands","Errand planner",{"Overview","Turn-ins","Supplies","Route"},rowsFor)
+      view=M.sheet("Errands","Errand planner",{"Overview","Turn-ins","Supplies","Route","Trips"},rowsFor)
       view.questFilter=M.btn(view.frame,276,489,102,questFilters[1],function()
         local count=M.active.plan and #questFilters or 2
         MRFCharacter.errandQuestFilter=(questFilter()%count)+1
@@ -287,7 +314,7 @@ M.file("home",function()
         view.refresh()
       end)
       view.queue=M.btn(view.frame,276,489,76,"Add to trip",queue)
-      view.trip=M.btn(view.frame,355,489,76,"Itinerary",function() view.frame:Hide(); M.itineraryOpen() end)
+      view.trip=M.btn(view.frame,355,489,76,"Choose trip",function() view.select(5) end)
       view.map=M.btn(view.frame,434,489,76,"Map staged",mapStaged)
       M.btn(view.frame,513,489,77,"Refresh",view.refresh)
       local events=CreateFrame("Frame")

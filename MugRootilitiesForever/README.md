@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.61.0 · WoW Forever · interface 16001**
+**0.62.0 · WoW Forever · interface 16001**
+
+### New in 0.62.0
+
+Open **Errands → Route → Choose trip** to compare capacity and existing matches across your three saved itineraries. Choose a destination, then use **Add to trip** to save there. Your active itinerary and any running route stay in place. **Follow active trip** restores the default destination. When saving to the active trip, use **Route open tasks** to review the remaining quest and shopping stops.
+
+**Itinerary → Add stops → Add active farming circuit** works again. Repeated imports continue to skip duplicates.
 
 ### New in 0.61.0
 
