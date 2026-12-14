@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.61.0 is live with a verified 0.60.0 backup. Keep 0.62.0 separate until requested.
+0.62.0 is live with a verified 0.61.0 backup. Keep 0.63.0 separate until requested.
+
+0.63.0 persists staged quest and vendor keys, display names and the selected itinerary under MRFCharacter.errandDraft. It reconstructs ready stops from current quest pins and merchant quotes. Unavailable matches remain visible and removable and are excluded from the map, estimates and itinerary commits. The quest turn-in event clears matching draft keys even before the panel opens. The first /mrf errands opens an existing Route draft, and /mrf errands route opens the tab directly. Verify actual reload, event timing and both themes with TESTING.md.
 
 0.62.0 adds a Trips tab in Errands and Choose trip from Route. The selector compares merge/capacity previews for all saved lists. It can explicitly target an inactive list without changing the active trip, route owner, or navigation state. Follow active trip is the default and resets after reload. Route open tasks links directly to Trip Tasks for the active list. 0.61.0 passed the wrong arguments when importing a Field Desk circuit. 0.62.0 restores circuit copying and tests duplicate handling. Validate the selector and active route preservation using TESTING.md.
 

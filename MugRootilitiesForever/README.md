@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.62.0 · WoW Forever · interface 16001**
+**0.63.0 · WoW Forever · interface 16001**
+
+### New in 0.63.0
+
+**Errands** remembers staged quest and vendor stops and your chosen itinerary on each character. After a reload, **/mrf errands** opens the draft if you have one. Use **/mrf errands route** to go directly to Route. Quest pins and vendor quotes are checked again before saving.
+
+A stop with no current match appears as **Unavailable**. It stays in the draft until a match returns or you click to remove it. Map and itinerary actions use the ready stops. Turning in a quest removes its staged stop, and adding stops to an itinerary clears the ones it accepted.
 
 ### New in 0.62.0
 

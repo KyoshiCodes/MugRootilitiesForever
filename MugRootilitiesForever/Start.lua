@@ -39,8 +39,8 @@ local function command(msg)
   if arg=="trip tasks" and M.active.travel then M.tripTasksOpen(); return end
   if arg=="trip shopping hud" and M.active.home then M.tripShoppingOpen(nil,3); return end
   if arg=="trip shopping" and M.active.home then M.tripShoppingOpen(); return end
-  if (arg=="errands" or arg=="errands turnins") and M.active.home then
-    M.errandsOpen(arg=="errands turnins" and 2 or nil); return
+  if (arg=="errands" or arg=="errands turnins" or arg=="errands route") and M.active.home then
+    M.errandsOpen(arg=="errands turnins" and 2 or arg=="errands route" and 4 or nil); return
   end
   if arg=="itinerary hud" and M.active.travel then M.itineraryOpen(5); return end
   if arg=="itinerary progress" and M.active.travel then M.itineraryOpen(4); return end

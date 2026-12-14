@@ -3233,7 +3233,10 @@ tap("Choose trip")
 assert(shown("Main journey") and shown("Trade route") and shown("Separate") and shown("2 new"))
 assert(not M.itineraryPreview({q},99))
 tap("Trade route");assert(shown("Trade route") and shown("2 new"))
+assert(MRFCharacter.errandDraft.destination==2)
+assert(MRFCharacter.errandDraft.stops["quest:71"].name=="Ready quest")
 tap("Add to trip")
+assert(not next(MRFCharacter.errandDraft.stops))
 assert(db.active==1 and #active==12 and #db.trips[2]==2 and not refreshed)
 assert(db.trips[2][1].questID==71 and db.trips[2][2].shopping[88].cost==20)
 assert(shown("Trade route") and shown("No stops staged") and not shown("Route open tasks"))
@@ -3248,3 +3251,51 @@ assert(#active==12 and active[12].name=="Herb spot" and #db.trips[2]==2)
 tap("Add active farming circuit");assert(#active==12)
 """)
 print("0.62.0 alternate itinerary previews, isolated routing and farming circuit import passed.")
+
+draft=boot("""MRFCharacter={errandDraft={destination=2,stops={
+    ["quest:70"]={questID=70,name="Already turned in"},
+    ["quest:71"]={questID=71,name="Quest ready"},
+    ["vendor:1:Saved merchant:0.30000:0.40000"]={name="Saved merchant"},
+    ["vendor:1:Obsolete merchant:0.40000:0.40000"]={name="Obsolete merchant"}}}}""")
+draft.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+local saved=MRFCharacter.errandDraft
+GetCoinTextureString=nil
+local merchant={map=1,x=.3,y=.4,name="Saved merchant",zone="City",
+  offers={{id=88,name="Thread",bundle=1,price=25,left=-1}}}
+local quest={map=1,x=.1,y=.2,name="Quest ready",zone="City",questID=71}
+local available=false
+local need=3
+M.readyQuestTurnIns=function() return {{id=71,title=quest.name,stop=quest,near=true}} end
+M.packShortages=function() return {[88]=need},0 end
+M.supplyPlan=function() return {{id=88,want=need,left=need}} end
+M.supplyMerchants=function() return available and {merchant} or {} end
+C_Timer.After=function(_,fn) fn() end
+fire("QUEST_TURNED_IN",70)
+assert(not saved.stops["quest:70"] and not MRFPanelErrands)
+cmd("errands")
+assert(shown("3 staged") and shown("2 unavailable") and shown("Itinerary 2"))
+local pins
+M.drawMap=function(rows) pins=rows; return true end
+tap("Map staged");assert(#pins==1 and pins[1].r.name=="Quest ready")
+cmd("errands route");tap("Obsolete merchant")
+assert(shown("2 staged") and not shown("Obsolete merchant"))
+tap("Add to trip")
+local trips=MRFCharacter.itinerary.trips
+assert(#trips[1]==0 and #trips[2]==1 and trips[2][1].questID==71)
+assert(not saved.stops["quest:71"] and next(saved.stops) and shown("1 unavailable"))
+available=true;fire("BAG_UPDATE_DELAYED")
+assert(shown("Saved merchant") and shown("Staged supply estimate: 75c") and not shown("1 unavailable"))
+need=5;fire("BAG_UPDATE_DELAYED")
+assert(shown("Staged supply estimate: 125c"))
+tap("Add to trip")
+assert(not next(saved.stops) and trips[2][2].shopping[88].qty==5 and trips[2][2].shopping[88].cost==125)
+tap("Choose trip");tap("Follow active trip")
+assert(not saved.destination and shown("Itinerary 1"))
+""")
+print("0.63.0 restored errand drafts, unavailable retention, live requoting and dismissal passed.")

@@ -1,8 +1,10 @@
 local _,M=...
 local R=M.read
 M.file("home",function()
-  local view,refreshPending,destination
-  local staged={}
+  local view,refreshPending
+  local draft=MRFCharacter.errandDraft or {stops={}}
+  MRFCharacter.errandDraft=draft
+  local staged=draft.stops
   local questFilters={"All ready","This map","Reward plans"}
 
   local function directions(p)
@@ -18,15 +20,17 @@ M.file("home",function()
   end
 
   local function snapshot()
-    local data={quests={},supplies={},unknown=0,points={},vendors={}}
+    local data={quests={},questStops={},supplies={},unknown=0,points={},vendors={}}
     local current=R(C_Map and C_Map.GetBestMapForUnit,"player")
     if M.active.quests and M.readyQuestTurnIns then
       local plans=M.active.plan and MRFCharacter.rewardPlan
       data.quests=M.readyQuestTurnIns(plans and plans.picks)
       for _,entry in ipairs(data.quests) do
         if entry.stop then
-          data.points[#data.points+1]={key="quest:"..entry.id,point=entry.stop,
+          local stop={key="quest:"..entry.id,point=entry.stop,questID=entry.id,
             note=entry.pick and entry.pick.itemName or "Quest turn-in"}
+          data.questStops[entry.id]=stop
+          data.points[#data.points+1]=stop
         end
       end
     end
@@ -79,13 +83,21 @@ M.file("home",function()
   end
 
   local function selected(data)
-    local points,keys={},{}
+    local points,matched,unavailable={},{},{}
     for _,entry in ipairs(data.points) do
-      keys[entry.key]=true
-      if staged[entry.key] then points[#points+1]=entry end
+      if staged[entry.key] then
+        points[#points+1]=entry
+        matched[entry.key]=true
+      end
     end
-    for key in pairs(staged) do if not keys[key] then staged[key]=nil end end
-    return points
+    for key,record in pairs(staged) do
+      if not matched[key] then unavailable[#unavailable+1]={key=key,record=record} end
+    end
+    table.sort(unavailable,function(a,b)
+      if a.record.name==b.record.name then return a.key<b.key end
+      return a.record.name<b.record.name
+    end)
+    return points,unavailable
   end
 
   local function routePoints(entries)
@@ -98,9 +110,9 @@ M.file("home",function()
     if not M.itinerarySaveMany then return end
     local entries=selected(snapshot())
     local points=routePoints(entries)
-    local plan=M.itineraryPreview(points,destination)
+    local plan=M.itineraryPreview(points,draft.destination)
     if not plan then return end
-    local added,total,handled,existing,limit=M.itinerarySaveMany(points,destination)
+    local added,total,handled,existing,limit=M.itinerarySaveMany(points,draft.destination)
     local pending=0
     for _,entry in ipairs(entries) do
       if handled[entry.point] then staged[entry.key]=nil else pending=pending+1 end
@@ -111,9 +123,14 @@ M.file("home",function()
     view.refresh()
   end
 
+  local function stage(entry)
+    staged[entry.key]={name=entry.point.name,questID=entry.questID}
+  end
+
   local function act(entry,mouse)
     if mouse=="RightButton" then M.navigateStop(entry.point)
-    else staged[entry.key]=not staged[entry.key] or nil end
+    elseif staged[entry.key] then staged[entry.key]=nil
+    else stage(entry) end
   end
 
   local function mark(yes)
@@ -136,25 +153,24 @@ M.file("home",function()
   end
 
   local function stageCandidates(data,tab,filter)
-    local keys={}
+    local candidates={}
     if tab==2 then
       for _,entry in ipairs(data.quests) do
-        if entry.stop and visibleQuest(entry,filter) then
-          local key="quest:"..entry.id
-          if not staged[key] then keys[#keys+1]=key end
-        end
+        local stop=data.questStops[entry.id]
+        if stop and not staged[stop.key] and visibleQuest(entry,filter) then candidates[#candidates+1]=stop end
       end
     elseif tab==3 then
-      for key in pairs(data.vendors) do
-        if not staged[key] then keys[#keys+1]=key end
+      for key,stop in pairs(data.vendors) do
+        if not staged[key] then candidates[#candidates+1]=stop end
       end
     end
-    return keys
+    return candidates
   end
 
   local function mapStaged()
     local pins={}
-    for i,entry in ipairs(selected(snapshot())) do
+    local chosen=selected(snapshot())
+    for i,entry in ipairs(chosen) do
       local point=entry.point
       pins[i]={r={map=point.map,x=point.x,y=point.y,zone=point.zone,name=point.name,
         layer=point.shopping and "S" or "Q",detail=entry.note.."    •    "..directions(point)}}
@@ -168,20 +184,22 @@ M.file("home",function()
     end
     local points=routePoints(chosen)
     local rows={{"Follow active trip","Use whichever itinerary is active when you add stops."..
-      (destination==nil and "    •    Selected" or ""),function() destination=nil; v.select(4) end}}
+      (draft.destination==nil and "    •    Selected" or ""),function() draft.destination=nil; v.select(4) end}}
     for slot,plan in ipairs(M.itineraryPreviews(points)) do
-      local label=plan.name..(plan.active and "    •    Active" or "")..(destination==slot and "    •    Selected" or "")
+      local label=plan.name..(plan.active and "    •    Active" or "")..(draft.destination==slot and "    •    Selected" or "")
       rows[#rows+1]={M.icon(134269)..label,("%d / %d used    •    %d new    •    %d already saved    •    %d will stay staged"):format(
-        plan.used,plan.limit,plan.added,plan.existing,plan.pending),function() destination=slot; v.select(4) end}
+        plan.used,plan.limit,plan.added,plan.existing,plan.pending),function() draft.destination=slot; v.select(4) end}
     end
     return rows
   end
 
   local function rowsFor(v)
     local data=snapshot()
-    local chosen=selected(data)
+    local chosen,unavailable=selected(data)
     local rows,footer={}
-    local top=("%d ready turn-ins    •    %d supply goals    •    %d staged"):format(#data.quests,#data.supplies,#chosen)
+    local stagedCount=#chosen+#unavailable
+    local top=("%d ready turn-ins    •    %d supply goals    •    %d staged"):format(#data.quests,#data.supplies,stagedCount)
+    if #unavailable>0 then top=top.."    •    "..#unavailable.." unavailable" end
     local filter=questFilter()
     local route=v.tab==4
     local travel=M.active.travel and M.itineraryPreview
@@ -200,7 +218,7 @@ M.file("home",function()
           or "Enable Quest Desk to see ready turn-ins.",function() v.select(2) end},
         {M.icon(133633).."Bag Desk supply goals",M.active.pack and (#data.supplies.." short    •    "..data.unknown.." awaiting item counts")
           or "Enable Bag Desk to check supply goals.",function() v.select(3) end},
-        {M.icon(134269).."Staged route",#chosen.." selected stops",function() v.select(4) end}
+        {M.icon(134269).."Staged route",stagedCount.." staged stops",function() v.select(4) end}
       }
       if M.active.travel and M.tripTasksOpen then
         rows[#rows+1]={M.icon(134939).."Trip tasks","Review open turn-ins and supplies on the active trip.",open(M.tripTasksOpen)}
@@ -217,7 +235,7 @@ M.file("home",function()
       for _,entry in ipairs(data.quests) do
         if visibleQuest(entry,filter) then
           local key="quest:"..entry.id
-          local point=entry.stop and {key=key,point=entry.stop}
+          local point=data.questStops[entry.id]
           local note=entry.pick and entry.pick.itemName or "Ready to turn in"
           rows[#rows+1]={mark(staged[key])..M.icon(134939)..entry.title,
             note.."    •    "..(point and directions(entry.stop) or "No visible turn-in pin"),
@@ -269,11 +287,11 @@ M.file("home",function()
       for _,entry in ipairs(chosen) do
         if entry.cost then cost=cost+entry.cost; vendors=vendors+1 end
       end
-      local plan=travel and M.itineraryPreview(routePoints(chosen),destination)
+      local plan=travel and M.itineraryPreview(routePoints(chosen),draft.destination)
       v.queue:SetEnabled(not not (plan and plan.added+plan.existing>0))
       if plan or #chosen>0 then
         local budget=vendors>0 and ("Staged supply estimate: "..coin(cost))
-          or (#chosen>0 and "Quest stops only" or "Nothing staged")
+          or (#chosen>0 and "Quest stops only" or "No ready stops")
         if plan then
           local counts=("%d new    •    %d already saved    •    %d will stay staged"):format(
             plan.added,plan.existing,plan.pending)
@@ -291,7 +309,14 @@ M.file("home",function()
             else act(entry,mouse) end
           end,entry.point.shopping and "Shift-click for the shopping list."}
       end
-      if #chosen==0 then rows[#rows+1]={"No stops staged","Choose mapped turn-ins or supply vendors to build a trip."} end
+      for _,entry in ipairs(unavailable) do
+        local record=entry.record
+        local note=record.questID and "Quest or turn-in pin unavailable" or "Vendor has no current matching quote"
+        rows[#rows+1]={M.icon(record.questID and 134939 or 133784)..record.name.."    •    Unavailable",
+          note.."    •    Click to remove",function() staged[entry.key]=nil end,
+          "This draft stop will become available if it matches a ready errand again."}
+      end
+      if stagedCount==0 then rows[#rows+1]={"No stops staged","Choose mapped turn-ins or supply vendors to build a trip."} end
       if plan and plan.active and plan.used>0 and M.tripTasksOpen then
         rows[#rows+1]={"Route open tasks","Review and launch the active itinerary's outstanding errands.",open(M.tripTasksOpen,4)}
       end
@@ -302,6 +327,7 @@ M.file("home",function()
 
   function M.errandsOpen(tab)
     if not view then
+      if not tab and next(staged) then tab=4 end
       view=M.sheet("Errands","Errand planner",{"Overview","Turn-ins","Supplies","Route","Trips"},rowsFor)
       view.questFilter=M.btn(view.frame,276,489,102,questFilters[1],function()
         local count=M.active.plan and #questFilters or 2
@@ -310,27 +336,29 @@ M.file("home",function()
         view.refresh()
       end)
       view.stage=M.btn(view.frame,382,489,102,"Stage filtered",function()
-        for _,key in ipairs(stageCandidates(snapshot(),view.tab,questFilter())) do staged[key]=true end
+        for _,entry in ipairs(stageCandidates(snapshot(),view.tab,questFilter())) do stage(entry) end
         view.refresh()
       end)
       view.queue=M.btn(view.frame,276,489,76,"Add to trip",queue)
       view.trip=M.btn(view.frame,355,489,76,"Choose trip",function() view.select(5) end)
       view.map=M.btn(view.frame,434,489,76,"Map staged",mapStaged)
       M.btn(view.frame,513,489,77,"Refresh",view.refresh)
-      local events=CreateFrame("Frame")
-      for _,event in ipairs({"QUEST_LOG_UPDATE","QUEST_TURNED_IN","ZONE_CHANGED_NEW_AREA","BAG_UPDATE_DELAYED"}) do
-        events:RegisterEvent(event)
-      end
-      events:SetScript("OnEvent",function(_,event)
-        if not view.frame:IsVisible() or refreshPending or event=="QUEST_LOG_UPDATE" and view.tab==3 then return end
-        if not (C_Timer and C_Timer.After) then view.refresh(); return end
-        refreshPending=true
-        C_Timer.After(.2,function()
-          refreshPending=false
-          if view.frame:IsVisible() then view.refresh() end
-        end)
-      end)
     end
     view.open(tab)
   end
+
+  local events=CreateFrame("Frame")
+  for _,event in ipairs({"QUEST_LOG_UPDATE","QUEST_TURNED_IN","ZONE_CHANGED_NEW_AREA","BAG_UPDATE_DELAYED"}) do
+    events:RegisterEvent(event)
+  end
+  events:SetScript("OnEvent",function(_,event,id)
+    if event=="QUEST_TURNED_IN" and type(id)=="number" then staged["quest:"..id]=nil end
+    if not view or not view.frame:IsVisible() or refreshPending or event=="QUEST_LOG_UPDATE" and view.tab==3 then return end
+    if not (C_Timer and C_Timer.After) then view.refresh(); return end
+    refreshPending=true
+    C_Timer.After(.2,function()
+      refreshPending=false
+      if view.frame:IsVisible() then view.refresh() end
+    end)
+  end)
 end)

@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.62.0 development package
+### 0.63.0 development package
+
+1. Stage a quest and a supply vendor, choose a saved trip, then reload. Open /mrf errands and verify Route resumes the draft with the chosen trip. Change a supply quantity and verify the estimate updates.
+2. Change map or fill the shortage so a staged merchant is no longer suggested. Confirm it appears as Unavailable and is excluded from Map staged and Add to trip. Restore the matching quote or click the unavailable stop to remove it.
+3. Turn in a staged quest with Errands closed, then reopen Route and verify it is removed. Add ready stops to a nearly full itinerary and check that overflow and unavailable rows survive another reload.
+4. Review the unavailable rows in both themes and check /mrf errands route from another MRF panel.
+
+### 0.62.0 live package
 
 1. Name two saved itineraries, fill one, and leave the other partly empty. Stage mixed errands and open Choose trip. Check the capacity and match counts for each destination, save to the non-active trip, and verify the active trip and any running route remain in place.
 2. Choose Follow active trip, then save errands and open Route open tasks. Verify the task list uses the active trip and that routing starts only through the existing explicit launch action.
 3. Copy a Field Desk farming circuit into an itinerary twice. Verify the stops appear once. Review the trip picker and its counts with both themes.
 
-### 0.61.0 live package
+### 0.61.0 regression checks
 
 1. Use This map in Errand Planner → Turn-ins and click Stage filtered. Switch filters and confirm only mapped quests from the original filter were staged. Then click Stage vendors on Supplies, with at least two items sold by one merchant, and verify Route shows one stop for that merchant and one sum for staged quotes.
 2. Preview a full itinerary containing one staged stop. Check the existing match and overflow counts, then click Add to trip. Confirm the match clears and the overflow remains staged. Free one slot or switch itineraries and compare the preview with the next save.
