@@ -2629,3 +2629,51 @@ assert(db.pending==first and shown("Save or resume the current session"))
 tap("Inspect run");assert(MRFPanelMeter:IsShown())
 """)
 print("0.50.0 run journal search, filters, editing, and independent tagged runs passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local function fixture(name,seconds,xp,tag)
+  return {title=name,farm=tag,elapsed=seconds,xp=xp,net=-20000,count=4,kills=3,
+    rep=0,income=0,items={},mobs={},factions={}}
+end
+local a=fixture("New route",600,900,"Loop")
+local b=fixture("Old route",300,600,"Loop")
+local c=fixture("Short trial",30,100)
+local d=fixture("Unrelated run",120,50,"Other")
+a.items={{id=42,n=1,zone="East"},{id=42,n=3,zone="West"}}
+a.mobs={{zone="West",id=11,n=1,drops={[42]=3}}}
+b.items={{id=42,n=2,zone="West"},{id=55,n=2,zone="West"}}
+b.recordedZone="West"
+a.zoneBreakdown={areas={West={elapsed=300,xp=400,net=-8000},East={elapsed=240,xp=450,net=-12000}}}
+c.mixedZones=true
+local db=MRFCharacter.meter
+db.saved={a,d,b,c}
+C_Item.GetItemInfo=function(id) return "Material "..id end
+cmd("run compare")
+assert(shown("A    •    New route") and shown("B    •    Old route"))
+assert(shown("A 900    •    B 600    •    Change +300"))
+tap("Totals")
+assert(shown("A 5400    •    B 7200    •    Change -1800") and db.compareRate)
+tap("Swap A and B");assert(shown("Change +1800"))
+tap("Swap A and B");tap("Per hour");tap("Loot")
+assert(shown("Material 42") and shown("A 4    •    B 2    •    Change +2"))
+assert(shown("Material 55") and shown("A 0    •    B 2    •    Change -2"))
+tap("Zones");assert(shown("A 4.0m    450 XP") and shown("B 5.0m    600 XP"))
+tap("Select runs");tap("Short trial");tap("Totals");tap("Summary")
+assert(shown("B    •    Short trial") and shown("A 5400    •    B —    •    Change —"))
+MRFPanelRunCompare:Hide()
+cmd("run journal");tap("Old route");tap("Compare run")
+assert(shown("A    •    Old route") and shown("B    •    Short trial"))
+cmd("runs");tap("Retention");tap("Next");tap("Short trial");tap("Short trial")
+assert(#db.saved==3 and shown("B    •    Choose run B"))
+""")
+off=boot('MRFCharacter={enabled={meter=false}}')
+off.execute(ui7+"""cmd("run compare");assert(not MRFPanelRunCompare)""")
+print("0.51.0 run comparisons, rates, receipt differences, zone portions, and journal entry passed.")

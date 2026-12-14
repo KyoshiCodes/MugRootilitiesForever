@@ -25,6 +25,12 @@ M.file("meter",function()
     return zone
   end
 
+  function M.savedRunZones(run)
+    if run.zoneBreakdown then return run.zoneBreakdown.areas end
+    local zone=observedZone(run)
+    return zone and {[zone]=run} or {}
+  end
+
   function M.farmZoneStats(itemID)
     local groups,list,excluded={},{},0
     local function add(run,zone,bucket,split)
@@ -56,11 +62,9 @@ M.file("meter",function()
     for _,run in ipairs(MRFCharacter.meter.saved) do
       local split=run.zoneBreakdown
       local included=false
-      if split then
-        for zone,bucket in pairs(split.areas) do
-          if add(run,zone,bucket,split) then included=true end
-        end
-      else included=add(run,observedZone(run),run) end
+      for zone,bucket in pairs(M.savedRunZones(run)) do
+        if add(run,zone,bucket,split) then included=true end
+      end
       if not included then excluded=excluded+1 end
     end
     for _,group in ipairs(list) do

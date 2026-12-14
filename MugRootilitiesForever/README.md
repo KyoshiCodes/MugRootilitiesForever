@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.50.0 · WoW Forever · interface 16001**
+**0.51.0 · WoW Forever · interface 16001**
+
+### New in 0.51.0
+
+Open **/mrf run compare** or **Compare run** from a Run Journal entry. MRF suggests an earlier run with the same farm tag when possible. Pick either side under **Select runs**, or use **Swap A and B**.
+
+Compare XP, net gold, personal loot, group kills, and reputation as totals or per active hour. **Change** is run A minus run B. Hourly values require at least one minute of measured time. Loot compares item quantities, and Zones shows the time, XP, and gold attributed to each location.
 
 ### New in 0.50.0
 

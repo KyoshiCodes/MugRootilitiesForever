@@ -410,6 +410,7 @@ M.file("meter",function()
   function M.forgetRun(s)
     if selected==s then selected=nil; enemy=nil end
     if compare==s then compare=nil end
+    if M.refreshRunCompare then M.refreshRunCompare() end
     if view and view.frame:IsShown() then view.refresh() end
   end
   function M.inspectRun(s)

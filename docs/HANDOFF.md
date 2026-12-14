@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.49.0 is live with a verified 0.48.0 backup. Keep 0.50.0 separate until requested.
+0.50.0 is live with a verified 0.49.0 backup. Keep 0.51.0 separate until requested.
+
+0.51.0 adds /mrf run compare and a Compare run shortcut in the Run Journal editor. The comparison suggests an earlier tagged match when possible and keeps manual choices in memory. The rate mode is saved per character. Summary and Loot show A minus B, with hourly values only for at least 60 active seconds. Loot sums personal receipts by item ID. Zones uses the shared Farm Zones attribution and keeps older ambiguous sessions out. Verify live layout, item links and changing run selections using TESTING.md.
 
 0.50.0 adds /mrf run journal. Search saved runs by title, tag, notes or recorded location, then edit the title, farm tag and multiline notes. Search and filters are local to the open game session. Journal fields save on the run itself, and the existing export format stays compatible. Start tagged run copies the saved tag into a new active recording and refuses to replace a pending session. Test the native edit boxes, scroll frame and reload with TESTING.md.
 

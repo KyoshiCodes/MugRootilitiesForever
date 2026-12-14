@@ -201,6 +201,10 @@ M.file("meter",function()
         local run=editing
         f:Hide(); M.inspectRun(run)
       end)
+      M.btn(f,443,13,125,"Compare run",function()
+        local run=editing
+        f:Hide(); M.runCompareOpen(run)
+      end)
       editor.repeatRun=M.btn(f,278,325,145,"Start tagged run",function()
         local ok,message=M.startRepeatFarm(editing)
         if ok then f:Hide(); M.action("meter") else editor.help:SetText(message) end
