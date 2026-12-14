@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.55.0 is live with a verified 0.54.0 backup. Keep 0.56.0 separate until requested.
+0.56.0 is live with a verified 0.55.0 backup. Keep 0.57.0 separate until requested.
+
+0.57.0 adds /mrf dungeon pickups and a Completed view in Dungeon Targets. The existing Loot Receipt deduplicates personal messages before storing the last 50 receipts for items with a saved Dungeon Journal source. It records the observed pickup zone separately from the Wishlist source, including with the HUD off. Shift-click explicitly marks a target complete or reopens it. Completion lives on the Wishlist entry and the pickup history is independent. Verify client loot messages, reload persistence and instance labels with TESTING.md.
 
 0.56.0 adds /mrf dungeon targets and a Loot targets button in Dungeon Prep. It reads saved Dungeon Journal Wishlist annotations and groups them by stored source name. Current dungeon matches the client instance name against the saved or journal-localized name. Choose dungeon remains available when an instance name is ambiguous or a different dungeon is planned. Equipped and carried items are hidden by default. Tracked Loot Receipt includes matching personal pickups and links to Loot Review. Verify live localization, ownership refresh and actual receipts using TESTING.md.
 

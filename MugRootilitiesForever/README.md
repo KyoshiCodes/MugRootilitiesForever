@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.56.0 · WoW Forever · interface 16001**
+**0.57.0 · WoW Forever · interface 16001**
+
+### New in 0.57.0
+
+Use **/mrf dungeon pickups** or the **Pickups** tab in Dungeon Targets to see the last 50 personal receipts for saved dungeon targets. Loot Receipt records the quantity, time, and location, and the history survives reloads even when the HUD is off. The listed location is where you received the item. The Wishlist source remains separate.
+
+Shift-click a target to mark it complete once you're done pursuing it. Completed targets stay in Wishlist and appear under **Completed**, even after leaving your bags. Shift-click again to reopen one. Picking up an item updates the history without automatically changing your target status.
 
 ### New in 0.56.0
 

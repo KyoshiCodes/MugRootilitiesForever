@@ -2929,3 +2929,54 @@ assert(MRFPanelDungeonLoot:IsShown())
 off=boot('MRFCharacter={enabled={home=false}}')
 off.execute(ui7+"""cmd("dungeon targets");assert(MRFPanelDungeonTargets:IsShown() and not M.dungeonTarget(41))""")
 print("0.56.0 dungeon target scopes, ownership, journal navigation and tracked receipts passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local shift=false
+function IsShiftKeyDown() return shift end
+function GetRealZoneText() return "Undercity" end
+C_Item.GetItemInfo=function(id) return "Item "..id,"item:"..id end
+C_Item.GetItemCount=function() return 0 end
+C_Timer.After=function(delay,fn) if delay<1 then fn() end end
+local db=MRFCharacter
+assert(M.addWish(81,"Boss","Maraudon","Dungeon Journal"))
+assert(M.addWish(82,"Manual wish"))
+local event
+for _,f in ipairs(frames) do
+  if f.events.CHAT_MSG_LOOT and f.events.BAG_UPDATE_DELAYED then event=f;break end
+end
+assert(event)
+local function msg(text,id)
+  event.scripts.OnEvent(event,"CHAT_MSG_LOOT",text,nil,nil,nil,nil,nil,nil,nil,nil,nil,id)
+end
+msg("Other receives loot: item:81.",91)
+msg("You receive loot: item:82.",92)
+assert(not db.dungeonPickupHistory)
+msg("You receive loot: item:81x2.",93)
+msg("You receive loot: item:81x2.",93)
+local record=db.dungeonPickupHistory[1]
+assert(#db.dungeonPickupHistory==1 and record.quantity==2 and record.where=="Undercity" and record.source=="Maraudon")
+assert(not db.hub.wishes[81].done and not MRFLootReceipt:IsShown())
+cmd("dungeon pickups");assert(shown("Item 81") and shown("Received in Undercity"))
+tap("All targets");assert(shown("Item 81"))
+shift=true;tap("Item 81");shift=false
+assert(db.hub.wishes[81].done and not shown("Item 81"))
+tap("Completed");assert(shown("Item 81"))
+shift=true;tap("Item 81");shift=false
+tap("All targets");assert(shown("Item 81") and not db.hub.wishes[81].done)
+for i=100,151 do msg("You receive loot: item:81.",i) end
+assert(#db.dungeonPickupHistory==50 and db.dungeonPickupHistory[50]~=record)
+db.hub.wishes[81]=nil
+cmd("dungeon pickups");assert(shown("Item 81"))
+tap("Item 81");assert(MRFPanelDungeonLoot:IsShown())
+""")
+restored=boot('MRFCharacter={enabled={receipt=false},dungeonPickupHistory={{id=81,quantity=1,where="West",source="Maraudon",when="Earlier"}}}')
+restored.execute(ui7+"""cmd("dungeon pickups");assert(MRFPanelDungeonTargets:IsShown() and #MRFCharacter.dungeonPickupHistory==1)""")
+print("0.57.0 dungeon pickups, explicit completion, deduplication, retention and restored history passed.")

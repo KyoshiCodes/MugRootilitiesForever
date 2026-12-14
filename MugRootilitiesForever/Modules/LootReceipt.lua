@@ -41,7 +41,8 @@ M.file("receipt",function()
   end
 
   local function dungeonTarget(id)
-    if M.dungeonTarget then return M.dungeonTarget(id) end
+    local target=M.dungeonTarget and M.dungeonTarget(id)
+    if target and not target.done then return target end
   end
 
   local function openPickup(id)
@@ -176,11 +177,13 @@ M.file("receipt",function()
   local function receive(text,line)
     local id,n,link=M.personalLoot(text)
     if not id or not rememberLine(line) then return end
+    local zone=R(GetRealZoneText or GetZoneText) or "Unknown zone"
+    if M.recordDungeonPickup then M.recordDungeonPickup(id,n,zone) end
     for _,entry in ipairs(pending) do
       if entry.id==id and entry.link==link then entry.n=entry.n+n; return end
     end
     if #pending>=limit then table.remove(pending,1) end
-    pending[#pending+1]={id=id,n=n,link=link,zone=R(GetRealZoneText or GetZoneText) or "Unknown zone",
+    pending[#pending+1]={id=id,n=n,link=link,zone=zone,
       when=R(date,"%H:%M") or "Recent"}
     if scheduled then return end
     scheduled=true

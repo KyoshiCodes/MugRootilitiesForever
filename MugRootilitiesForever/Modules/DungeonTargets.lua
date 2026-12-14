@@ -3,11 +3,23 @@ local R=M.read
 M.file("plan",function()
   local view,chosen,scheduling
   local db=MRFCharacter
+  local historyLimit=50
 
   function M.dungeonTarget(id)
     local hub=M.active.home and db.hub
     local wish=hub and hub.wishes and hub.wishes[id]
     if wish and wish.provider=="Dungeon Journal" and type(wish.zone)=="string" then return wish end
+  end
+
+  function M.recordDungeonPickup(id,quantity,where)
+    local wish=M.dungeonTarget(id)
+    if not wish then return end
+    db.dungeonPickupHistory=db.dungeonPickupHistory or {}
+    local list=db.dungeonPickupHistory
+    table.insert(list,1,{id=id,quantity=quantity,where=where,source=wish.zone,
+      when=R(date,"%Y-%m-%d %H:%M") or "Recent"})
+    if #list>historyLimit then table.remove(list) end
+    if view and view.frame:IsVisible() and view.tab==4 then view.refresh() end
   end
 
   local function instance()
@@ -39,13 +51,15 @@ M.file("plan",function()
         local owned=worn or type(n)=="number" and n>0
         local state=worn and "Equipped" or owned and ("Owned ×"..n) or type(n)=="number" and "Needed" or "Count unavailable"
         local rank=owned and 3 or type(n)=="number" and 1 or 2
+        if wish.done then state,rank="Complete",4 end
         local zone=wish.zone
         local group=groups[zone]
         if not group then
-          group={name=zoneLabel(zone),known=0,unknown=0,owned=0}
+          group={name=zoneLabel(zone),known=0,unknown=0,owned=0,completed=0}
           groups[zone]=group
         end
-        if owned then group.owned=group.owned+1
+        if wish.done then group.completed=group.completed+1
+        elseif owned then group.owned=group.owned+1
         elseif rank==1 then group.known=group.known+1
         else group.unknown=group.unknown+1 end
         list[#list+1]={id=id,wish=wish,rank=rank,state=state,group=group,
@@ -65,19 +79,34 @@ M.file("plan",function()
     local rows={}
     for _,zone in ipairs(keys) do
       local group=groups[zone]
-      rows[#rows+1]={M.icon(134939)..group.name,("%d needed    •    %d to check    •    %d owned"):format(
-        group.known,group.unknown,group.owned),function() chosen=zone; view.select(2) end}
+      rows[#rows+1]={M.icon(134939)..group.name,("%d needed    •    %d to check    •    %d owned    •    %d complete"):format(
+        group.known,group.unknown,group.owned,group.completed),function() chosen=zone; view.select(2) end}
     end
     return rows
   end
 
+  local function historyRows()
+    local rows={}
+    for _,record in ipairs(db.dungeonPickupHistory or {}) do
+      local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,record.id)
+      rows[#rows+1]={M.icon(icon)..(name or ("Item #"..record.id)).."    +"..record.quantity,
+        record.when.."    •    Received in "..record.where,function()
+          view.frame:Hide(); M.dungeonLootOpen(record.id)
+        end,"Wishlist source    •    "..record.source,link=link}
+    end
+    if #rows==0 then rows[1]={"No recorded target pickups","Loot Receipt records personal pickups for saved dungeon targets."} end
+    return rows,"Dungeon target pickup history","The last 50 personal target receipts stay available after reload."
+  end
+
   local function build(v)
     local rows={}
+    v.mode:SetShown(v.tab<4 and (v.tab~=2 or chosen~=nil))
+    if v.tab==4 then return historyRows() end
     local current=instance()
     local all,groups=targets(current)
     v.mode:SetText(db.dungeonTargetsOwned and "Hide owned" or "Show owned")
     if chosen and not groups[chosen] then chosen=nil end
-    v.mode:SetShown(v.tab~=2 or chosen~=nil)
+    if v.tab==2 then v.mode:SetShown(chosen~=nil) end
     if not M.active.home then
       return {{"Enable Dashboard for Wishlist targets","Use Review loot to inspect an individual item."}},
         "Dungeon targets"
@@ -94,7 +123,9 @@ M.file("plan",function()
     local filtered={}
     for _,entry in ipairs(all) do
       local scope=v.tab==3 or v.tab==2 and entry.wish.zone==chosen or v.tab==1 and entry.here
-      if scope and (entry.rank<3 or db.dungeonTargetsOwned) then
+      local visible=entry.wish.done and v.tab==5
+        or not entry.wish.done and scope and (entry.rank<3 or db.dungeonTargetsOwned)
+      if visible then
         local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.id)
         entry.name,entry.link,entry.icon=name or ("Item #"..entry.id),link,icon
         filtered[#filtered+1]=entry
@@ -110,23 +141,27 @@ M.file("plan",function()
       rows[#rows+1]={M.icon(entry.icon)..entry.name,detail,function(mouse)
         if mouse=="RightButton" then
           if M.openDungeonItemSource(entry.id) then v.frame:Hide() end
+        elseif R(IsShiftKeyDown) then entry.wish.done=not entry.wish.done or nil
         else v.frame:Hide(); M.dungeonLootOpen(entry.id) end
-      end,detail,link=entry.link}
+      end,detail.."\nShift-click to complete or reopen this target.",link=entry.link}
     end
     if #rows==first then
       if v.tab==1 and not current then
         rows[#rows+1]={"Outside a dungeon","Choose a dungeon to check its loot targets.",function() v.select(2) end}
+      elseif v.tab==5 then
+        rows[#rows+1]={"No completed targets","Shift-click a loot target to mark it complete."}
       elseif not next(groups) then
         rows[#rows+1]={"No dungeon sources saved","Review an item and save it to Wishlist with its journal source."}
       else rows[#rows+1]={"No matching targets","Choose Show owned or select a different dungeon."} end
     end
-    local title=v.tab==1 and (current or "Current dungeon") or v.tab==2 and groups[chosen].name or "All dungeon targets"
-    return rows,title.."    •    "..#filtered.." shown","Click to review gear. Right-click for the journal source."
+    local title=v.tab==1 and (current or "Current dungeon") or v.tab==2 and groups[chosen].name
+      or v.tab==5 and "Completed targets" or "All dungeon targets"
+    return rows,title.."    •    "..#filtered.." shown","Click to review gear. Shift-click to complete or reopen. Right-click for the source."
   end
 
-  function M.dungeonTargetsOpen()
+  function M.dungeonTargetsOpen(tab)
     if not view then
-      view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets"},build)
+      view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets","Pickups","Completed"},build)
       view.mode=M.btn(view.frame,276,489,102,"Open only",function()
         db.dungeonTargetsOwned=not db.dungeonTargetsOwned or nil
         view.page=1
@@ -150,6 +185,6 @@ M.file("plan",function()
       end)
     end
     chosen=nil
-    view.open(instance() and 1 or 2)
+    view.open(tab or (instance() and 1 or 2))
   end
 end)

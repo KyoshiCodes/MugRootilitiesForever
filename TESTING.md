@@ -1,13 +1,20 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.56.0 development package
+### 0.57.0 development package
+
+1. Save a sourced dungeon item and receive it personally with the Loot Receipt HUD off. Check /mrf dungeon pickups for the count, time and actual location, then reload. Verify that items received by another player and non-wishlist items stay out of this history.
+2. Shift-click a saved loot target and verify it leaves the active list and appears in Completed. Move the item out of your bags and confirm it stays complete. Shift-click it in Completed to reopen and verify the Wishlist entry remains.
+3. Remove a Wishlist entry after receiving it. Confirm that you can still review its earlier receipt. Turn Loot Receipt off in Modules and check that existing history remains accessible, then enable it again for new pickups.
+4. Test both themes, right-click journal source navigation, and unknown ownership counts. A receipt should not automatically complete a target.
+
+### 0.56.0 live package
 
 1. Save sourced Wishlist items for two different dungeons. Outside an instance, open /mrf dungeon targets and choose a dungeon. Inside a matching instance, verify Current dungeon and switch to All targets. Check localization where the installed journal provides translated dungeon names.
 2. Equip a target or place it in your carried bags. Verify that it leaves the open list and appears under Show owned. Move it out of carried inventory and check that it returns. Try an unavailable count and confirm the item remains visible.
 3. With the Loot Receipt HUD enabled for tracked pickups, collect a saved dungeon target. Compare the HUD and Recent tab, and click the item to open Dungeon Loot Review. Verify that a regular untracked pickup still stays out of the tracked HUD.
 4. Disable Forever Dungeon Journal and verify that already saved sources remain visible. Check the optional module states, item tooltips, and both themes.
 
-### 0.55.0 live package
+### 0.55.0 regression checks
 
 1. Open /mrf dungeon loot with a numeric item ID, then paste an item link from chat. Inspect a known dungeon boss item and a quest reward. Verify the source and gear estimate, and check that Open source lands at the selected item in Forever Dungeon Journal.
 2. Save the item to Wishlist, click it from Saved targets to reopen the source, and check that saving the same target again keeps the saved record. Test Wishlist full and with Dashboard disabled.
