@@ -6,6 +6,8 @@ M.file("meter",function()
   local current=db.pending
   local start,last,cap,level,money,view,selected,compare,enemy
   local sampleAt,sampleZone,xpCertain,moneyCertain
+  local recent={}
+  local recentWindow,checkpointInterval=300,10
   local sources,names,dead={},{},{}
   local function zone()
     local name=R(GetRealZoneText)
@@ -51,6 +53,17 @@ M.file("meter",function()
     current.zoneBreakdown=split
   end
 
+  local function checkpoint(reset)
+    if reset then recent={} end
+    if sampleZone=="Unknown area" then return end
+    local lastPoint=recent[#recent]
+    if lastPoint and sampleAt-lastPoint.at<checkpointInterval then return end
+    local point=M.liveZonePace(db.paceItem)
+    point.at,point.item=sampleAt,db.paceItem
+    recent[#recent+1]=point
+    if #recent>math.ceil(recentWindow/checkpointInterval)+2 then table.remove(recent,1) end
+  end
+
   local function sample(boundary)
     if not start then return end
     local now,area=GetTime(),zone()
@@ -82,21 +95,19 @@ M.file("meter",function()
     local gain
     if x and last and l and level then
       if l==level+1 and cap then gain=math.max(0,cap-last)+x
-      elseif l==level then
-        if x<last then return end
-        gain=x-last
-      end
+      elseif l==level and x>=last then gain=x-last end
     end
     if gain then
       local xp=xpCertain and bucket or split.unassigned
       xp.xp=xp.xp+gain
       current.xp=current.xp+gain
     end
-    if x and l then
+    if x and l and not (last and l==level and x<last) then
       if m or l~=level then cap=m end
       last,level=x,l
       xpCertain=true
     end
+    checkpoint(not stable)
   end
   local function pause()
     if start then
@@ -120,6 +131,7 @@ M.file("meter",function()
     recordZone(sampleZone)
     current.zoneBreakdown.lastZone=sampleZone
     xpCertain,moneyCertain=true,true
+    checkpoint(true)
     selected=nil
   end
   function M.liveZonePace(itemID)
@@ -136,6 +148,29 @@ M.file("meter",function()
     end
     return {name=area,active=start~=nil,seconds=bucket and bucket.elapsed or 0,
       xp=bucket and bucket.xp or 0,net=bucket and bucket.net or 0,quantity=quantity}
+  end
+
+  function M.liveRecentPace(itemID)
+    local whole=M.liveZonePace(itemID)
+    if not whole then return end
+    local result={name=whole.name,active=whole.active,seconds=0,xp=0,net=0,quantity=0,materialSeconds=0}
+    local first,materialStart
+    for _,point in ipairs(recent) do
+      if point.name==whole.name and point.at>=sampleAt-recentWindow then
+        first=first or point
+        if point.item==itemID then materialStart=materialStart or point end
+      end
+    end
+    if first then
+      result.seconds=whole.seconds-first.seconds
+      result.xp=whole.xp-first.xp
+      result.net=whole.net-first.net
+    end
+    if materialStart then
+      result.materialSeconds=whole.seconds-materialStart.seconds
+      result.quantity=whole.quantity-materialStart.quantity
+    end
+    return result
   end
 
   local function npc(guid)

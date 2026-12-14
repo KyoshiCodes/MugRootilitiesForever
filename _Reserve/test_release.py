@@ -2515,3 +2515,55 @@ tap("Material");tap("Clear pinned material");assert(not db.paceItem and shown("P
 off=boot('MRFCharacter={enabled={meter=false}}')
 off.execute(ui7+"""cmd("pace");assert(not MRFPanelFarmPace)""")
 print("0.48.0 zone pace, saved comparisons, level and material estimates, paused runs and HUD modes passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local t,xp,cash,area=0,0,1000,"West"
+function GetTime() return t end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetMoney() return cash end
+function GetRealZoneText() return area end
+cmd("pace 81");tap("Pace window");tap("Session Meter");tap("Start")
+for second=10,360,10 do
+  t=second
+  xp=xp+(t<=60 and 20 or 10)
+  cash=cash+(t<=60 and 5 or -2)
+  if t==10 then fire("CHAT_MSG_LOOT","You receive loot: item:81x8.") end
+  if t==100 then fire("CHAT_MSG_LOOT","You receive loot: item:81x2.") end
+  fire("PLAYER_XP_UPDATE")
+end
+local recent,whole=M.liveRecentPace(81),M.liveZonePace(81)
+assert(recent.seconds==300 and recent.xp==300 and recent.net==-60 and recent.quantity==2)
+assert(recent.materialSeconds==300 and whole.seconds==360 and whole.xp==420 and whole.quantity==10)
+cmd("pace");assert(shown("3600 XP/h") and shown("4200 XP/h") and shown("Whole-zone pace") and shown("24.0 items/h"))
+tap("Meter display")
+local header=M.zonePaceHUD(false)
+assert(header:find("Recent",1,true))
+cmd("pace 82")
+t=370;fire("PLAYER_XP_UPDATE")
+assert(M.liveRecentPace(82).materialSeconds==0)
+t=380;fire("CHAT_MSG_LOOT","You receive loot: item:82x2.")
+fire("PLAYER_XP_UPDATE")
+t=430;fire("PLAYER_XP_UPDATE")
+recent=M.liveRecentPace(82)
+assert(recent.materialSeconds==60 and recent.quantity==2)
+t,area=435,"East";fire("ZONE_CHANGED_NEW_AREA")
+assert(M.liveRecentPace(82).seconds==0)
+t=505;fire("PLAYER_XP_UPDATE")
+assert(M.liveRecentPace(82).seconds==70)
+t,area=510,"West";fire("ZONE_CHANGED_NEW_AREA")
+assert(M.liveRecentPace(82).seconds==0 and M.liveZonePace(82).seconds==430)
+MRFPanelFarmPace:Hide()
+cmd("meter");tap("Pause")
+t=900;tap("Resume")
+assert(M.liveRecentPace(82).seconds==0 and M.liveZonePace(82).seconds==430)
+""")
+print("0.49.0 rolling recent pace, receipt windows, comparisons and zone and pause resets passed.")

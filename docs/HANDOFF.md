@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.47.0 is live with a verified 0.46.0 backup. Keep 0.48.0 separate until requested.
+0.48.0 is live with a verified 0.47.0 backup. Keep 0.49.0 separate until requested.
+
+0.49.0 adds a Recent visit option in /mrf pace. Runtime checkpoints every ten seconds retain at most the five-minute window plus a small margin. Rates use actual sampled duration in the same visit and require a minute of evidence. The window resets when a zone transition makes attribution uncertain or when recording resumes. Pausing freezes the view and hides ETAs. Pinned material receipts use independent matching checkpoints. The optional Zone pace HUD follows the chosen window. Verify continued play, zone changes and HUD layout with TESTING.md.
 
 0.48.0 adds /mrf pace. It reads the current or paused Session Meter run and uses the measured bucket for its latest zone. Hourly rates need 60 seconds of measured time, and estimates require an active run and a positive relevant rate. Paused, maximum-level and unavailable bag data receive their own states. The pane can pin one material per character and compare against saved Farm Zones data. Meter display can reuse the existing Session Meter HUD for a compact zone view. Verify actual XP changes, receipt counts and HUD layout with TESTING.md.
 

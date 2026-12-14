@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.48.0 · WoW Forever · interface 16001**
+**0.49.0 · WoW Forever · interface 16001**
+
+### New in 0.49.0
+
+Choose **Recent visit** under **Pace window** in **/mrf pace** to compare your last five minutes of measured activity with your whole-zone pace and saved runs. The existing Zone pace HUD follows that selection. The recent window starts fresh when you change zones or resume recording, and it shows rates after one minute. A newly pinned material may need a separate minute before its recent rate is available.
 
 ### New in 0.48.0
 

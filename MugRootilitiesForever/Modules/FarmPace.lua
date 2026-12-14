@@ -60,14 +60,16 @@ M.file("meter",function()
   end
 
   local function pace()
-    local data=M.liveZonePace(db.paceItem)
+    local readPace=db.recentPace and M.liveRecentPace or M.liveZonePace
+    local data=readPace(db.paceItem)
     if not data then return end
     if data.seconds>=minSeconds then
       local factor=3600/data.seconds
       data.xpRate=data.xp*factor
       data.goldRate=data.net*factor/10000
-      data.itemRate=data.quantity*factor
     end
+    local itemSeconds=data.materialSeconds or data.seconds
+    if itemSeconds>=minSeconds then data.itemRate=data.quantity*3600/itemSeconds end
     data.levelETA=nextLevel(data.active,data.xpRate)
     if db.paceItem then data.materialETA=materialGoal(data.active,data.itemRate) end
     return data
@@ -76,7 +78,7 @@ M.file("meter",function()
   function M.zonePaceHUD(folded)
     local data=folded and M.liveZonePace() or pace()
     if not data then return "Zone pace",{} end
-    local header=(data.active and "" or "Paused    •    ")..data.name
+    local header=(data.active and "" or "Paused    •    ")..(db.recentPace and "Recent    •    " or "")..data.name
     if folded then return header,{} end
     local lines={
       M.icon(134939)..formatRate(data.xpRate,"%.0f XP/h").."    •    "..data.levelETA,
@@ -116,7 +118,12 @@ M.file("meter",function()
       "Change the view on the existing Session Meter HUD.",function()
         db.zonePace=not db.zonePace or nil
         M.renderMeter()
-      end}}
+      end},
+      {"Pace window    •    "..(db.recentPace and "Recent visit" or "Whole zone"),
+        "Use up to five minutes from this visit or combine all visits in this run.",function()
+          db.recentPace=not db.recentPace or nil
+          M.renderMeter()
+        end}}
     local data=pace()
     if not data then
       rows[#rows+1]={"No active or paused session","Open Session Meter to start recording.",function()
@@ -140,8 +147,20 @@ M.file("meter",function()
       local count=#saved.runs
       rows[#rows+1]={"Saved zone pace    •    "..count..(count==1 and " run" or " runs"),details}
     else rows[#rows+1]={"No saved baseline for this zone","Save a qualifying session to build a comparison."} end
+    if db.recentPace then
+      local whole=M.liveZonePace(db.paceItem)
+      local details="One minute of measured time is needed."
+      if whole.seconds>=minSeconds then
+        local factor=3600/whole.seconds
+        details=("%.0f XP/h    •    %.2fg net/h"):format(whole.xp*factor,whole.net*factor/10000)
+        if db.paceItem then details=details..("    •    %.1f items/h"):format(whole.quantity*factor) end
+      end
+      rows[#rows+1]={"Whole-zone pace",details}
+    end
     local top=data.name..("    •    %.1f min measured"):format(data.seconds)..(data.active and "" or "    •    Paused")
-    return rows,top,"Rates use this run's measured time in the zone. Estimates depend on your current pace."
+    local foot=db.recentPace and "Recent pace starts fresh after resuming or changing zones."
+      or "Rates combine measured time across visits to this zone."
+    return rows,top,foot
   end
 
   function M.farmPaceOpen(itemID)

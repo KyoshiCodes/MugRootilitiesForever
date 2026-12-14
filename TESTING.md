@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.48.0 development package
+### 0.49.0 development package
+
+1. Start Session Meter and choose Recent visit in /mrf pace. Check that the view starts without a rate, then shows one after a minute. Observe a session longer than five minutes and check that older gains drop out of the recent view.
+2. Compare Recent visit with Whole zone and the saved baseline. Change zones and return. Pause and resume. Confirm that the recent rate warms up again and the whole-zone totals are still available.
+3. Pin a new material during a session, confirm its recent rate warms up separately, and verify its estimate after looting. Use Zone pace on the HUD and verify the selected window, folding and both themes.
+
+### 0.48.0 live package
 
 1. Start Session Meter and open /mrf pace. Check that rates appear after one minute, and compare them with a known XP gain and gold balance change. Pause the run and verify that recorded rates stay visible while estimates suspend.
 2. Cross into a different zone and return. Verify that the new location begins its own sample and that your earlier measurements return when you re-enter the original zone. Compare the live values with a saved run.
 3. Pin a material with a Bag Desk shortage. Loot it, then fill its goal or spend some units. Verify the rate, ETA and fulfilled state. Try an item without a Bag Desk goal and a character with no available next level.
 4. Choose Zone pace under Meter display. Verify the existing Session Meter HUD, folding and both themes, then switch back to Session totals.
 
-### 0.47.0 live package
+### 0.47.0 regression checks
 
 1. Start Session Meter, spend at least a minute in each of two zones, and gain XP or gold in both. Save the run and check Zones plus /mrf farm zones. Confirm each zone uses its own time and totals.
 2. Pause, travel to another zone, resume, and later return to the first area. Check that pause time is excluded and visits to the same zone combine. Check Unassigned transitions against the whole-run totals when crossing a map boundary.
