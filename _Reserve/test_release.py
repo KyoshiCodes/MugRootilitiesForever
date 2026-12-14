@@ -2875,3 +2875,57 @@ cmd("dungeon loot invalid");assert(shown("Choose an item"))
 off=boot('MRFCharacter={enabled={plan=false}}')
 off.execute(ui7+"""cmd("dungeon loot 42");assert(not MRFPanelDungeonLoot)""")
 print("0.55.0 dungeon loot source, item data refresh, tracked links, combat and optional providers passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local name,kind="City","none"
+local owned,wear={[41]=0,[42]=1,[44]=0},nil
+function GetInstanceInfo() return name,kind end
+function GetInventoryItemID(_,slot) return slot==16 and wear or nil end
+C_Item.GetItemInfo=function(id) return "Item "..id,"item:"..id end
+C_Item.GetItemCount=function(id) return owned[id] end
+C_Timer.After=function(delay,fn) if delay<1 then fn() end end
+local opened
+ForeverDungeonJournal_NS={
+  LocalizeDungeonName=function(zone) return zone=="Maraudon" and "Maraudon local" or zone end,
+  OpenItemSource=function(id) opened=id;return true end
+}
+assert(M.addWish(41,"Boss A","Maraudon","Dungeon Journal"))
+assert(M.addWish(42,"Boss B","Maraudon","Dungeon Journal"))
+assert(M.addWish(43,"Quest A","Maraudon","Dungeon Journal"))
+assert(M.addWish(44,"Boss C","Wailing Caverns","Dungeon Journal"))
+assert(M.addWish(45,"Tracked hunt","Maraudon"))
+cmd("dungeon targets")
+assert(shown("Maraudon local") and shown("1 needed") and shown("1 to check"))
+tap("Maraudon local")
+assert(shown("Item 41") and shown("Item 43") and shown("Count unavailable"))
+assert(not shown("Item 42") and not shown("Item 45"))
+tap("Show owned");assert(shown("Item 42") and shown("Owned ×1"))
+name,kind="Maraudon local","party"
+cmd("dungeon targets")
+tap("Hide owned");assert(shown("Item 41") and not shown("Item 44"))
+wear=41;fire("PLAYER_EQUIPMENT_CHANGED")
+assert(not shown("Item 41"))
+tap("Show owned");assert(shown("Equipped"))
+tap("Item 43","RightButton");assert(opened==43 and not MRFPanelDungeonTargets:IsShown())
+cmd("dungeon targets");tap("All targets");assert(shown("Item 44"))
+MRFPanelDungeonTargets:Hide()
+local db=MRFCharacter.receipt
+db.hud,db.goalsOnly=true,true
+fire("CHAT_MSG_LOOT","You receive loot: item:90.")
+assert(not MRFLootReceipt:IsShown())
+fire("CHAT_MSG_LOOT","You receive loot: item:41.")
+assert(MRFLootReceipt:IsShown() and shown("Dungeon target"))
+cmd("receipt");tap("Item 41")
+assert(MRFPanelDungeonLoot:IsShown())
+""")
+off=boot('MRFCharacter={enabled={home=false}}')
+off.execute(ui7+"""cmd("dungeon targets");assert(MRFPanelDungeonTargets:IsShown() and not M.dungeonTarget(41))""")
+print("0.56.0 dungeon target scopes, ownership, journal navigation and tracked receipts passed.")

@@ -1,0 +1,155 @@
+local _,M=...
+local R=M.read
+M.file("plan",function()
+  local view,chosen,scheduling
+  local db=MRFCharacter
+
+  function M.dungeonTarget(id)
+    local hub=M.active.home and db.hub
+    local wish=hub and hub.wishes and hub.wishes[id]
+    if wish and wish.provider=="Dungeon Journal" and type(wish.zone)=="string" then return wish end
+  end
+
+  local function instance()
+    local name,kind=R(GetInstanceInfo)
+    if kind=="party" or kind=="raid" then return name end
+  end
+
+  local function zoneLabel(zone)
+    local journal=ForeverDungeonJournal_NS
+    local name=type(journal)=="table" and R(journal.LocalizeDungeonName,zone)
+    return type(name)=="string" and name~="" and name or zone
+  end
+
+  local function targets(current)
+    local list,groups={},{}
+    local hub=M.active.home and db.hub
+    local wishes=hub and hub.wishes or {}
+    local equipped={}
+    for slot=1,19 do
+      local id=R(GetInventoryItemID,"player",slot)
+      if id then equipped[id]=true end
+    end
+    local count=C_Item and C_Item.GetItemCount or GetItemCount
+    for id in pairs(wishes) do
+      local wish=M.dungeonTarget(id)
+      if wish then
+        local n=R(count,id,false)
+        local worn=equipped[id]
+        local owned=worn or type(n)=="number" and n>0
+        local state=worn and "Equipped" or owned and ("Owned ×"..n) or type(n)=="number" and "Needed" or "Count unavailable"
+        local rank=owned and 3 or type(n)=="number" and 1 or 2
+        local zone=wish.zone
+        local group=groups[zone]
+        if not group then
+          group={name=zoneLabel(zone),known=0,unknown=0,owned=0}
+          groups[zone]=group
+        end
+        if owned then group.owned=group.owned+1
+        elseif rank==1 then group.known=group.known+1
+        else group.unknown=group.unknown+1 end
+        list[#list+1]={id=id,wish=wish,rank=rank,state=state,group=group,
+          here=current and (current==zone or current==group.name)}
+      end
+    end
+    return list,groups
+  end
+
+  local function groupRows(groups)
+    local keys={}
+    for zone in pairs(groups) do keys[#keys+1]=zone end
+    table.sort(keys,function(a,b)
+      if groups[a].name==groups[b].name then return a<b end
+      return groups[a].name<groups[b].name
+    end)
+    local rows={}
+    for _,zone in ipairs(keys) do
+      local group=groups[zone]
+      rows[#rows+1]={M.icon(134939)..group.name,("%d needed    •    %d to check    •    %d owned"):format(
+        group.known,group.unknown,group.owned),function() chosen=zone; view.select(2) end}
+    end
+    return rows
+  end
+
+  local function build(v)
+    local rows={}
+    local current=instance()
+    local all,groups=targets(current)
+    v.mode:SetText(db.dungeonTargetsOwned and "Hide owned" or "Show owned")
+    if chosen and not groups[chosen] then chosen=nil end
+    v.mode:SetShown(v.tab~=2 or chosen~=nil)
+    if not M.active.home then
+      return {{"Enable Dashboard for Wishlist targets","Use Review loot to inspect an individual item."}},
+        "Dungeon targets"
+    end
+    if v.tab==2 and not chosen then
+      rows=groupRows(groups)
+      if #rows==0 then rows[1]={"No dungeon sources saved","Review an item and save it to Wishlist with its journal source."} end
+      return rows,"Choose a dungeon","Each row counts the saved items for that dungeon."
+    end
+    if v.tab==2 then
+      rows[1]={"Choose another dungeon",groups[chosen].name,function() chosen=nil; v.select(2) end}
+    end
+    local first=#rows
+    local filtered={}
+    for _,entry in ipairs(all) do
+      local scope=v.tab==3 or v.tab==2 and entry.wish.zone==chosen or v.tab==1 and entry.here
+      if scope and (entry.rank<3 or db.dungeonTargetsOwned) then
+        local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.id)
+        entry.name,entry.link,entry.icon=name or ("Item #"..entry.id),link,icon
+        filtered[#filtered+1]=entry
+      end
+    end
+    table.sort(filtered,function(a,b)
+      if a.rank~=b.rank then return a.rank<b.rank end
+      if a.name~=b.name then return a.name<b.name end
+      return a.id<b.id
+    end)
+    for _,entry in ipairs(filtered) do
+      local detail=entry.state.."    •    "..entry.group.name.."    •    "..(entry.wish.detail or "Journal source")
+      rows[#rows+1]={M.icon(entry.icon)..entry.name,detail,function(mouse)
+        if mouse=="RightButton" then
+          if M.openDungeonItemSource(entry.id) then v.frame:Hide() end
+        else v.frame:Hide(); M.dungeonLootOpen(entry.id) end
+      end,detail,link=entry.link}
+    end
+    if #rows==first then
+      if v.tab==1 and not current then
+        rows[#rows+1]={"Outside a dungeon","Choose a dungeon to check its loot targets.",function() v.select(2) end}
+      elseif not next(groups) then
+        rows[#rows+1]={"No dungeon sources saved","Review an item and save it to Wishlist with its journal source."}
+      else rows[#rows+1]={"No matching targets","Choose Show owned or select a different dungeon."} end
+    end
+    local title=v.tab==1 and (current or "Current dungeon") or v.tab==2 and groups[chosen].name or "All dungeon targets"
+    return rows,title.."    •    "..#filtered.." shown","Click to review gear. Right-click for the journal source."
+  end
+
+  function M.dungeonTargetsOpen()
+    if not view then
+      view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets"},build)
+      view.mode=M.btn(view.frame,276,489,102,"Open only",function()
+        db.dungeonTargetsOwned=not db.dungeonTargetsOwned or nil
+        view.page=1
+        view.refresh()
+      end)
+      M.btn(view.frame,382,489,102,"Review loot",function() view.frame:Hide(); M.dungeonLootOpen() end)
+      M.btn(view.frame,488,489,102,"Dungeon prep",function() view.frame:Hide(); M.fieldGuide(3) end)
+      local events=CreateFrame("Frame")
+      for _,event in ipairs({"BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","GET_ITEM_INFO_RECEIVED"}) do
+        events:RegisterEvent(event)
+      end
+      events:SetScript("OnEvent",function(_,event,id)
+        if event=="GET_ITEM_INFO_RECEIVED" and not M.dungeonTarget(id) then return end
+        if not view.frame:IsVisible() or scheduling then return end
+        if not (C_Timer and C_Timer.After) then view.refresh(); return end
+        scheduling=true
+        C_Timer.After(0,function()
+          scheduling=false
+          if view.frame:IsVisible() then view.refresh() end
+        end)
+      end)
+    end
+    chosen=nil
+    view.open(instance() and 1 or 2)
+  end
+end)

@@ -40,12 +40,25 @@ M.file("receipt",function()
     else M.say("Enable Bag Desk to open this item.") end
   end
 
+  local function dungeonTarget(id)
+    if M.dungeonTarget then return M.dungeonTarget(id) end
+  end
+
+  local function openPickup(id)
+    if dungeonTarget(id) and M.dungeonLootOpen then
+      if view then view.frame:Hide() end
+      M.dungeonLootOpen(id)
+    else jumpPack(1,id) end
+  end
+
   local function eligible(entries,targets)
-    local list={}
+    local pinned,other={},{}
     for _,entry in ipairs(entries) do
-      if not db.goalsOnly or targets[entry.id] then list[#list+1]=entry end
+      if dungeonTarget(entry.id) then pinned[#pinned+1]=entry
+      elseif not db.goalsOnly or targets[entry.id] then other[#other+1]=entry end
     end
-    return list
+    for _,entry in ipairs(other) do pinned[#pinned+1]=entry end
+    return pinned
   end
 
   local function paintReceipt(targets)
@@ -63,6 +76,8 @@ M.file("receipt",function()
         local target=targets[entry.id]
         local note,fraction=entry.zone,nil
         if target then note,fraction=progress(entry.id,target.want) end
+        local wish=dungeonTarget(entry.id)
+        if wish then note="Dungeon target    •    "..(target and note or wish.zone) end
         row.note:SetText(note)
         row.fill:SetShown(fraction and fraction>0 or false)
         if fraction and fraction>0 then row.fill:SetWidth(294*fraction) end
@@ -117,7 +132,7 @@ M.file("receipt",function()
       M.paint(fill,.84,.69,.32,.9)
       row.fill=fill
       controls[i]=row
-      button:SetScript("OnClick",function() if row.entry then jumpPack(1,row.entry.id) end end)
+      button:SetScript("OnClick",function() if row.entry then openPickup(row.entry.id) end end)
       button:SetScript("OnEnter",function()
         if not row.entry then return end
         GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
@@ -180,9 +195,11 @@ M.file("receipt",function()
     if v.tab==1 then
       for _,entry in ipairs(history) do
         local target=targets[entry.id]
+        local wish=dungeonTarget(entry.id)
         local note=target and progress(entry.id,target.want) or "No Bag Desk target"
+        if wish then note="Dungeon target    •    "..(target and note or wish.zone) end
         rows[#rows+1]={label(entry.id).."    +"..entry.n,entry.when.."    •    "..entry.zone.."    •    "..note,
-          function() jumpPack(1,entry.id) end,nil,link=entry.link}
+          function() openPickup(entry.id) end,wish and wish.detail,link=entry.link}
       end
       if #rows==0 then rows[1]={"No personal loot received","Pick up an item to start the recent history."} end
       return rows,"Recent personal loot    •    "..#history.." / "..limit,"Goal totals use current bag counts. The history clears when you reload."
@@ -201,7 +218,7 @@ M.file("receipt",function()
       if not db.hud then visible=false; M.hudShow(strip,false) end
     end}
     rows[2]={"Display    •    "..(db.goalsOnly and "Tracked pickups" or "All personal loot"),
-      "The Recent tab shows all personal item receipts.",function() db.goalsOnly=not db.goalsOnly; paintReceipt(targets) end}
+      "Tracked pickups include Bag Desk goals and saved dungeon loot targets.",function() db.goalsOnly=not db.goalsOnly; paintReceipt(targets) end}
     rows[3]={"Display time    •    "..db.seconds.." sec","Click to cycle 4, 6 and 10 seconds.",function()
       db.seconds=db.seconds==4 and 6 or db.seconds==6 and 10 or 4
     end}

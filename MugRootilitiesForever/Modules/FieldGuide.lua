@@ -36,6 +36,7 @@ M.file("plan",function()
     local p=roles[id]
     local list={}
     v.planner:SetText(v.tab==3 and "Review loot" or "Planner")
+    v.refreshButton:SetText(v.tab==3 and "Loot targets" or "Refresh")
     local top=M.classBadge(id,name).."    •    "..role.."    •    Level "..UnitLevel("player")
     local footer="Suggestions follow the previewed build. Check trained ranks, form and group assignments."
     local function row(title,detail,fn) list[#list+1]={title,detail,fn,detail} end
@@ -132,7 +133,9 @@ M.file("plan",function()
         view.frame:Hide()
         if view.tab==3 then M.dungeonLootOpen() else M.planOpen() end
       end)
-      M.btn(view.frame,450,489,140,"Refresh",view.refresh)
+      view.refreshButton=M.btn(view.frame,450,489,140,"Refresh",function()
+        if view.tab==3 then view.frame:Hide(); M.dungeonTargetsOpen() else view.refresh() end
+      end)
     end
     view.open(tab or 1)
   end

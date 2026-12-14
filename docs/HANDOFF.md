@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.54.0 is live with a verified 0.53.0 backup. Keep 0.55.0 separate until requested.
+0.55.0 is live with a verified 0.54.0 backup. Keep 0.56.0 separate until requested.
+
+0.56.0 adds /mrf dungeon targets and a Loot targets button in Dungeon Prep. It reads saved Dungeon Journal Wishlist annotations and groups them by stored source name. Current dungeon matches the client instance name against the saved or journal-localized name. Choose dungeon remains available when an instance name is ambiguous or a different dungeon is planned. Equipped and carried items are hidden by default. Tracked Loot Receipt includes matching personal pickups and links to Loot Review. Verify live localization, ownership refresh and actual receipts using TESTING.md.
 
 0.55.0 adds /mrf dungeon loot and Review loot in Dungeon Prep. Paste an item link or type an ID to look up an optional source and use the existing equipped-gear comparison. The installed Forever Dungeon Journal 3.0.9 exposes GetItemSource and OpenItemSource from Systems/ItemSource.lua. MRF checks the functions, defers source lookup in combat, and never stores provider rows. Save to Wishlist stores plain source details and a provider label, preserving existing entries. Validate native journal navigation, caching and layout in TESTING.md.
 

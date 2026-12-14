@@ -1,13 +1,20 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.55.0 development package
+### 0.56.0 development package
+
+1. Save sourced Wishlist items for two different dungeons. Outside an instance, open /mrf dungeon targets and choose a dungeon. Inside a matching instance, verify Current dungeon and switch to All targets. Check localization where the installed journal provides translated dungeon names.
+2. Equip a target or place it in your carried bags. Verify that it leaves the open list and appears under Show owned. Move it out of carried inventory and check that it returns. Try an unavailable count and confirm the item remains visible.
+3. With the Loot Receipt HUD enabled for tracked pickups, collect a saved dungeon target. Compare the HUD and Recent tab, and click the item to open Dungeon Loot Review. Verify that a regular untracked pickup still stays out of the tracked HUD.
+4. Disable Forever Dungeon Journal and verify that already saved sources remain visible. Check the optional module states, item tooltips, and both themes.
+
+### 0.55.0 live package
 
 1. Open /mrf dungeon loot with a numeric item ID, then paste an item link from chat. Inspect a known dungeon boss item and a quest reward. Verify the source and gear estimate, and check that Open source lands at the selected item in Forever Dungeon Journal.
 2. Save the item to Wishlist, click it from Saved targets to reopen the source, and check that saving the same target again keeps the saved record. Test Wishlist full and with Dashboard disabled.
 3. Review an uncached item and a journal-unknown item. Disable Forever Dungeon Journal and confirm cached comparisons and Wishlist still work. Try in combat and verify the journal lookup defers until combat ends.
 4. Open Review loot from Dungeon Prep and try both themes. Check the item tooltip, long source labels and two-handed or off-hand comparison messages.
 
-### 0.54.0 live package
+### 0.54.0 regression checks
 
 1. Carry the same item in two bags. Open /mrf bag locations and search by name or ID. Check each slot and count, cycle the bag filter, and Shift-click the item from the Carried tab.
 2. With the default bag UI, locate a stack in separate bags and combined bags. Repeat with ElvUI. Verify that the outline clears after moving an item, closing the bags, or waiting eight seconds.

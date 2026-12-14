@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.55.0 · WoW Forever · interface 16001**
+**0.56.0 · WoW Forever · interface 16001**
+
+### New in 0.56.0
+
+Open **/mrf dungeon targets** or **Loot targets** in Dungeon Prep. The list shows Wishlist items with a Dungeon Journal source. It starts with your current dungeon when available, and you can choose a dungeon before entering or view all targets. Owned and equipped items are hidden by default. Use **Show owned** to include them. Unavailable counts stay visible for review.
+
+Pick up a saved dungeon target and it will appear in Loot Receipt, including when the optional HUD is set to tracked pickups. Click the receipt or target row to review the item. Right-click a target row to open its source in the journal.
 
 ### New in 0.55.0
 

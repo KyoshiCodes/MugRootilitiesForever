@@ -109,6 +109,7 @@ M.file("plan",function()
     if not view then
       local f=M.panel("DungeonLoot","Dungeon loot review",344)
       view={frame=f}
+      M.btn(f,443,13,126,"Loot targets",function() f:Hide(); M.dungeonTargetsOpen() end)
       M.flat(f,22,57,560):SetText("Item ID or item link")
       view.input=M.entry(f,22,78,405,512)
       view.input:SetScript("OnEnterPressed",choose)
