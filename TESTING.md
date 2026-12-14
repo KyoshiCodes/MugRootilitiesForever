@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.58.0 development package
+### 0.59.0 development package
+
+1. Save several journal targets across at least two dungeons. In Dungeon Targets → Choose dungeon, cycle By status, Leveling, and PvP score. Verify alphabetical and gear ordering, and hover to check the best item and replaced gear.
+2. Include an owned target, a completed target, an uncached item, a level-locked item and a target with unknown ownership. Verify only confirmed needed items with positive estimates influence dungeon rank. Check sorting on equip, after the cache fills, and during and after combat.
+3. Open a target on a later page and use Loot targets from Loot Review. Verify the previous dungeon, tab, page, and ordering return. Repeat from Pickups.
+4. Check labels and tooltips in both themes.
+
+### 0.58.0 live package
 
 1. Save several Dungeon Journal items, including two comparable items and one unavailable or level-locked item. Toggle By status, Leveling, and PvP score. Check signed estimates and compare the ordering against Dungeon Loot Review.
 2. Test a pair of rings with different Stamina and primary stats. Confirm that a PvP-sorted row carries the PvP slot choice into Loot Review. Change equipped gear and verify the list recalculates.
 3. Check that cached and unsupported items remain visible, ranked modes suspend in combat and resume afterwards, and Show owned and Completed still work. Reload in both themes and verify the selected order persists.
 
-### 0.57.0 live package
+### 0.57.0 regression checks
 
 1. Save a sourced dungeon item and receive it personally with the Loot Receipt HUD off. Check /mrf dungeon pickups for the count, time and actual location, then reload. Verify that items received by another player and non-wishlist items stay out of this history.
 2. Shift-click a saved loot target and verify it leaves the active list and appears in Completed. Move the item out of your bags and confirm it stays complete. Shift-click it in Completed to reopen and verify the Wishlist entry remains.

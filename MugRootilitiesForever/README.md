@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.58.0 · WoW Forever · interface 16001**
+**0.59.0 · WoW Forever · interface 16001**
+
+### New in 0.59.0
+
+In **Dungeon Targets → Choose dungeon**, select **Leveling** or **PvP score** to put the dungeon with the strongest needed Wishlist item first. Each row shows how many needed items improve the score, how many could not be scored, and how many have unknown ownership. Hover to see the best item and what it would replace. The ranking uses your current equipment and saved Journal targets. Click a dungeon to see its full list.
+
+When you open a target or recent pickup in **Loot Review**, the **Loot targets** button returns to the same view and page.
 
 ### New in 0.58.0
 

@@ -2,7 +2,7 @@ local _,M=...
 local R=M.read
 M.file("plan",function()
   local view,itemID,source,sourceMessage,resolvedLink,pendingSource
-  local compareKind=1
+  local compareKind,returnToTargets=1,nil
   local maxItemID=99999999
 
   local function provider()
@@ -107,12 +107,15 @@ M.file("plan",function()
     render()
   end
 
-  function M.dungeonLootOpen(input,kind)
-    compareKind=kind or 1
+  function M.dungeonLootOpen(input,kind,onReturn)
+    compareKind,returnToTargets=kind or 1,onReturn
     if not view then
       local f=M.panel("DungeonLoot","Dungeon loot review",344)
       view={frame=f}
-      M.btn(f,443,13,126,"Loot targets",function() f:Hide(); M.dungeonTargetsOpen() end)
+      M.btn(f,443,13,126,"Loot targets",function()
+        f:Hide()
+        if returnToTargets then returnToTargets() else M.dungeonTargetsOpen() end
+      end)
       M.flat(f,22,57,560):SetText("Item ID or item link")
       view.input=M.entry(f,22,78,405,512)
       view.input:SetScript("OnEnterPressed",choose)

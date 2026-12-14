@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.57.0 is live with a verified 0.56.0 backup. Keep 0.58.0 separate until requested.
+0.58.0 is live with a verified 0.57.0 backup. Keep 0.59.0 separate until requested.
+
+0.59.0 extends Leveling and PvP modes to Choose dungeon. Ranks use the strongest positive estimate from known-unowned, incomplete Wishlist journal entries. Counts show positive, unscored and unknown-ownership entries. Hover for the highest scoring item and replacement gear. Loot Review returns to the originating Dungeon Targets tab, scope and page. Verify native cache refresh, both themes and actual replacement items with TESTING.md.
 
 0.58.0 adds a per-character ordering control to active Dungeon Targets. Leveling and PvP reuse the slot-aware gear comparator and the character's manual or talent-aware stat priority. Missing comparisons stay below scored items. Scores suspend in combat and refresh on gear, talent and cache updates. The PvP sort opens Dungeon Loot Review using the same slot decision. Validate actual item caching, appearance in both themes and same-slot comparisons using TESTING.md.
 

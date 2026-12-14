@@ -3009,7 +3009,7 @@ end
 MRFCharacter.gearPriority="Agility"
 for id=91,95 do assert(M.addWish(id,"Boss","Maraudon","Dungeon Journal")) end
 cmd("dungeon targets")
-assert(not position("By status"))
+assert(position("By status"))
 tap("All targets")
 tap("By status")
 assert(position("Ring 91")<position("Ring 92"))
@@ -3037,3 +3037,69 @@ tap("All targets");tap("PvP score");assert(position("By status") and not positio
 saved_order=boot('MRFCharacter={dungeonTargetOrder=3}')
 saved_order.execute(ui7+"""cmd("dungeon targets");tap("All targets");tap("PvP score");assert(MRFCharacter.dungeonTargetOrder==1)""")
 print("0.58.0 dungeon target gear ranking, PvP slot handoff, combat and refresh passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function visible(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i,frame end
+  end
+end
+local combat,cached=false,false
+function InCombatLockdown() return combat end
+C_Timer.After=function(delay,fn) if delay<1 then fn() end end
+local function key(item) return tonumber(item) or tonumber((item or ""):match("item:(%d+)")) end
+C_Item.GetItemInfo=function(item)
+  local id=key(item)
+  if id==109 and not cached then return end
+  return "Gear "..id,"item:"..id
+end
+C_Item.GetItemCount=function(id)
+  if id==106 then return end
+  return id==105 and 1 or 0
+end
+local estimates={[101]={2,12},[102]={7,3},[103]={1,1},[104]={25,25},[105]={30,30},[106]={35,35},[109]={40,40}}
+M.rewardComparison=function(id,link,priority,kind)
+  local p=estimates[id]
+  if p then return {rank=p[kind],a=p[1],b=p[2],replaces="Worn gear",changes=""} end
+  return nil,"Requires level 65"
+end
+assert(M.addWish(101,"Boss","Alpha","Dungeon Journal"))
+assert(M.addWish(109,"Boss","Alpha","Dungeon Journal"))
+for _,id in ipairs({102,103,104,105,106,107,110,111,112}) do
+  assert(M.addWish(id,"Boss","Zulu","Dungeon Journal"))
+end
+MRFCharacter.hub.wishes[104].done=true
+assert(M.addWish(108,"Boss","Beta","Dungeon Journal"))
+cmd("dungeon targets")
+assert(visible("Alpha")<visible("Zulu"))
+tap("By status")
+assert(visible("Zulu")<visible("Alpha"))
+assert(visible("2 positive") and visible("4 unscored") and visible("1 to check"))
+local tooltip
+GameTooltip.SetOwner=function() end
+GameTooltip.SetText=function() end
+GameTooltip.AddLine=function(_,text) tooltip=text end
+GameTooltip.Show=function() end
+local _,zulu=visible("Zulu")
+zulu.parent.scripts.OnEnter()
+assert(tooltip:find("Best target: Gear 102",1,true) and tooltip:find("1 owned",1,true) and tooltip:find("1 complete",1,true))
+tap("Leveling")
+assert(visible("Alpha")<visible("Zulu"))
+tap("Zulu");tap("Next")
+assert(visible("2 / 2") and visible("Gear 112"))
+tap("Gear 112");tap("Loot targets")
+assert(visible("2 / 2") and visible("Gear 112") and visible("PvP score"))
+cmd("dungeon targets")
+cached=true;fire("GET_ITEM_INFO_RECEIVED",109)
+assert(visible("+40.0") and visible("Alpha")<visible("Zulu"))
+combat=true;fire("PLAYER_REGEN_DISABLED")
+assert(not visible("+40.0") and visible("Scores resume after combat"))
+combat=false;fire("PLAYER_REGEN_ENABLED")
+assert(visible("+40.0"))
+MRFCharacter.dungeonPickupHistory={{id=102,quantity=2,where="Zulu",source="Zulu",when="Today"}}
+cmd("dungeon pickups");tap("Gear 102");tap("Loot targets")
+assert(visible("Dungeon target pickup history") and visible("Received in Zulu"))
+""")
+print("0.59.0 dungeon overview ranking, eligibility, tooltips and review return passed.")

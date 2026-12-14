@@ -70,20 +70,73 @@ M.file("plan",function()
     return list,groups
   end
 
-  local function groupRows(groups)
+  local function itemData(entry)
+    local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.id)
+    entry.name,entry.link,entry.icon=name or ("Item #"..entry.id),link,icon
+  end
+
+  local function evaluate(entry,priority,kind)
+    if not entry.link then entry.reason="Waiting for item data"; return end
+    local comparison,reason=M.rewardComparison(entry.id,entry.link,priority,kind)
+    entry.score=comparison and comparison.rank
+    entry.reason=comparison and ("Replaces "..comparison.replaces) or reason
+  end
+
+  local function groupRows(groups,all,priority,kind)
+    if priority then
+      for _,entry in ipairs(all) do
+        if entry.rank==1 then
+          itemData(entry)
+          evaluate(entry,priority,kind)
+          local group=entry.group
+          if entry.score==nil then group.unscored=(group.unscored or 0)+1
+          elseif entry.score>0 then
+            group.upgrades=(group.upgrades or 0)+1
+            local best=group.best
+            if not best or entry.score>best.score or entry.score==best.score and entry.id<best.id then
+              group.best=entry
+            end
+          end
+        end
+      end
+    end
     local keys={}
     for zone in pairs(groups) do keys[#keys+1]=zone end
     table.sort(keys,function(a,b)
-      if groups[a].name==groups[b].name then return a<b end
-      return groups[a].name<groups[b].name
+      local x,y=groups[a],groups[b]
+      if priority then
+        local bestA,bestB=x.best and x.best.score or 0,y.best and y.best.score or 0
+        if bestA~=bestB then return bestA>bestB end
+        if x.upgrades~=y.upgrades then return (x.upgrades or 0)>(y.upgrades or 0) end
+        if x.known~=y.known then return x.known>y.known end
+      end
+      if x.name==y.name then return a<b end
+      return x.name<y.name
     end)
     local rows={}
     for _,zone in ipairs(keys) do
       local group=groups[zone]
-      rows[#rows+1]={M.icon(134939)..group.name,("%d needed    •    %d to check    •    %d owned    •    %d complete"):format(
-        group.known,group.unknown,group.owned,group.completed),function() chosen=zone; view.select(2) end}
+      local title=M.icon(134939)..group.name
+      local counts=("%d needed    •    %d to check    •    %d owned    •    %d complete"):format(
+        group.known,group.unknown,group.owned,group.completed)
+      local note,tooltip=counts,counts
+      if priority then
+        note=("%d positive    •    %d unscored    •    %d to check"):format(
+          group.upgrades or 0,group.unscored or 0,group.unknown)
+        tooltip=note.."\n"..counts
+        if group.best then
+          title=title..("    |cff90d470%+.1f|r"):format(group.best.score)
+          tooltip=tooltip.."\nBest target: "..group.best.name.."    •    "..group.best.reason
+        end
+      end
+      rows[#rows+1]={title,note,function() chosen=zone; view.select(2) end,tooltip}
     end
     return rows
+  end
+
+  local function review(id,kind)
+    view.frame:Hide()
+    M.dungeonLootOpen(id,kind,view.resume)
   end
 
   local function historyRows()
@@ -92,7 +145,7 @@ M.file("plan",function()
       local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,record.id)
       rows[#rows+1]={M.icon(icon)..(name or ("Item #"..record.id)).."    +"..record.quantity,
         record.when.."    •    Received in "..record.where,function()
-          view.frame:Hide(); M.dungeonLootOpen(record.id)
+          review(record.id)
         end,"Wishlist source    •    "..record.source,link=link}
     end
     if #rows==0 then rows[1]={"No recorded target pickups","Loot Receipt records personal pickups for saved dungeon targets."} end
@@ -110,8 +163,8 @@ M.file("plan",function()
     local all,groups=targets(current)
     v.mode:SetText(db.dungeonTargetsOwned and "Hide owned" or "Show owned")
     if chosen and not groups[chosen] then chosen=nil end
-    local canOrder=M.active.home and v.tab<4 and (v.tab~=2 or chosen~=nil)
-    v.mode:SetShown(not not canOrder)
+    local canOrder=M.active.home and v.tab<4
+    v.mode:SetShown(not not (canOrder and (v.tab~=2 or chosen~=nil)))
     v.order:SetShown(not not canOrder)
     local order=canOrder and db.dungeonTargetOrder or 1
     local kind=order==2 and 1 or order==3 and 2 or nil
@@ -120,36 +173,31 @@ M.file("plan",function()
       return {{"Enable Dashboard for Wishlist targets","Use Review loot to inspect an individual item."}},
         "Dungeon targets"
     end
+    local blocked=kind and R(InCombatLockdown)
+    local priority
+    if kind and not blocked then
+      priority=db.gearAuto and M.talentPriority(M.scanTalents()) or db.gearPriority
+    end
+    local sortNote=blocked and "    •    Scores resume after combat" or priority and ("    •    "..priority.." estimate") or ""
     if v.tab==2 and not chosen then
-      rows=groupRows(groups)
+      rows=groupRows(groups,all,priority,kind)
       if #rows==0 then rows[1]={"No dungeon sources saved","Review an item and save it to Wishlist with its journal source."} end
-      return rows,"Choose a dungeon","Each row counts the saved items for that dungeon."
+      local hint=priority and "Ranked by best needed item. Hover for the item and slot. Click for all saved targets."
+        or "Click a dungeon to see its saved targets."
+      return rows,"Choose a dungeon"..sortNote,hint
     end
     if v.tab==2 then
       rows[1]={"Choose another dungeon",groups[chosen].name,function() chosen=nil; v.select(2) end}
     end
     local first=#rows
     local filtered={}
-    local blocked=kind and R(InCombatLockdown)
-    local priority
-    if kind and not blocked then
-      priority=db.gearAuto and M.talentPriority(M.scanTalents()) or db.gearPriority
-    end
     for _,entry in ipairs(all) do
       local scope=v.tab==3 or v.tab==2 and entry.wish.zone==chosen or v.tab==1 and entry.here
       local visible=entry.wish.done and v.tab==5
         or not entry.wish.done and scope and (entry.rank<3 or db.dungeonTargetsOwned)
       if visible then
-        local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.id)
-        entry.name,entry.link,entry.icon=name or ("Item #"..entry.id),link,icon
-        if priority then
-          if not link then entry.reason="Waiting for item data"
-          else
-            local comparison,reason=M.rewardComparison(entry.id,link,priority,kind)
-            entry.score=comparison and comparison.rank
-            entry.reason=comparison and ("Replaces "..comparison.replaces) or reason
-          end
-        end
+        itemData(entry)
+        if priority then evaluate(entry,priority,kind) end
         filtered[#filtered+1]=entry
       end
     end
@@ -175,7 +223,7 @@ M.file("plan",function()
         if mouse=="RightButton" then
           if M.openDungeonItemSource(entry.id) then v.frame:Hide() end
         elseif R(IsShiftKeyDown) then entry.wish.done=not entry.wish.done or nil
-        else v.frame:Hide(); M.dungeonLootOpen(entry.id,kind) end
+        else review(entry.id,kind) end
       end,tooltip.."\nShift-click to complete or reopen this target.",link=entry.link}
     end
     if #rows==first then
@@ -189,7 +237,6 @@ M.file("plan",function()
     end
     local title=v.tab==1 and (current or "Current dungeon") or v.tab==2 and groups[chosen].name
       or v.tab==5 and "Completed targets" or "All dungeon targets"
-    local sortNote=blocked and "    •    Scores resume after combat" or priority and ("    •    "..priority.." estimate") or ""
     return rows,title.."    •    "..#filtered.." shown"..sortNote,
       "Click to review gear. Shift-click to complete or reopen. Right-click for the source."
   end
@@ -207,7 +254,7 @@ M.file("plan",function()
         view.page=1
         view.refresh()
       end)
-      M.btn(view.frame,434,489,76,"Review loot",function() view.frame:Hide(); M.dungeonLootOpen() end)
+      M.btn(view.frame,434,489,76,"Review loot",function() review() end)
       M.btn(view.frame,513,489,77,"Dungeon prep",function() view.frame:Hide(); M.fieldGuide(3) end)
       local events=CreateFrame("Frame")
       for _,event in ipairs({"BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","GET_ITEM_INFO_RECEIVED",
