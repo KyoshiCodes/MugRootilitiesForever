@@ -1799,9 +1799,9 @@ C_Map={GetBestMapForUnit=function() return 1 end}
 GetCoinTextureString=nil
 C_Item.GetItemInfo=function() end
 local turnIn={map=1,x=.2,y=.3,name="Saved turn-in",zone="City"}
-M.readyRewardTurnIns=function()
-  return {{id=54,pick={title=turnIn.name,itemName="Ring"},stop=turnIn},
-    {id=55,pick={title="Unmapped quest",itemName="Cape"}}}
+M.readyQuestTurnIns=function()
+  return {{id=54,title=turnIn.name,pick={itemName="Ring"},stop=turnIn},
+    {id=55,title="Unmapped quest",pick={itemName="Cape"}}}
 end
 M.packShortages=function() return {[41]=9,[42]=1,[43]=4,[44]=1},1 end
 M.transferPlan=function()
@@ -3103,3 +3103,66 @@ cmd("dungeon pickups");tap("Gear 102");tap("Loot targets")
 assert(visible("Dungeon target pickup history") and visible("Received in Zulu"))
 """)
 print("0.59.0 dungeon overview ranking, eligibility, tooltips and review return passed.")
+
+local_turnins=boot("C_QuestLog={}")
+local_turnins.execute(ui7+"""
+local function shown(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+local quests={{61,"Nearby ready",1},{62,"Far ready",1},{63,"Ready without map pin",1},
+  {64,"Incomplete task",0},{65,"Failed task",-1},{66,"Duplicate entry",1}}
+local current=1
+function GetNumQuestLogEntries() return #quests end
+function GetQuestLogTitle(i)
+  local q=quests[i]
+  return q[2],20,nil,false,false,q[3],nil,i==6 and 61 or q[1]
+end
+function GetQuestUiMapID(id) return id==62 and 2 or 1 end
+C_Map={GetBestMapForUnit=function() return current end,GetMapInfo=function(id) return {name="Area "..id} end}
+C_QuestLog.IsComplete=function(id) return id==65 end
+C_QuestLog.GetNextWaypoint=function() return 1,.8,.8 end
+C_QuestLog.GetQuestsOnMap=function(map)
+  if map==2 then return {{questID=62,x=.2,y=.2}} end
+  return {{questID=61,x=.4,y=.4},{questID=63,x=.5,y=.5,isQuestStart=true},
+    {questID=64,x=.6,y=.6},{questID=65,x=.7,y=.7}}
+end
+C_Timer.After=function(_,fn) fn() end
+MRFCharacter.rewardPlan.picks[62]={title="Far ready",itemName="Far reward item",item=901}
+local sent
+M.navigateStop=function(stop) sent=stop end
+cmd("quests");tap("Quest errands")
+assert(shown("Nearby ready")<shown("Far ready") and shown("Far reward item"))
+assert(shown("Ready without map pin") and shown("No visible turn-in pin"))
+assert(not shown("Incomplete task") and not shown("Failed task") and not shown("Duplicate entry"))
+tap("Nearby ready","RightButton");assert(sent.questID==61)
+tap("Nearby ready");tap("All ready")
+assert(shown("Nearby ready") and not shown("Far ready") and not shown("Ready without map pin"))
+current=2;fire("ZONE_CHANGED_NEW_AREA")
+assert(shown("Far ready") and not shown("Nearby ready"))
+tap("Far ready");tap("This map")
+assert(shown("Far ready") and not shown("Nearby ready"))
+tap("Route");assert(shown("Nearby ready") and shown("Far ready"))
+table.remove(quests,2)
+table.remove(quests)
+fire("QUEST_TURNED_IN",62)
+assert(shown("Nearby ready") and not shown("Far ready"))
+tap("Add to trip")
+local trip=MRFCharacter.itinerary.trips[1]
+assert(#trip==1 and trip[1].questID==61)
+cmd("errands turnins")
+assert(shown("No matching turn-ins") and shown("Reward plans"))
+tap("Reward plans")
+assert(shown("Nearby ready"))
+""")
+without_plan=boot('MRFCharacter={enabled={plan=false},errandQuestFilter=3}; C_QuestLog={}')
+without_plan.execute(ui7+"""
+function GetNumQuestLogEntries() return 1 end
+function GetQuestLogTitle() return "Quest Desk only",20,nil,false,false,1,nil,61 end
+cmd("errands turnins")
+assert(MRFPanelErrands:IsShown() and #M.readyQuestTurnIns()==1)
+tap("All ready");tap("This map");tap("All ready")
+""")
+print("0.60.0 quest errands, map and plan filters, live turn-in updates and itinerary staging passed.")

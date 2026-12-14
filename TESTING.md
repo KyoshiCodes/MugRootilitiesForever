@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.59.0 development package
+### 0.60.0 development package
+
+1. Finish objectives for several quests across two maps, leaving one unfinished. Save a reward for one ready quest. In Quest Desk, click Quest errands. Check All ready, This map and Reward plans. Verify the reward stays visible and the unfinished quest is absent.
+2. Include a ready quest that lacks a visible turn-in pin. Confirm that it appears in All ready and cannot be staged. Stage a mapped quest and supply vendor, change the turn-in filter, and verify Route retains both stops. Add them to an itinerary and check Trip Tasks.
+3. Turn in a staged quest before adding it to the itinerary. Verify the live list refreshes and the staged quest is removed. Confirm the list works with Class Planner disabled and check layout under both themes.
+
+### 0.59.0 live package
 
 1. Save several journal targets across at least two dungeons. In Dungeon Targets → Choose dungeon, cycle By status, Leveling, and PvP score. Verify alphabetical and gear ordering, and hover to check the best item and replaced gear.
 2. Include an owned target, a completed target, an uncached item, a level-locked item and a target with unknown ownership. Verify only confirmed needed items with positive estimates influence dungeon rank. Check sorting on equip, after the cache fills, and during and after combat.
 3. Open a target on a later page and use Loot targets from Loot Review. Verify the previous dungeon, tab, page, and ordering return. Repeat from Pickups.
 4. Check labels and tooltips in both themes.
 
-### 0.58.0 live package
+### 0.58.0 regression checks
 
 1. Save several Dungeon Journal items, including two comparable items and one unavailable or level-locked item. Toggle By status, Leveling, and PvP score. Check signed estimates and compare the ordering against Dungeon Loot Review.
 2. Test a pair of rings with different Stamina and primary stats. Confirm that a PvP-sorted row carries the PvP slot choice into Loot Review. Change equipped gear and verify the list recalculates.

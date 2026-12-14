@@ -92,23 +92,46 @@ M.file("quests",function()
   end
   M.questLogEntry=lookup
 
-  -- Keep the regular objective waypoint fallback separate from turn-in routing.
+  -- Only ready quests with a visible, non-start map pin can enter the turn-in route.
+  local function turnInStop(row,zone,cache,planned)
+    local map,x,y=destination(row,zone,cache,true)
+    if not valid(map,x,y) then return end
+    local info=read(C_Map and C_Map.GetMapInfo,map)
+    return {map=map,x=x,y=y,name=row.title,zone=info and info.name or ("Map "..map),
+      kind=2,questID=row.id,detail=planned and "Planned reward    •    Turn in" or "Quest    •    Turn in"}
+  end
+
+  function M.readyQuestTurnIns(picks,plannedOnly)
+    local list,seen={},{}
+    local zone,cache=here(),{}
+    for i=1,size() do
+      local row=entry(i)
+      if row and row.ready and not row.failed and not seen[row.id] then
+        local pick=picks and picks[row.id]
+        if pick or not plannedOnly then
+          seen[row.id]=true
+          local stop=turnInStop(row,zone,cache,pick)
+          list[#list+1]={id=row.id,title=row.title,pick=pick,stop=stop,near=stop~=nil and stop.map==zone}
+        end
+      end
+    end
+    table.sort(list,function(a,b)
+      if a.near~=b.near then return a.near end
+      if (a.stop~=nil)~=(b.stop~=nil) then return a.stop~=nil end
+      if a.title~=b.title then return a.title<b.title end
+      return a.id<b.id
+    end)
+    return list
+  end
+
   function M.plannedQuestStops(picks)
     local byID={}
     local zone,cache=here(),{}
     for i=1,size() do
       local row=entry(i)
       if row and picks[row.id] and not byID[row.id] then
-        local stop
-        if row.ready and not row.failed then
-          local map,x,y=destination(row,zone,cache,true)
-          if valid(map,x,y) then
-            local info=read(C_Map and C_Map.GetMapInfo,map)
-            stop={map=map,x=x,y=y,name=row.title,zone=info and info.name or ("Map "..map),
-              kind=2,questID=row.id,detail="Planned reward    •    Turn in"}
-          end
-        end
-        byID[row.id]={ready=row.ready and not row.failed,failed=row.failed,stop=stop}
+        local ready=row.ready and not row.failed
+        byID[row.id]={ready=ready,failed=row.failed,stop=ready and turnInStop(row,zone,cache,true) or nil}
       end
     end
     return byID
@@ -271,7 +294,10 @@ M.file("quests",function()
       clear=M.btn(panel,260,456,105,"Clear pin",function() pin(nil) end)
       M.btn(panel,370,456,119,"Stop MRF route",function() if M.cancelRoute and not blocked() then M.cancelRoute() end end):SetEnabled(not not M.active.travel)
       M.btn(panel,494,456,100,"Refresh",refresh)
-      line(panel,21,505,335,"GameFontNormal"):SetText("This session")
+      line(panel,21,505,190,"GameFontNormal"):SetText("This session")
+      if M.active.home and M.errandsOpen then
+        M.btn(panel,227,494,115,"Quest errands",function() panel:Hide(); M.errandsOpen(2) end)
+      end
       if M.active.plan and M.rewardOpen then
         M.btn(panel,351,494,115,"Reward turn-ins",function() panel:Hide(); M.rewardOpen(4) end)
       end

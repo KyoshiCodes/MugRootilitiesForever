@@ -1,8 +1,9 @@
 local _,M=...
 local R=M.read
 M.file("home",function()
-  local view
+  local view,refreshPending
   local staged={}
+  local questFilters={"All ready","This map","Reward plans"}
 
   local function directions(p)
     return (p.zone or ("Map "..p.map))..("    •    %.1f, %.1f"):format(p.x*100,p.y*100)
@@ -19,11 +20,13 @@ M.file("home",function()
   local function snapshot()
     local data={quests={},supplies={},unknown=0,points={},vendors={}}
     local current=R(C_Map and C_Map.GetBestMapForUnit,"player")
-    if M.active.plan and M.active.quests and M.readyRewardTurnIns then
-      data.quests=M.readyRewardTurnIns()
+    if M.active.quests and M.readyQuestTurnIns then
+      local plans=M.active.plan and MRFCharacter.rewardPlan
+      data.quests=M.readyQuestTurnIns(plans and plans.picks)
       for _,entry in ipairs(data.quests) do
         if entry.stop then
-          data.points[#data.points+1]={key="quest:"..entry.id,point=entry.stop,note=entry.pick.itemName}
+          data.points[#data.points+1]={key="quest:"..entry.id,point=entry.stop,
+            note=entry.pick and entry.pick.itemName or "Quest turn-in"}
         end
       end
     end
@@ -117,13 +120,17 @@ M.file("home",function()
     local chosen=selected(data)
     local rows,footer={}
     local top=("%d ready turn-ins    •    %d supply goals    •    %d staged"):format(#data.quests,#data.supplies,#chosen)
+    local filter=MRFCharacter.errandQuestFilter or 1
+    if filter==3 and not M.active.plan then filter=1 end
+    v.questFilter:SetText(questFilters[filter] or questFilters[1])
+    v.questFilter:SetShown(v.tab==2 and not not M.active.quests)
     v.queue:SetShown(v.tab==4 and not not M.active.travel)
     v.queue:SetEnabled(#chosen>0 and not not M.itinerarySaveMany)
     v.trip:SetShown(v.tab==4 and not not M.active.travel)
     if v.tab==1 then
       rows={
-        {M.icon(134939).."Quest turn-ins",M.active.plan and M.active.quests and (#data.quests.." ready with saved reward plans")
-          or "Enable Class Planner and Quests to see ready turn-ins.",function() v.select(2) end},
+        {M.icon(134939).."Quest turn-ins",M.active.quests and (#data.quests.." ready in the quest log")
+          or "Enable Quest Desk to see ready turn-ins.",function() v.select(2) end},
         {M.icon(133633).."Bag Desk supply goals",M.active.pack and (#data.supplies.." short    •    "..data.unknown.." awaiting item counts")
           or "Enable Bag Desk to check supply goals.",function() v.select(3) end},
         {M.icon(134269).."Staged route",#chosen.." selected stops",function() v.select(4) end}
@@ -141,11 +148,21 @@ M.file("home",function()
       footer="Stage the errands you want, then add them to the active itinerary."
     elseif v.tab==2 then
       for _,entry in ipairs(data.quests) do
-        local key="quest:"..entry.id
-        local point=entry.stop and {key=key,point=entry.stop}
-        rows[#rows+1]={mark(staged[key])..M.icon(134939)..entry.pick.title,
-          (entry.pick.itemName or "Planned reward").."    •    "..(point and directions(entry.stop) or "No visible turn-in pin"),
-          point and function(mouse) act(point,mouse) end}
+        if filter==1 or filter==2 and entry.near or filter==3 and entry.pick then
+          local key="quest:"..entry.id
+          local point=entry.stop and {key=key,point=entry.stop}
+          local note=entry.pick and entry.pick.itemName or "Ready to turn in"
+          rows[#rows+1]={mark(staged[key])..M.icon(134939)..entry.title,
+            note.."    •    "..(point and directions(entry.stop) or "No visible turn-in pin"),
+            point and function(mouse) act(point,mouse) end,
+            point and ("Quest #"..entry.id.."    •    Click to stage. Right-click for directions.") or
+              "Check the quest log for its turn-in location.",
+            link=entry.pick and entry.pick.item and ("item:"..entry.pick.item)}
+        end
+      end
+      if #rows==0 then
+        rows[1]={not M.active.quests and "Quest Desk is disabled" or "No matching turn-ins",
+          not M.active.quests and "Enable Quest Desk in Modules." or "Check the current filter or finish a quest."}
       end
       if M.active.plan and M.rewardOpen then
         rows[#rows+1]={"Quest rewards","Review or save reward plans.",open(M.rewardOpen,4)}
@@ -179,7 +196,7 @@ M.file("home",function()
       footer="Vendor estimates use saved stock and prices. Offers on this map take priority."
     else
       for _,entry in ipairs(chosen) do
-        rows[#rows+1]={M.icon(134269)..entry.point.name,(entry.note or "Planned reward").."    •    "..directions(entry.point),
+        rows[#rows+1]={M.icon(134269)..entry.point.name,(entry.note or "Quest turn-in").."    •    "..directions(entry.point),
           function(mouse)
             if mouse~="RightButton" and entry.point.shopping and R(IsShiftKeyDown) and M.tripShoppingOpen then
               view.frame:Hide(); M.tripShoppingOpen(entry.point)
@@ -195,9 +212,28 @@ M.file("home",function()
   function M.errandsOpen(tab)
     if not view then
       view=M.sheet("Errands","Errand planner",{"Overview","Turn-ins","Supplies","Route"},rowsFor)
+      view.questFilter=M.btn(view.frame,276,489,102,questFilters[1],function()
+        local count=M.active.plan and #questFilters or 2
+        MRFCharacter.errandQuestFilter=((MRFCharacter.errandQuestFilter or 1)%count)+1
+        view.page=1
+        view.refresh()
+      end)
       view.queue=M.btn(view.frame,276,489,102,"Add to trip",queue)
       view.trip=M.btn(view.frame,382,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen() end)
       M.btn(view.frame,488,489,102,"Refresh",view.refresh)
+      local events=CreateFrame("Frame")
+      for _,event in ipairs({"QUEST_LOG_UPDATE","QUEST_TURNED_IN","ZONE_CHANGED_NEW_AREA"}) do
+        events:RegisterEvent(event)
+      end
+      events:SetScript("OnEvent",function()
+        if not view.frame:IsVisible() or view.tab==3 or refreshPending then return end
+        if not (C_Timer and C_Timer.After) then view.refresh(); return end
+        refreshPending=true
+        C_Timer.After(.2,function()
+          refreshPending=false
+          if view.frame:IsVisible() and view.tab~=3 then view.refresh() end
+        end)
+      end)
     end
     view.open(tab)
   end

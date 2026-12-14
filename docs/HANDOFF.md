@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.58.0 is live with a verified 0.57.0 backup. Keep 0.59.0 separate until requested.
+0.59.0 is live with a verified 0.58.0 backup. Keep 0.60.0 separate until requested.
+
+0.60.0 adds /mrf errands turnins and Quest errands in Quest Desk. Errands and the planned reward turn-in list reuse the ready quest lookup. All ready includes quests without reward plans, This map uses the current UI map, and Reward plans requires Class Planner. Only ready quests with a visible non-start map pin can be staged. The Route tab preserves staged stops across filters and appends quests and vendors to the existing itinerary. Quest log, turn-in and zone events refresh visible views. Validate actual quest pins, post-turn-in refresh and both themes with TESTING.md.
 
 0.59.0 extends Leveling and PvP modes to Choose dungeon. Ranks use the strongest positive estimate from known-unowned, incomplete Wishlist journal entries. Counts show positive, unscored and unknown-ownership entries. Hover for the highest scoring item and replacement gear. Loot Review returns to the originating Dungeon Targets tab, scope and page. Verify native cache refresh, both themes and actual replacement items with TESTING.md.
 

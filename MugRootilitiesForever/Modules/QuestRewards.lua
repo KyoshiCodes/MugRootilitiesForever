@@ -95,23 +95,9 @@ M.file("plan",function()
   end
 
   local function readyList()
-    local list={}
-    local nearby=R(C_Map and C_Map.GetBestMapForUnit,"player")
-    for id,state in pairs(questStates()) do
-      if state.ready then
-        list[#list+1]={id=id,pick=picks[id],stop=state.stop,near=state.stop and state.stop.map==nearby or false}
-      end
-    end
-    table.sort(list,function(a,b)
-      if a.near~=b.near then return a.near end
-      if (a.stop~=nil)~=(b.stop~=nil) then return a.stop~=nil end
-      if a.pick.title~=b.pick.title then return a.pick.title<b.pick.title end
-      return a.id<b.id
-    end)
-    return list
+    if M.active.quests and M.readyQuestTurnIns then return M.readyQuestTurnIns(picks,true) end
+    return {}
   end
-
-  M.readyRewardTurnIns=readyList
 
   local function turnInRows()
     local rows,points={},{}

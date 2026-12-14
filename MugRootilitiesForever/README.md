@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.59.0 · WoW Forever · interface 16001**
+**0.60.0 · WoW Forever · interface 16001**
+
+### New in 0.60.0
+
+Open **/mrf errands turnins** or click **Quest errands** in Quest Desk. Turn-ins lists ready quests from your quest log, with saved reward details when available. Cycle **All ready**, **This map**, or **Reward plans**. Mapped quests on your current map appear first. Left-click a mapped row to stage it, or right-click for directions. Add the staged quests and supply vendors together from the **Route** tab. Readiness and map changes refresh the list. Quests without a visible turn-in pin stay visible for reference.
 
 ### New in 0.59.0
 
