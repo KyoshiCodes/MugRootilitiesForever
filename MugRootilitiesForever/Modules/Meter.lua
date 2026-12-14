@@ -117,11 +117,12 @@ M.file("meter",function()
     end
     sources,names,dead={},{},{}
   end
-  local function begin()
+  local function begin(farm)
     if not current then
-      current={title=zone().."    "..(R(date,"%m/%d %H:%M") or ""),elapsed=0,xp=0,income=0,net=0,rep=0,
+      current={title=(farm or zone()).."    "..(R(date,"%m/%d %H:%M") or ""),elapsed=0,xp=0,income=0,net=0,rep=0,
         kills=0,count=0,items={},mobs={},factions={}}
-      if M.circuitTag then current.circuit=M.circuitTag() end
+      current.farm=farm
+      if not farm and M.circuitTag then current.circuit=M.circuitTag() end
       db.pending=current
     end
     startBreakdown()
@@ -397,6 +398,15 @@ M.file("meter",function()
     render()
     if view and view.frame:IsShown() then view.refresh() end
   end
+  function M.startRepeatFarm(run)
+    if current then return false,"Save or resume the current session before starting another." end
+    if type(run.farm)~="string" or run.farm=="" then return false,"Add a farm tag before repeating this run." end
+    begin(run.farm)
+    db.show=true
+    refresh()
+    return true
+  end
+
   function M.forgetRun(s)
     if selected==s then selected=nil; enemy=nil end
     if compare==s then compare=nil end

@@ -2567,3 +2567,65 @@ t=900;tap("Resume")
 assert(M.liveRecentPace(82).seconds==0 and M.liveZonePace(82).seconds==430)
 """)
 print("0.49.0 rolling recent pace, receipt windows, comparisons and zone and pause resets passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+r"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local function saved(title,zone,tag,note,protected)
+  return {title=title,elapsed=300,xp=2000,net=1000,count=0,income=1000,kills=0,rep=0,
+    items={},mobs={},factions={},recordedZone=zone,farm=tag,note=note,protected=protected}
+end
+local db=MRFCharacter.meter
+local a,b=saved("Long ridge","West","Ridge loop","Started at the bridge",true),saved("Short trail","East")
+a.zoneBreakdown={areas={West={elapsed=90},Marsh={elapsed=90}}}
+db.saved={a,b}
+cmd("run journal")
+local box
+for _,f in ipairs(frames) do
+  if f.parent==MRFPanelRuns and f.kind=="EditBox" and f:IsVisible() then box=f end
+end
+local function search(value)
+  box:SetText(value)
+  box.scripts.OnEnterPressed(box)
+end
+search("mARsh");assert(shown("Long ridge") and not shown("Short trail"))
+search("[");assert(shown("No matching runs"))
+search("");tap("All runs");assert(shown("Protected") and not shown("Short trail"))
+tap("Protected");tap("Tagged");assert(shown("With notes") and not shown("Short trail"))
+tap("With notes")
+tap("Long ridge")
+assert(MRFPanelRunNotes:IsShown() and not MRFPanelRuns:IsShown())
+local fields={}
+for _,f in ipairs(frames) do
+  if f.kind=="EditBox" and (f.parent==MRFPanelRunNotes or type(rawget(f,"parent"))=="table" and f.parent.parent==MRFPanelRunNotes) then
+    fields[#fields+1]=f
+  end
+end
+fields[1]:SetText(" ")
+tap("Save entry");assert(a.title=="Long ridge" and shown("Enter a run title"))
+fields[1]:SetText("  Ridge evening  ")
+fields[2]:SetText(" New circuit ")
+fields[3]:SetText("  Start at gate|\nTake the north path  ")
+tap("Save entry")
+assert(a.title=="Ridge evening" and a.farm=="New circuit" and a.note=="Start at gate \nTake the north path")
+assert(a.xp==2000 and a.net==1000 and a.protected and #db.saved==2)
+search("NORTH PATH");assert(shown("Ridge evening"))
+tap("Ridge evening")
+fields[1]:SetText("Unsaved title");tap("Back to library")
+assert(a.title=="Ridge evening")
+tap("Ridge evening");tap("Start tagged run")
+local first=db.pending
+assert(first and first~=a and first.farm==a.farm and first.title:find("New circuit",1,true))
+assert(not first.note and not first.circuit and first.xp==0 and #db.saved==2)
+tap("Pause")
+cmd("run journal");tap("Ridge evening");tap("Start tagged run")
+assert(db.pending==first and shown("Save or resume the current session"))
+tap("Inspect run");assert(MRFPanelMeter:IsShown())
+""")
+print("0.50.0 run journal search, filters, editing, and independent tagged runs passed.")

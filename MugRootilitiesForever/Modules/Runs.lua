@@ -2,7 +2,9 @@ local _,M=...
 M.file("meter",function()
   local db=MRFCharacter.meter
   db.limit=db.limit or 20
-  local view,undo,confirm,group
+  local view,undo,confirm,group,editor,editing
+  local query,filter="",1
+  local filters={"All runs","Protected","Tagged","With notes"}
   local metric=1
   local metrics={{"XP","xp",1},{"Net gold","net",10000},{"Items","count",1},{"Kills","kills",1},{"Rep","rep",1}}
   local function where(s)
@@ -134,12 +136,98 @@ M.file("meter",function()
     pages=M.runExport(s); index=1
     view.frame:Hide(); export.frame:Show(); render()
   end
+  local function clean(text,multiline)
+    return text:gsub("[%c|]",function(c)
+      if multiline and c=="\n" then return c end
+      return " "
+    end):match("^%s*(.-)%s*$")
+  end
+
+  local function matches(run)
+    if filter==2 and not run.protected or filter==3 and not run.farm or filter==4 and not run.note then return false end
+    if query=="" then return true end
+    local function contains(text) return type(text)=="string" and text:lower():find(query,1,true) end
+    if contains(run.title) or contains(run.farm) or contains(run.note) or contains(run.recordedZone) then return true end
+    for zone in pairs((run.zoneBreakdown and run.zoneBreakdown.areas) or {}) do
+      if contains(zone) then return true end
+    end
+    for _,entry in pairs(run.mobs or {}) do if contains(entry.zone) then return true end end
+    for _,entry in pairs(run.items or {}) do if contains(entry.zone) then return true end end
+    return false
+  end
+
+  local function editRun(run)
+    editing=run
+    if not editor then
+      local f=M.panel("RunNotes","Run journal entry",365)
+      editor={frame=f}
+      M.flat(f,22,68,560):SetText("Run title")
+      editor.title=M.entry(f,22,87,562,40)
+      M.flat(f,22,122,560):SetText("Farm tag")
+      editor.tag=M.entry(f,22,141,562,40)
+      M.flat(f,22,177,560):SetText("Notes")
+      local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate")
+      scroll:SetPoint("TOPLEFT",22,-198)
+      scroll:SetSize(542,93)
+      local fill=scroll:CreateTexture(nil,"BACKGROUND")
+      fill:SetAllPoints()
+      M.paint(fill,.04,.04,.045,.95)
+      local note=CreateFrame("EditBox",nil,scroll)
+      note:SetMultiLine(true)
+      note:SetAutoFocus(false)
+      note:SetSize(537,93)
+      note:SetTextInsets(5,5,3,3)
+      note:SetFontObject("GameFontHighlightSmall")
+      note:SetMaxLetters(350)
+      scroll:SetScrollChild(note)
+      note:SetScript("OnEscapePressed",note.ClearFocus)
+      editor.note=note
+      editor.help=M.flat(f,22,303,560,"GameFontHighlightSmall")
+      M.btn(f,22,325,120,"Save entry",function()
+        local title=clean(editor.title:GetText() or "")
+        if title=="" then editor.help:SetText("Enter a run title."); return end
+        local tag=clean(editor.tag:GetText() or "")
+        local text=clean(editor.note:GetText() or "",true)
+        for _,saved in ipairs(db.saved) do
+          if saved==editing then
+            saved.title,saved.farm,saved.note=title,tag~="" and tag or nil,text~="" and text or nil
+            f:Hide(); view.resume()
+            return
+          end
+        end
+        editor.help:SetText("This run is no longer in the library.")
+      end)
+      M.btn(f,150,325,120,"Inspect run",function()
+        local run=editing
+        f:Hide(); M.inspectRun(run)
+      end)
+      editor.repeatRun=M.btn(f,278,325,145,"Start tagged run",function()
+        local ok,message=M.startRepeatFarm(editing)
+        if ok then f:Hide(); M.action("meter") else editor.help:SetText(message) end
+      end)
+      M.btn(f,431,325,153,"Back to library",function() f:Hide(); view.resume() end)
+      f:SetScript("OnHide",function()
+        editor.title:ClearFocus(); editor.tag:ClearFocus(); editor.note:ClearFocus()
+      end)
+    end
+    editor.title:SetText(run.title)
+    editor.tag:SetText(run.farm or "")
+    editor.note:SetText(run.note or "")
+    editor.repeatRun:SetEnabled(not not run.farm)
+    editor.help:SetText(run.farm and "Start tagged run uses the saved farm tag." or "Save a farm tag to start another run from this entry.")
+    view.frame:Hide()
+    editor.frame:Show()
+  end
+
   local function build(v)
     local rows={}
     local top=("%d / %d saved runs"):format(#db.saved,db.limit)
     local foot="Click to inspect. Right-click to protect from automatic removal."
     v.metric:SetShown(v.tab==2); v.tag:SetShown(v.tab==1)
     v.apply:SetShown(v.tab==1); v.restore:SetShown(v.tab==4)
+    v.search:SetShown(v.tab==5); v.filter:SetShown(v.tab==5)
+    if v.tab~=5 then v.search:ClearFocus() end
+    v.filter:SetText(filters[filter])
     v.restore:SetEnabled(undo~=nil and #db.saved<db.limit)
     if v.tab~=1 then v.apply:SetChecked(false); v.tag:ClearFocus() end
     if v.tab~=2 then group=nil end
@@ -182,6 +270,19 @@ M.file("meter",function()
         end}
       end
       foot="Oldest unprotected run expires first. Undo restores the last removal before reload if space allows."
+    elseif v.tab==5 then
+      for _,run in ipairs(db.saved) do
+        if matches(run) then
+          local label=(run.protected and "|cffffd166* |r" or "")..run.title
+          local note=run.note and run.note:gsub("[\r\n]"," ") or "No notes yet"
+          rows[#rows+1]={label,(where(run) or run.recordedZone or "Unknown zone").."    •    "..note,function(mouse)
+            if mouse=="RightButton" then run.protected=not run.protected or nil else editRun(run) end
+          end,run.note}
+        end
+      end
+      top=("%d of %d saved runs"):format(#rows,#db.saved)
+      if #rows==0 then rows[1]={"No matching runs","Change the search or choose a different filter."} end
+      foot="Search title, tag, notes or zone. Press Enter to search. Click a run to edit."
     else
       for _,s in ipairs(db.saved) do
         rows[#rows+1]={(s.protected and "|cffffd166* |r" or "")..s.title,("%.1f min    •    %s"):format(s.elapsed/60,where(s) or "No single enemy zone"),function(mouse)
@@ -190,17 +291,18 @@ M.file("meter",function()
             local text=v.tag:GetText():gsub("[%c|]",""):match("^%s*(.-)%s*$")
             s.farm=text~="" and text or nil
             v.apply:SetChecked(false); v.tag:ClearFocus()
+          elseif M.read(IsShiftKeyDown) then editRun(s)
           else inspect(s) end
         end}
       end
-      foot="Enter a tag, press Enter, then click a run. Blank clears. Right-click a run to protect it."
+      foot="Use Tag to group runs. Shift-click to edit. Right-click to protect a run."
     end
     if #rows==0 then rows[1]={"No qualifying runs","Save a session in Meter or tag an existing run in Library."} end
     return rows,top,foot
   end
-  function M.runsOpen()
+  function M.runsOpen(tab)
     if not view then
-      view=M.sheet("Runs","MRF   /   Run library",{"Library","Repeat farms","Export","Retention"},build)
+      view=M.sheet("Runs","MRF   /   Run library",{"Library","Repeat farms","Export","Retention","Journal"},build)
       view.metric=M.btn(view.frame,280,489,165,"XP",function() metric=metric%#metrics+1; group=nil; view.select(2) end)
       view.tag=M.entry(view.frame,285,489,140,28); view.tag:SetText("")
       view.tag:SetScript("OnEnterPressed",function(self) self:ClearFocus(); view.apply:SetChecked(true) end)
@@ -212,8 +314,21 @@ M.file("meter",function()
           table.insert(db.saved,math.min(undo.index,#db.saved+1),undo.run); undo=nil; confirm=nil; view.refresh()
         end
       end)
+      view.search=M.entry(view.frame,276,489,125,75)
+      view.search:SetText("")
+      view.search:SetScript("OnEnterPressed",function(self)
+        query=clean(self:GetText() or ""):lower()
+        self:ClearFocus()
+        view.page=1
+        view.refresh()
+      end)
+      view.filter=M.btn(view.frame,411,489,83,"All runs",function()
+        filter=filter%#filters+1
+        view.page=1
+        view.refresh()
+      end)
       M.btn(view.frame,500,489,94,"Meter",function() view.frame:Hide(); M.action("meter") end)
     end
-    group,confirm=nil,nil; view.apply:SetChecked(false); view.open(1)
+    group,confirm=nil,nil; view.apply:SetChecked(false); view.open(tab or 1)
   end
 end)

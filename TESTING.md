@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.49.0 development package
+### 0.50.0 development package
+
+1. Open /mrf run journal. Search by title, tag, note, and the recorded zone of a mixed-zone run. Try the protection and notes filters, then clear the search.
+2. Open a saved run, edit its title and farm tag, add multiline notes, and save. Reload and verify that all fields persist. Confirm that closing the editor discards unsaved changes and that Session Meter still opens the saved run.
+3. Start a tagged run from the editor. Verify that Session Meter records a separate run with the same tag and that the original totals and notes remain intact. Try while a session is paused and check that MRF preserves the pending run.
+4. Open Journal from the Dashboard or Field Dock. Check the search and editor under both themes. In the Run Library, verify direct tagging, protection, retention, and export.
+
+### 0.49.0 live package
 
 1. Start Session Meter and choose Recent visit in /mrf pace. Check that the view starts without a rate, then shows one after a minute. Observe a session longer than five minutes and check that older gains drop out of the recent view.
 2. Compare Recent visit with Whole zone and the saved baseline. Change zones and return. Pause and resume. Confirm that the recent rate warms up again and the whole-zone totals are still available.
 3. Pin a new material during a session, confirm its recent rate warms up separately, and verify its estimate after looting. Use Zone pace on the HUD and verify the selected window, folding and both themes.
 
-### 0.48.0 live package
+### 0.48.0 regression checks
 
 1. Start Session Meter and open /mrf pace. Check that rates appear after one minute, and compare them with a known XP gain and gold balance change. Pause the run and verify that recorded rates stay visible while estimates suspend.
 2. Cross into a different zone and return. Verify that the new location begins its own sample and that your earlier measurements return when you re-enter the original zone. Compare the live values with a saved run.

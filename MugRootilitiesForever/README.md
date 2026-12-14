@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.49.0 · WoW Forever · interface 16001**
+**0.50.0 · WoW Forever · interface 16001**
+
+### New in 0.50.0
+
+Open **/mrf run journal** to find saved sessions by title, farm tag, notes, or recorded zone. Enter a search and press Enter. Use the filter to show protected, tagged, or annotated runs.
+
+Click a run to edit its title, tag, and notes. Shift-click opens the same editor from the Run Library. After saving a farm tag, **Start tagged run** starts a separate Session Meter recording with that tag. The original record stays available. Save or resume any pending session before starting another.
 
 ### New in 0.49.0
 

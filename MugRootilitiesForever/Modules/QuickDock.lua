@@ -22,7 +22,7 @@ function M.compactDock(parent,db)
     {"Bag Desk","pack","packOpen"},{"Supplies","pack","packOpen",4},{"Supply Run","pack","supplyRunOpen"},
     {"Itinerary","travel","itineraryOpen"},{"Trip progress","travel","itineraryOpen",4},{"PvP HUD","pvp","kdOpen"},{"Last match","pvp","lastMatchOpen"},{"Loot","receipt","receiptOpen"},{"Rewards","plan","rewardOpen"},{"Turn-ins","plan","rewardOpen",4},
     {"Objectives","pvp","pvpProvidersOpen",1},{"Details recap","pvp","pvpProvidersOpen",2},
-    {"Errands","home","errandsOpen"},{"Trip shop","home","tripShoppingOpen"},{"Trip tasks","travel","tripTasksOpen"},{"Task route","travel","tripTasksOpen",4},{"Farm zones","meter","farmZonesOpen"},{"Zone pace","meter","farmPaceOpen"}
+    {"Errands","home","errandsOpen"},{"Trip shop","home","tripShoppingOpen"},{"Trip tasks","travel","tripTasksOpen"},{"Task route","travel","tripTasksOpen",4},{"Farm zones","meter","farmZonesOpen"},{"Zone pace","meter","farmPaceOpen"},{"Run journal","meter","runsOpen",5}
   }
   db.slots=db.slots or {{},{},{}}
   local buttons,tabs,view={},{}

@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.48.0 is live with a verified 0.47.0 backup. Keep 0.49.0 separate until requested.
+0.49.0 is live with a verified 0.48.0 backup. Keep 0.50.0 separate until requested.
+
+0.50.0 adds /mrf run journal. Search saved runs by title, tag, notes or recorded location, then edit the title, farm tag and multiline notes. Search and filters are local to the open game session. Journal fields save on the run itself, and the existing export format stays compatible. Start tagged run copies the saved tag into a new active recording and refuses to replace a pending session. Test the native edit boxes, scroll frame and reload with TESTING.md.
 
 0.49.0 adds a Recent visit option in /mrf pace. Runtime checkpoints every ten seconds retain at most the five-minute window plus a small margin. Rates use actual sampled duration in the same visit and require a minute of evidence. The window resets when a zone transition makes attribution uncertain or when recording resumes. Pausing freezes the view and hides ETAs. Pinned material receipts use independent matching checkpoints. The optional Zone pace HUD follows the chosen window. Verify continued play, zone changes and HUD layout with TESTING.md.
 
