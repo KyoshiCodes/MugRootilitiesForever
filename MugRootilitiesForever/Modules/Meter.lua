@@ -18,6 +18,11 @@ M.file("meter",function()
   local function seconds(s)
     return s.elapsed+((s==current and start) and math.max(0,GetTime()-start) or 0)
   end
+  function M.meterPendingRun()
+    if not current then return end
+    return current,current.elapsed+(start and math.max(0,sampleAt-start) or 0),start~=nil
+  end
+
   local function rate(s,n)
     local dt=seconds(s)
     if dt<10 then return "--" end
@@ -340,8 +345,11 @@ M.file("meter",function()
           ref and ("Reference    "..rate(compare,ref[i][2]).."/h    •    "..compare.title) or "Choose a reference by right-clicking a saved run."}
       end
       if M.farmPaceOpen then
-        list[#list+1]={"Live zone pace","Compare current XP, gold and a pinned material against saved runs.",function()
-          v.frame:Hide(); M.farmPaceOpen()
+        list[#list+1]={"Live zone pace","Open pace. Right-click to compare this session with a saved run.",function(mouse)
+          if mouse=="RightButton" then
+            if not current then M.say("Start a session in Session Meter first."); return end
+            v.frame:Hide(); M.runCompareOpen("live")
+          else v.frame:Hide(); M.farmPaceOpen() end
         end}
       end
       if selected then foot="Viewing saved data. Start, Pause and Save always control the live run." end
@@ -397,6 +405,7 @@ M.file("meter",function()
   local function refresh()
     render()
     if view and view.frame:IsShown() then view.refresh() end
+    if M.refreshRunCompare then M.refreshRunCompare() end
   end
   function M.startRepeatFarm(run)
     if current then return false,"Save or resume the current session before starting another." end
@@ -480,6 +489,7 @@ M.file("meter",function()
       if view and view.frame:IsShown() and view.tab~=6 then view.refresh() end
     end
     if M.refreshFarmPace then M.refreshFarmPace() end
+    if M.refreshLiveRunCompare then M.refreshLiveRunCompare() end
   end)
   render()
 end)

@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.51.0 · WoW Forever · interface 16001**
+**0.52.0 · WoW Forever · interface 16001**
+
+### New in 0.52.0
+
+Run **/mrf run compare live** to compare your current or paused Session Meter recording with a saved run. MRF suggests a same-tag reference when available, preferring one with at least a minute of recorded time. Use **Select runs** to choose a different reference or put the current session on either side.
+
+Summary, Loot and Zones update while recording. The live side uses measured active time, so pauses stay out of hourly rates. When you save the current run, the comparison keeps it selected under its saved title.
 
 ### New in 0.51.0
 

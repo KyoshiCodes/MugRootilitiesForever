@@ -2677,3 +2677,60 @@ assert(#db.saved==3 and shown("B    •    Choose run B"))
 off=boot('MRFCharacter={enabled={meter=false}}')
 off.execute(ui7+"""cmd("run compare");assert(not MRFPanelRunCompare)""")
 print("0.51.0 run comparisons, rates, receipt differences, zone portions, and journal entry passed.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local t,xp,cash,zone=0,0,100,"West"
+function GetTime() return t end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetMoney() return cash end
+function GetRealZoneText() return zone end
+C_Item.GetItemInfo=function(id) return "Material "..id end
+local function saved(title,duration,xpGain,tag)
+  return {title=title,farm=tag,elapsed=duration,xp=xpGain,net=100,count=1,kills=0,
+    rep=0,income=100,recordedZone="West",items={{id=42,n=1,zone="West"}},mobs={},factions={}}
+end
+local short=saved("Short matching route",30,50,"Loop")
+local earlier=saved("Measured route",120,160,"Loop")
+local db=MRFCharacter.meter
+db.saved={short,saved("Other farm",120,120,"Other"),earlier}
+cmd("run compare live");assert(not MRFPanelRunCompare)
+assert(M.startRepeatFarm(earlier))
+cmd("run compare live")
+assert(shown("A    •    Live") and shown("B    •    Measured route"))
+tap("Totals")
+assert(shown("A —    •    B 4800    •    Change —"))
+t,xp,cash=60,120,500
+fire("PLAYER_XP_UPDATE")
+M.refreshLiveRunCompare()
+assert(shown("A 7200    •    B 4800    •    Change +2400"))
+tap("Loot")
+t=63;fire("CHAT_MSG_LOOT","You receive loot: item:42x3.")
+fire("PLAYER_XP_UPDATE")
+M.refreshLiveRunCompare();assert(shown("Material 42") and shown("Change +"))
+tap("Zones")
+assert(shown("A 1.1m") and shown("B 2.0m"))
+zone,t="East",65;fire("ZONE_CHANGED_NEW_AREA")
+t=130;fire("PLAYER_XP_UPDATE")
+M.refreshLiveRunCompare();assert(shown("East"))
+tap("Summary");tap("Swap A and B");assert(shown("B    •    Live"))
+tap("Swap A and B")
+cmd("meter");tap("Pause")
+local pending,elapsed,active=M.meterPendingRun()
+assert(not active and elapsed==130 and shown("A    •    Paused"))
+t=300;M.refreshLiveRunCompare()
+local _,pausedTime=M.meterPendingRun()
+assert(pausedTime==elapsed)
+tap("Save run")
+assert(not M.meterPendingRun() and db.saved[1]==pending and shown("A    •    "..pending.title))
+assert(not shown("A    •    Paused") and shown("B    •    Measured route"))
+""")
+print("0.52.0 live comparisons, eligible references, loot and zone refresh, pause and promotion passed.")

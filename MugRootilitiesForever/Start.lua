@@ -67,6 +67,7 @@ local function command(msg)
   end
   if arg=="feats" then M.intelOpen(5); return end
   if (arg=="intel" or arg=="revenge") and M.active.pvp then M.intelOpen(arg=="revenge" and 2 or 1); return end
+  if arg=="run compare live" and M.active.meter then M.runCompareOpen("live"); return end
   if arg=="run compare" and M.active.meter then M.runCompareOpen(); return end
   if arg=="run journal" and M.active.meter then M.runsOpen(5); return end
   if arg=="runs" and M.active.meter then M.runsOpen(); return end

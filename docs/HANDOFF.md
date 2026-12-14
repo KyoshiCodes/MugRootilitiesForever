@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.50.0 is live with a verified 0.49.0 backup. Keep 0.51.0 separate until requested.
+0.51.0 is live with a verified 0.50.0 backup. Keep 0.52.0 separate until requested.
+
+0.52.0 adds /mrf run compare live, a Session Meter right-click shortcut, and the pending run in Select runs. Comparisons read measured active time from Session Meter. The suggested reference favors a same-tag session of at least one minute. The active comparison updates from the existing meter ticker. The same run stays selected as it pauses, resumes, or becomes a saved run. Test live rendering, loot, zone transitions and retention with TESTING.md.
 
 0.51.0 adds /mrf run compare and a Compare run shortcut in the Run Journal editor. The comparison suggests an earlier tagged match when possible and keeps manual choices in memory. The rate mode is saved per character. Summary and Loot show A minus B, with hourly values only for at least 60 active seconds. Loot sums personal receipts by item ID. Zones uses the shared Farm Zones attribution and keeps older ambiguous sessions out. Verify live layout, item links and changing run selections using TESTING.md.
 

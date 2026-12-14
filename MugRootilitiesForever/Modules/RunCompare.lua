@@ -1,7 +1,7 @@
 local _,M=...
 local R=M.read
 M.file("meter",function()
-  local view,primary,reference
+  local view,primary,reference,lastLiveRefresh
   local pickSide,returnTab=2,1
   local db=MRFCharacter.meter
   local measures={
@@ -12,27 +12,45 @@ M.file("meter",function()
     {"Reputation","rep",1,"%.1f"}
   }
 
+  local function live(run)
+    return run~=nil and run==M.meterPendingRun()
+  end
+
+  local function elapsed(run)
+    local pending,measured=M.meterPendingRun()
+    if run==pending then return measured end
+    return run.elapsed
+  end
+
   local function present(run)
     if not run then return false end
+    if live(run) then return true end
     for _,saved in ipairs(db.saved) do if saved==run then return true end end
     return false
   end
 
   local function findEarlier(run)
-    local older,fallback
+    local running=live(run)
+    local older,fallback,sameTag,measured=running
     for _,saved in ipairs(db.saved) do
       if older then
         fallback=fallback or saved
-        if run.farm and run.farm==saved.farm then return saved end
+        local long=type(saved.elapsed)=="number" and saved.elapsed>=60
+        if long then measured=measured or saved end
+        if run.farm and run.farm==saved.farm then
+          if not running or long then return saved end
+          sameTag=sameTag or saved
+        end
       elseif saved==run then older=true end
     end
-    return fallback
+    return sameTag or measured or fallback
   end
 
   local function value(raw,run,divisor)
     if type(raw)~="number" then return end
     if not db.compareRate then return raw/divisor end
-    if type(run.elapsed)=="number" and run.elapsed>=60 then return raw*3600/run.elapsed/divisor end
+    local seconds=elapsed(run)
+    if type(seconds)=="number" and seconds>=60 then return raw*3600/seconds/divisor end
   end
 
   local function formatted(n,pattern)
@@ -50,14 +68,21 @@ M.file("meter",function()
     view.select(4)
   end
 
+  local function runLabel(run)
+    local pending,_,active=M.meterPendingRun()
+    local prefix=run==pending and (active and "Live    •    " or "Paused    •    ") or ""
+    return prefix..run.title
+  end
+
   local function pairedRow(tab)
-    return {"A    •    "..(primary and primary.title or "Choose run A"),
-      "B    •    "..(reference and reference.title or "Choose run B"),function() choose(tab) end,
-      "Click to choose two saved sessions. Change is A minus B."}
+    return {"A    •    "..(primary and runLabel(primary) or "Choose run A"),
+      "B    •    "..(reference and runLabel(reference) or "Choose run B"),function() choose(tab) end,
+      "Click to choose two sessions. Change is A minus B."}
   end
 
   local function minutes(run)
-    return type(run.elapsed)=="number" and run.elapsed/60 or nil
+    local seconds=elapsed(run)
+    return type(seconds)=="number" and seconds/60 or nil
   end
 
   local function summary(rows)
@@ -131,8 +156,8 @@ M.file("meter",function()
       rows[1][3]=nil
       local other=reference
       if pickSide==2 then other=primary end
-      for _,run in ipairs(db.saved) do
-        local label=(run==primary and "A    •    " or run==reference and "B    •    " or "")..run.title
+      local function pick(run)
+        local label=(run==primary and "A    •    " or run==reference and "B    •    " or "")..runLabel(run)
         rows[#rows+1]={label,formatted(minutes(run),"%.1f min").."    •    "..(run.farm or run.recordedZone or "Untagged"),
           run~=other and function()
             if pickSide==1 then primary=run else reference=run end
@@ -140,22 +165,29 @@ M.file("meter",function()
             else pickSide=primary and 2 or 1; v.page=1 end
           end}
       end
-      if #rows==1 then rows[2]={"No saved runs","Record and save a session in Session Meter."} end
+      local pending=M.meterPendingRun()
+      if pending then pick(pending) end
+      for _,run in ipairs(db.saved) do pick(run) end
+      if #rows==1 then rows[2]={"No sessions","Start or save a session in Session Meter."} end
       return rows,pickSide==1 and "Choose run A" or "Choose run B","Click Picking A or Picking B to change which side you are choosing."
     end
     if not (primary and reference) then
-      rows[#rows+1]={"Choose two saved runs","Open Select runs to pick both sides.",function() choose(v.tab) end}
+      rows[#rows+1]={"Choose two sessions","Open Select runs to pick both sides.",function() choose(v.tab) end}
       return rows,"Run comparison"
     end
     local foot="Change is A minus B. Hourly values require one minute on each measured side."
     if v.tab==1 then summary(rows)
     elseif v.tab==2 then loot(rows)
     else zones(rows); foot="Only attributable time and gains are shown. Legacy mixed-zone runs can have blank sides." end
-    local title=primary.farm and primary.farm==reference.farm and ("Farm tag    •    "..primary.farm) or "Saved run comparison"
+    local title=primary.farm and primary.farm==reference.farm and ("Farm tag    •    "..primary.farm) or "Run comparison"
     return rows,title,foot
   end
 
   function M.runCompareOpen(run)
+    if run=="live" then
+      run=M.meterPendingRun()
+      if not run then M.say("Start a session in Session Meter first."); return end
+    end
     if present(run) then
       primary,reference=run,findEarlier(run)
     elseif not present(primary) or not present(reference) then
@@ -182,5 +214,16 @@ M.file("meter",function()
 
   function M.refreshRunCompare()
     if view and view.frame:IsVisible() then view.refresh() end
+  end
+
+  function M.refreshLiveRunCompare()
+    if not (view and view.frame:IsVisible() and view.tab~=4 and (live(primary) or live(reference))) then return end
+    local _,_,active=M.meterPendingRun()
+    if not active then return end
+    local now=GetTime()
+    if view.tab==1 or not lastLiveRefresh or now-lastLiveRefresh>=3 then
+      lastLiveRefresh=now
+      view.refresh()
+    end
   end
 end)
