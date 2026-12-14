@@ -4,6 +4,7 @@ M.file("plan",function()
   local view,chosen,scheduling
   local db=MRFCharacter
   local historyLimit=50
+  local orders={"By status","Leveling","PvP score"}
 
   function M.dungeonTarget(id)
     local hub=M.active.home and db.hub
@@ -100,13 +101,21 @@ M.file("plan",function()
 
   local function build(v)
     local rows={}
-    v.mode:SetShown(v.tab<4 and (v.tab~=2 or chosen~=nil))
-    if v.tab==4 then return historyRows() end
+    if v.tab==4 then
+      v.mode:Hide()
+      v.order:Hide()
+      return historyRows()
+    end
     local current=instance()
     local all,groups=targets(current)
     v.mode:SetText(db.dungeonTargetsOwned and "Hide owned" or "Show owned")
     if chosen and not groups[chosen] then chosen=nil end
-    if v.tab==2 then v.mode:SetShown(chosen~=nil) end
+    local canOrder=M.active.home and v.tab<4 and (v.tab~=2 or chosen~=nil)
+    v.mode:SetShown(not not canOrder)
+    v.order:SetShown(not not canOrder)
+    local order=canOrder and db.dungeonTargetOrder or 1
+    local kind=order==2 and 1 or order==3 and 2 or nil
+    v.order:SetText(orders[order] or orders[1])
     if not M.active.home then
       return {{"Enable Dashboard for Wishlist targets","Use Review loot to inspect an individual item."}},
         "Dungeon targets"
@@ -121,6 +130,11 @@ M.file("plan",function()
     end
     local first=#rows
     local filtered={}
+    local blocked=kind and R(InCombatLockdown)
+    local priority
+    if kind and not blocked then
+      priority=db.gearAuto and M.talentPriority(M.scanTalents()) or db.gearPriority
+    end
     for _,entry in ipairs(all) do
       local scope=v.tab==3 or v.tab==2 and entry.wish.zone==chosen or v.tab==1 and entry.here
       local visible=entry.wish.done and v.tab==5
@@ -128,22 +142,41 @@ M.file("plan",function()
       if visible then
         local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.id)
         entry.name,entry.link,entry.icon=name or ("Item #"..entry.id),link,icon
+        if priority then
+          if not link then entry.reason="Waiting for item data"
+          else
+            local comparison,reason=M.rewardComparison(entry.id,link,priority,kind)
+            entry.score=comparison and comparison.rank
+            entry.reason=comparison and ("Replaces "..comparison.replaces) or reason
+          end
+        end
         filtered[#filtered+1]=entry
       end
     end
     table.sort(filtered,function(a,b)
+      if a.score~=b.score then
+        if a.score==nil then return false end
+        if b.score==nil then return true end
+        return a.score>b.score
+      end
       if a.rank~=b.rank then return a.rank<b.rank end
       if a.name~=b.name then return a.name<b.name end
       return a.id<b.id
     end)
     for _,entry in ipairs(filtered) do
       local detail=entry.state.."    •    "..entry.group.name.."    •    "..(entry.wish.detail or "Journal source")
-      rows[#rows+1]={M.icon(entry.icon)..entry.name,detail,function(mouse)
+      local title=M.icon(entry.icon)..entry.name
+      if entry.score then
+        local color=entry.score>0 and "|cff90d470" or entry.score<0 and "|cffffa07a" or "|cffffffff"
+        title=title..("    %s%+.1f|r"):format(color,entry.score)
+      elseif priority then title=title.."    •    "..(entry.reason or "Score unavailable") end
+      local tooltip=detail..(entry.reason and ("\n"..entry.reason) or "")
+      rows[#rows+1]={title,detail,function(mouse)
         if mouse=="RightButton" then
           if M.openDungeonItemSource(entry.id) then v.frame:Hide() end
         elseif R(IsShiftKeyDown) then entry.wish.done=not entry.wish.done or nil
-        else v.frame:Hide(); M.dungeonLootOpen(entry.id) end
-      end,detail.."\nShift-click to complete or reopen this target.",link=entry.link}
+        else v.frame:Hide(); M.dungeonLootOpen(entry.id,kind) end
+      end,tooltip.."\nShift-click to complete or reopen this target.",link=entry.link}
     end
     if #rows==first then
       if v.tab==1 and not current then
@@ -156,21 +189,29 @@ M.file("plan",function()
     end
     local title=v.tab==1 and (current or "Current dungeon") or v.tab==2 and groups[chosen].name
       or v.tab==5 and "Completed targets" or "All dungeon targets"
-    return rows,title.."    •    "..#filtered.." shown","Click to review gear. Shift-click to complete or reopen. Right-click for the source."
+    local sortNote=blocked and "    •    Scores resume after combat" or priority and ("    •    "..priority.." estimate") or ""
+    return rows,title.."    •    "..#filtered.." shown"..sortNote,
+      "Click to review gear. Shift-click to complete or reopen. Right-click for the source."
   end
 
   function M.dungeonTargetsOpen(tab)
     if not view then
       view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets","Pickups","Completed"},build)
-      view.mode=M.btn(view.frame,276,489,102,"Open only",function()
+      view.mode=M.btn(view.frame,276,489,76,"Open only",function()
         db.dungeonTargetsOwned=not db.dungeonTargetsOwned or nil
         view.page=1
         view.refresh()
       end)
-      M.btn(view.frame,382,489,102,"Review loot",function() view.frame:Hide(); M.dungeonLootOpen() end)
-      M.btn(view.frame,488,489,102,"Dungeon prep",function() view.frame:Hide(); M.fieldGuide(3) end)
+      view.order=M.btn(view.frame,355,489,76,orders[1],function()
+        db.dungeonTargetOrder=((db.dungeonTargetOrder or 1)%#orders)+1
+        view.page=1
+        view.refresh()
+      end)
+      M.btn(view.frame,434,489,76,"Review loot",function() view.frame:Hide(); M.dungeonLootOpen() end)
+      M.btn(view.frame,513,489,77,"Dungeon prep",function() view.frame:Hide(); M.fieldGuide(3) end)
       local events=CreateFrame("Frame")
-      for _,event in ipairs({"BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","GET_ITEM_INFO_RECEIVED"}) do
+      for _,event in ipairs({"BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED","ZONE_CHANGED_NEW_AREA","PLAYER_ENTERING_WORLD","GET_ITEM_INFO_RECEIVED",
+        "PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_TALENT_UPDATE"}) do
         events:RegisterEvent(event)
       end
       events:SetScript("OnEvent",function(_,event,id)

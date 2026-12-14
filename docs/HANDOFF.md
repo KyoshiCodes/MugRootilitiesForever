@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.56.0 is live with a verified 0.55.0 backup. Keep 0.57.0 separate until requested.
+0.57.0 is live with a verified 0.56.0 backup. Keep 0.58.0 separate until requested.
+
+0.58.0 adds a per-character ordering control to active Dungeon Targets. Leveling and PvP reuse the slot-aware gear comparator and the character's manual or talent-aware stat priority. Missing comparisons stay below scored items. Scores suspend in combat and refresh on gear, talent and cache updates. The PvP sort opens Dungeon Loot Review using the same slot decision. Validate actual item caching, appearance in both themes and same-slot comparisons using TESTING.md.
 
 0.57.0 adds /mrf dungeon pickups and a Completed view in Dungeon Targets. The existing Loot Receipt deduplicates personal messages before storing the last 50 receipts for items with a saved Dungeon Journal source. It records the observed pickup zone separately from the Wishlist source, including with the HUD off. Shift-click explicitly marks a target complete or reopens it. Completion lives on the Wishlist entry and the pickup history is independent. Verify client loot messages, reload persistence and instance labels with TESTING.md.
 

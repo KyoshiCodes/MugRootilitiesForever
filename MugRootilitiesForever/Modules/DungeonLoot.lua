@@ -2,6 +2,7 @@ local _,M=...
 local R=M.read
 M.file("plan",function()
   local view,itemID,source,sourceMessage,resolvedLink,pendingSource
+  local compareKind=1
   local maxItemID=99999999
 
   local function provider()
@@ -68,10 +69,11 @@ M.file("plan",function()
       else
         local c=MRFCharacter
         local priority=c.gearAuto and M.talentPriority(M.scanTalents()) or c.gearPriority
-        local comparison,reason=M.rewardComparison(itemID,link,priority,1)
+        local comparison,reason=M.rewardComparison(itemID,link,priority,compareKind)
         if comparison then
           estimate=("Leveling %+.1f    •    PvP %+.1f    •    Replaces %s"):format(comparison.a,comparison.b,comparison.replaces)
           changes=comparison.changes~="" and comparison.changes or "No scored stat change."
+          if compareKind==2 then changes="PvP slot choice    •    "..changes end
         else estimate=reason end
       end
     end
@@ -105,7 +107,8 @@ M.file("plan",function()
     render()
   end
 
-  function M.dungeonLootOpen(input)
+  function M.dungeonLootOpen(input,kind)
+    compareKind=kind or 1
     if not view then
       local f=M.panel("DungeonLoot","Dungeon loot review",344)
       view={frame=f}

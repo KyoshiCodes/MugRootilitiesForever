@@ -2980,3 +2980,60 @@ tap("Item 81");assert(MRFPanelDungeonLoot:IsShown())
 restored=boot('MRFCharacter={enabled={receipt=false},dungeonPickupHistory={{id=81,quantity=1,where="West",source="Maraudon",when="Earlier"}}}')
 restored.execute(ui7+"""cmd("dungeon pickups");assert(MRFPanelDungeonTargets:IsShown() and #MRFCharacter.dungeonPickupHistory==1)""")
 print("0.57.0 dungeon pickups, explicit completion, deduplication, retention and restored history passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function position(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+local combat, cached=false,false
+function InCombatLockdown() return combat end
+function UnitLevel() return 50 end
+C_Timer.After=function(delay,fn) if delay<1 then fn() end end
+local gear={[91]={13,0},[92]={4,12},[93]={50,0},[94]={15,0},[95]={1,0},[96]={10,0},[97]={2,12},[98]={20,20}}
+local worn={[11]=96,[12]=97}
+function GetInventoryItemLink(_,slot) return worn[slot] and "item:"..worn[slot] end
+C_Item.GetItemCount=function() return 0 end
+C_Item.GetItemInfo=function(item)
+  local id=tonumber(item) or tonumber((item or ""):match("item:(%d+)"))
+  if not gear[id] or id==94 and not cached then return end
+  return "Ring "..id,"item:"..id,2,40,id==93 and 55 or 1,nil,nil,nil,"INVTYPE_FINGER",123
+end
+C_Item.GetItemStats=function(link)
+  local item=gear[tonumber(link:match("item:(%d+)"))]
+  return {ITEM_MOD_AGILITY_SHORT=item[1],ITEM_MOD_STAMINA_SHORT=item[2]}
+end
+MRFCharacter.gearPriority="Agility"
+for id=91,95 do assert(M.addWish(id,"Boss","Maraudon","Dungeon Journal")) end
+cmd("dungeon targets")
+assert(not position("By status"))
+tap("All targets")
+tap("By status")
+assert(position("Ring 91")<position("Ring 92"))
+assert(position("+8.0") and position("-4.0"))
+assert(position("Requires level 55") and position("Waiting for item data"))
+tap("Leveling")
+assert(position("Ring 92")<position("Ring 91"))
+assert(position("+6.0") and MRFCharacter.dungeonTargetOrder==3)
+tap("Ring 92")
+assert(position("Replaces Ring 96") and position("PvP slot choice"))
+MRFPanelDungeonLoot:Hide()
+cmd("dungeon targets");tap("All targets")
+assert(position("PvP score") and position("Ring 92")<position("Ring 91"))
+cached=true;fire("GET_ITEM_INFO_RECEIVED",94)
+assert(position("Ring 94") and not position("Waiting for item data"))
+worn[11]=98;fire("PLAYER_EQUIPMENT_CHANGED")
+assert(not position("+6.0") and position("+2.0"))
+combat=true;fire("PLAYER_REGEN_DISABLED")
+assert(position("Scores resume after combat") and not position("+2.0"))
+combat=false;fire("PLAYER_REGEN_ENABLED")
+assert(position("+2.0"))
+tap("Completed");assert(not position("PvP score"))
+tap("All targets");tap("PvP score");assert(position("By status") and not position("+2.0"))
+""")
+saved_order=boot('MRFCharacter={dungeonTargetOrder=3}')
+saved_order.execute(ui7+"""cmd("dungeon targets");tap("All targets");tap("PvP score");assert(MRFCharacter.dungeonTargetOrder==1)""")
+print("0.58.0 dungeon target gear ranking, PvP slot handoff, combat and refresh passed.")

@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.57.0 · WoW Forever · interface 16001**
+**0.58.0 · WoW Forever · interface 16001**
+
+### New in 0.58.0
+
+In **Dungeon Targets**, cycle **By status → Leveling → PvP score** to rank your active Wishlist targets against equipped gear. The score uses the same class stat priority and slot comparison as Dungeon Loot Review. A positive or negative score reflects the included stats. Uncached or unsupported comparisons stay visible below scored items with an explanation. PvP uses extra Stamina weight and carries its recommended slot into Loot Review. The last sort mode is saved per character.
 
 ### New in 0.57.0
 
