@@ -21,6 +21,15 @@ M.file("plan",function()
     {"Razorfen Downs","Ragglesnout","Watch for a heal and assign an interrupt before pulling."},
     {"Gnomeregan","Electrocutioner 6000","Plan interrupts for Chain Bolt and Megavolt."},
     {"Blackrock Spire","Pyroguard Emberseer","Use the activation delay to drink and assign positions. Check the LittleWigs warmup bar."}}
+  local journalAliases={
+    ["Ragefire Chasm"]="rfc",["The Deadmines"]="deadmines",["Wailing Caverns"]="wc",
+    ["Shadowfang Keep"]="sfk",["Blackfathom Deeps"]="bfd",["Gnomeregan"]="gnomer",
+    ["Scarlet Monastery: Graveyard"]="smgy",["Scarlet Monastery: Library"]="smlib",
+    ["Scarlet Monastery: Armory"]="smarm",["Scarlet Monastery: Cathedral"]="smcath",
+    ["Razorfen Kraul"]="rfk",["Razorfen Downs"]="rfd",["Uldaman"]="ulda",["Zul'Farrak"]="zf",
+    ["Maraudon"]="mara",["Sunken Temple"]="st",["Blackrock Depths"]="brd",
+    ["Lower Blackrock Spire"]="lbrs",["Upper Blackrock Spire"]="ubrs",["Scholomance"]="scholo"
+  }
   local view
   local function build(v)
     local role=M.levelPath and M.levelPath.role or "Solo"
@@ -62,6 +71,28 @@ M.file("plan",function()
       if M.active.meter then row("Shopping list","Compare known shortages with cached Auctionator prices.",link(M.economyOpen)) end
       footer="Counts cover only the suggested potion tier for your level. Check item restrictions."
     elseif v.tab==3 then
+      local instance,kind=R(GetInstanceInfo)
+      local inside=kind=="party" or kind=="raid"
+      local place=inside and instance or nil
+      local function external(icon,title,key,addon,args,hint)
+        local available=type(SlashCmdList[key])=="function"
+        row(M.icon(icon)..title,available and hint or ("Enable "..addon.." to use this shortcut."),function()
+          if M.slash(key,args,addon) then v.frame:Hide() end
+        end)
+      end
+      local free,durability=R(M.supplies)
+      row(M.icon(134938)..(place or "Dungeon readiness"),("Bag slots %s    •    Durability %s"):format(
+        free or "?",durability and (durability.."%") or "?"))
+      row("Your assignment    •    "..role,p[3])
+      local shortcut=place and journalAliases[place]
+      external(134939,"Dungeon journal","FOREVERDUNGEONJOURNAL","ForeverDungeonJournal",shortcut or "",
+        shortcut and ("Open "..place.." in the journal.") or "Browse dungeon bosses, loot and quests.")
+      external(132161,"Find a group","LFGFOREVER","LFGForever","","Open your group finder.")
+      external(134269,"Dungeon tracker","FOREVERDUNGEONJOURNAL","ForeverDungeonJournal","tracker","Show the current dungeon run when recorded.")
+      external(133741,"Dungeon run log","FOREVERDUNGEONJOURNAL","ForeverDungeonJournal","log","Open the journal's saved dungeon runs.")
+      row("Encounter reminders","Review the notes for your class and current instance.",function() v.select(5) end)
+      footer="Dungeon data and group tools open in their respective addons."
+    elseif v.tab==5 then
       local zone=R(GetInstanceInfo) or R(GetZoneText)
       row("Your assignment    •    "..role,p[3])
       for pass=1,2 do
@@ -92,13 +123,13 @@ M.file("plan",function()
     end
     return list,top,footer
   end
-  function M.fieldGuide()
+  function M.fieldGuide(tab)
     if not roles[id] then M.say("No field guide for this class."); return end
     if not view then
-      view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets"},build)
+      view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets","Encounters"},build)
       M.btn(view.frame,300,489,140,"Planner",function() view.frame:Hide(); M.planOpen() end)
       M.btn(view.frame,450,489,140,"Refresh",view.refresh)
     end
-    view.open(1)
+    view.open(tab or 1)
   end
 end)

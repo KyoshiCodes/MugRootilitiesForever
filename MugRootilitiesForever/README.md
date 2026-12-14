@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.52.0 · WoW Forever · interface 16001**
+**0.53.0 · WoW Forever · interface 16001**
+
+### New in 0.53.0
+
+Open **/mrf dungeon prep** or the Dungeons tab in the Class Field Guide. Review your bag and repair status, class role, and encounter reminders. If installed and enabled, LFG Forever and Forever Dungeon Journal open from here, including the journal's live tracker and saved run log. In a supported dungeon the journal shortcut opens that dungeon directly.
 
 ### New in 0.52.0
 

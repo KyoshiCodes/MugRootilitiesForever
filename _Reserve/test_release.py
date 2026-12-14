@@ -2734,3 +2734,30 @@ assert(not M.meterPendingRun() and db.saved[1]==pending and shown("A    •    "
 assert(not shown("A    •    Paused") and shown("B    •    Measured route"))
 """)
 print("0.52.0 live comparisons, eligible references, loot and zone refresh, pause and promotion passed.")
+
+l=boot()
+l.execute(ui7+"""
+local kind,instance,combat="none","Maraudon",false
+function GetInstanceInfo() return instance,kind end
+function InCombatLockdown() return combat end
+local calls={}
+local function called(arg) calls[#calls+1]=arg end
+SlashCmdList.FOREVERDUNGEONJOURNAL=called
+SlashCmdList.LFGFOREVER=function(arg) assert(arg=="");called("group") end
+cmd("dungeon prep");tap("Dungeon journal");assert(calls[1]=="" and not MRFPanelFieldGuide:IsShown())
+kind="party"
+cmd("dungeon prep");tap("Dungeon journal");assert(calls[2]=="mara")
+cmd("dungeon prep");tap("Find a group");assert(calls[3]=="group")
+cmd("dungeon prep");tap("Dungeon tracker");assert(calls[4]=="tracker")
+cmd("dungeon prep");tap("Dungeon run log");assert(calls[5]=="log")
+instance="Unsupported instance"
+cmd("dungeon prep");tap("Dungeon journal");assert(calls[6]=="")
+cmd("dungeon prep");tap("Encounter reminders");tap("Dungeons")
+combat=true;tap("Find a group");assert(#calls==6 and MRFPanelFieldGuide:IsShown())
+combat=false;SlashCmdList.FOREVERDUNGEONJOURNAL=nil
+cmd("dungeon prep");tap("Dungeon journal");assert(#calls==6 and MRFPanelFieldGuide:IsShown())
+cmd("guide");assert(MRFPanelFieldGuide:IsShown())
+""")
+off=boot('MRFCharacter={enabled={plan=false}}')
+off.execute(ui7+"""cmd("dungeon prep");assert(not MRFPanelFieldGuide)""")
+print("0.53.0 dungeon prep, contextual journal aliases, group handoff and provider guards passed.")

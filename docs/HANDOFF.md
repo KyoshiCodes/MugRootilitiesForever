@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.51.0 is live with a verified 0.50.0 backup. Keep 0.52.0 separate until requested.
+0.52.0 is live with a verified 0.51.0 backup. Keep 0.53.0 separate until requested.
+
+0.53.0 adds /mrf dungeon prep and a Dungeons view in Class Field Guide. The buttons call the optional LFG Forever and Forever Dungeon Journal slash handlers. Known dungeon names in a party or raid instance use the corresponding verified journal alias. If a provider is missing or blocked during combat the guide stays open. Compare the nine revised packages, saved activation evidence and reuse candidates in [ADDON-REVIEW-0.53.md](ADDON-REVIEW-0.53.md). Test live provider handoff, the dungeon tracker and the normal journal fallback using TESTING.md.
 
 0.52.0 adds /mrf run compare live, a Session Meter right-click shortcut, and the pending run in Select runs. Comparisons read measured active time from Session Meter. The suggested reference favors a same-tag session of at least one minute. The active comparison updates from the existing meter ticker. The same run stays selected as it pauses, resumes, or becomes a saved run. Test live rendering, loot, zone transitions and retention with TESTING.md.
 

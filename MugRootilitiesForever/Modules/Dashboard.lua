@@ -201,6 +201,7 @@ M.file("home",function()
       tool("meter","drops","Drop explorer","Inspect drops for your current target.",M.dropOpen)
       tool("pvp","rival","Nemesis profile","Select a hostile player first.",M.rivalOpen)
       for _,m in ipairs(M.list) do if m.id~="home" and m.action then tool(m.id,m.id) end end
+      tool("plan","dungeonprep","Dungeon prep","Open group tools, dungeon loot and encounter reminders.",function() M.fieldGuide(3) end)
     end
     if #rows==0 then rows[1]={"No tools here yet","Click for all active tools. Right-click any tool to pin it.",function() v.select(3) end} end
     return rows,top,"Click to open. Right-click to pin or unpin for this character. Modules controls availability."

@@ -22,7 +22,9 @@ local checks={
     {"OpenXP","travel","Leveling guide content and active step."},
     {"ElvUI","style","Optional palette, fonts and action bar layout integration."},
     {"ElvUI_MerathilisUI","style","Optional panel texture and external interface customization."},
-    {"TomTom","journal","Optional waypoint functionality for recorded sightings."}
+    {"TomTom","journal","Optional waypoint functionality for recorded sightings."},
+    {"LFGForever","plan","Dungeon Prep opens the group finder. Group and raid actions stay in LFG Forever."},
+    {"ForeverDungeonJournal","plan","Dungeon Prep opens the journal, current tracker and saved dungeon runs."}
   },{
     {"DataStore","home","Keep for Altoholic and dependent modules. MRF snapshots have separate storage."},
     {"Overlord","pvp","Guild and faction war fronts remain external."},
