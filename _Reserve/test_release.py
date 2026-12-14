@@ -3350,3 +3350,60 @@ tap("Add to trip")
 assert(#trip==2 and trip[2].shopping[81] and trip[2].shopping[82])
 """)
 print("0.64.0 stable merchant selection, explicit replacements and unmatched goal retention passed.")
+
+quotes=boot()
+quotes.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+local function saveButton()
+  for _,f in ipairs(frames) do
+    if f:IsVisible() and rawget(f,"text")=="Save quotes" then return f end
+  end
+end
+GetCoinTextureString=nil
+local merchant={map=1,x=.3,y=.4,name="Merchant",zone="City"}
+local inventory={[80]=5,[81]=1,[82]=0,[83]=3}
+local price,combat=125,false
+function InCombatLockdown() return combat end
+M.packTargets=function() return {[80]=10,[81]=2,[82]=1,[83]=6} end
+M.packGoalRemaining=function(id,target) return target-inventory[id] end
+M.supplyMerchantLocation=function() return merchant end
+M.liveSupplyOffers=function()
+  return {{id=80,index=1,price=price,bundle=5,left=-1},{id=81,index=2,price=5,bundle=1,left=-1},
+    {id=82,index=3,price=4,bundle=1,left=0},{id=83,index=4,price=9,bundle=3,left=-1}}
+end
+local baseline={[80]={cost=200,qty=10,need=10,name="Thread"},[81]={cost=20,qty=2,need=2,name="Dye"},
+  [82]={cost=4,qty=1,need=1,name="Salt"},[83]={cost=18,qty=6,need=6,name="Cloth"}}
+local p={map=1,x=.3,y=.4,name="Merchant",zone="City",shopping=baseline}
+assert(M.itinerarySave(p))
+M.itinerarySaveMany({p},2)
+local db=MRFCharacter.itinerary
+local stop=db.trips[1][1]
+stop.visited=true
+cmd("trip shopping quotes")
+assert(shown("3 live quotes") and shown("1 unavailable"))
+assert(shown("Saved ~100c") and shown("+25c") and shown("-5c") and shown("Same price"))
+assert(shown("Stock cannot cover"))
+merchant.x=.8
+saveButton().scripts.OnClick()
+assert(stop.shopping[80].cost==200)
+M.refreshTripShopping();assert(shown("Open a planned merchant"))
+merchant.x=.3;M.refreshTripShopping()
+combat=true;fire("PLAYER_REGEN_DISABLED")
+assert(saveButton().enabled==false)
+saveButton().scripts.OnClick();assert(stop.shopping[80].cost==200)
+combat=false;fire("PLAYER_REGEN_ENABLED")
+tap("Save quotes")
+assert(stop.visited and stop.shopping[80].cost==125 and stop.shopping[80].qty==5 and stop.shopping[80].need==5)
+assert(stop.shopping[82].cost==4 and db.trips[2][1].shopping[80].cost==200)
+assert(shown("Same price") and saveButton().enabled==false)
+price=150;M.refreshTripShopping()
+assert(shown("+25c"))
+M.tripShoppingOpen(db.trips[2][1],4)
+assert(saveButton().enabled==false and shown("Save this merchant to the active itinerary"))
+""")
+print("0.65.0 comparable merchant quotes, partial updates, stale checks and itinerary isolation passed.")

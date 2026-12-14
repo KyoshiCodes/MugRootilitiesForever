@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.64.0 · WoW Forever · interface 16001**
+**0.65.0 · WoW Forever · interface 16001**
+
+### New in 0.65.0
+
+Open **Trip Shopping → Quote review** or **/mrf trip shopping quotes** while visiting a planned merchant. Each live offer shows the price difference against the saved price scaled to the same bundle quantity. Missing stock or unreadable counts are labeled. Click a quoted item to locate it in the merchant window.
+
+Use **Save quotes** to update the changed offers on this merchant stop in the active itinerary. Unavailable items keep their saved estimates.
 
 ### New in 0.64.0
 

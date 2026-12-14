@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.63.0 is live with a verified 0.62.0 backup. Keep 0.64.0 separate until requested.
+0.64.0 is live with a verified 0.63.0 backup. Keep 0.65.0 separate until requested.
+
+0.65.0 adds Quote review and /mrf trip shopping quotes. Trip Shopping compares current coin quotes with saved unit prices scaled to the same live bundle quantity. It reuses the existing merchant identity and offer reader and supports the vendor item locator. Save quotes rereads the merchant and updates changed lines only for a stop in the active itinerary. Unavailable lines retain their saved values, and cloned quote changes stay local to the selected stop. Verify a real merchant, current quantities and both themes using TESTING.md.
 
 0.64.0 records supply item IDs for newly staged vendor stops. The snapshot prefers staged vendors when their quotes still cover the shortage. Route shows when particular goals lack quotes and offers explicit replacements from current suggestions. Replacing a quote moves only matching item IDs. Committing only removes staged items that were handled, and itinerary merges update matching quotes while preserving unrelated purchases. Legacy stops still work with their original matching rules until restaged. Verify provider stock changes, revisiting merchants, and both themes using TESTING.md.
 

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.64.0 development package
+### 0.65.0 development package
+
+1. Save a merchant stop with a quote for ten units. Open the matching merchant and obtain enough items elsewhere that you only need five. In Quote review, check same-price, higher-price, and lower-price comparisons for the live quantity.
+2. Include an out-of-stock item and click Save quotes while another line has changed. Verify that only the quoted line updates, the shopping stop keeps its visit marker, and another itinerary remains independent.
+3. Open a merchant with the same name at a different location, close the merchant window, and enter combat. Verify stale quotes cannot be saved. Check live refresh, the item locator, and both themes.
+
+### 0.64.0 live package
 
 1. Stage two shortages at one vendor and move to another map with a cheaper suggestion. Check the draft keeps the original merchant while it can still quote both goals.
 2. Increase one shortage beyond the saved stock at that merchant. Check its remaining quote and the replacement row, then click the replacement. Verify both vendors show their respective goals, and only the previewed quotes appear in the itinerary.
 3. Leave one staged item without a valid alternate and add the valid stops. Confirm the unresolved item remains in the draft. Test a legacy draft saved on 0.63.0 and review both themes.
 
-### 0.63.0 live package
+### 0.63.0 regression checks
 
 1. Stage a quest and a supply vendor, choose a saved trip, then reload. Open /mrf errands and verify Route resumes the draft with the chosen trip. Change a supply quantity and verify the estimate updates.
 2. Change map or fill the shortage so a staged merchant is no longer suggested. Confirm it appears as Unavailable and is excluded from Map staged and Add to trip. Restore the matching quote or click the unavailable stop to remove it.

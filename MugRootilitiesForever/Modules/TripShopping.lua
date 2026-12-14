@@ -27,6 +27,16 @@ M.file("home",function()
     return math.huge
   end
 
+  local function matchingStop(merchant)
+    if not (merchant and M.itineraryCurrent) then return end
+    local nearest,stop=.01,nil
+    for _,entry in ipairs(M.itineraryCurrent()) do
+      local gap=entry.shopping and distance(entry,merchant)
+      if gap and gap<nearest then stop,nearest=entry,gap end
+    end
+    return stop
+  end
+
   local function readMerchant()
     local session={models={}}
     if M.active.pack then session.merchant=M.supplyMerchantLocation() end
@@ -58,7 +68,8 @@ M.file("home",function()
     end
     local targets=session.targets
     local _,savedCost=totals(stop.shopping)
-    local model={rows={},pending={},liveTotal=0,missing=0,tracked=0,matching=matching,targets=targets,savedCost=savedCost}
+    local model={rows={},pending={},quotes=0,changed=0,liveTotal=0,missing=0,
+      tracked=0,matching=matching,targets=targets,savedCost=savedCost}
     local itemAPI=C_Item and C_Item.GetItemInfo or GetItemInfo
     for id,item in pairs(stop.shopping) do
       local name,link,_,_,_,_,_,_,_,icon=R(itemAPI,id)
@@ -80,6 +91,15 @@ M.file("home",function()
           local cost,qty,reason,index=liveQuote(session.offers,id,need)
           if cost then
             model.liveTotal=model.liveTotal+cost
+            model.quotes=model.quotes+1
+            row.quote={cost=cost,qty=qty,need=need,changed=item.cost~=cost or item.qty~=qty or item.need~=need}
+            if type(item.qty)=="number" and item.qty>0 and type(item.cost)=="number" then
+              local equivalent=item.cost*qty/item.qty
+              row.savedEquivalent=math.floor(equivalent+.5)
+              row.delta=cost-row.savedEquivalent
+              row.samePrice=cost*item.qty==item.cost*qty
+            end
+            if row.quote.changed then model.changed=model.changed+1 end
             row.index=index
             row.short=coin(cost).." / "..qty
             row.note=("Need %d    •    Now %s for %d"):format(need,coin(cost),qty)
@@ -142,6 +162,72 @@ M.file("home",function()
     return rows,stop.name.."    •    "..status,footer
   end
 
+  local function inActiveTrip(stop)
+    if not (stop and M.itineraryCurrent) then return false end
+    for _,entry in ipairs(M.itineraryCurrent()) do
+      if entry==stop then return true end
+    end
+    return false
+  end
+
+  local function saveQuotes()
+    local session=readMerchant()
+    local stop=selected or matchingStop(session.merchant)
+    if not inActiveTrip(stop) or not stop.shopping or R(InCombatLockdown) then return end
+    local model=merchantModel(stop,session)
+    if model.changed==0 then return end
+    local stamp=R(date,"%Y-%m-%d %H:%M")
+    local updated={}
+    for _,row in ipairs(model.rows) do
+      local item,quote=stop.shopping[row.id],row.quote
+      if quote and quote.changed then
+        local copy={}
+        for key,value in pairs(item) do copy[key]=value end
+        copy.cost,copy.qty,copy.need,copy.when=quote.cost,quote.qty,quote.need,stamp
+        item=copy
+      end
+      updated[row.id]=item
+    end
+    stop.shopping=updated
+    M.say(("Saved %d updated quotes for %s."):format(model.changed,stop.name))
+    M.refreshTripShopping()
+  end
+
+  local function quoteRows(v)
+    local session=reading or readMerchant()
+    local stop=selected or matchingStop(session.merchant)
+    v.save:SetEnabled(false)
+    if not stop then
+      return {{"Open a planned merchant","Open a vendor from the active trip or choose one from Trip list."}},
+        "Quote review"
+    end
+    local model=merchantModel(stop,session)
+    local canSave=inActiveTrip(stop) and not R(InCombatLockdown) and model.changed>0
+    v.save:SetEnabled(canSave)
+    local rows={}
+    for _,row in ipairs(model.rows) do
+      local quote=row.quote
+      local note,tooltip=row.note,row.tooltip
+      if quote and row.delta~=nil then
+        local change=row.samePrice and "Same price" or row.delta==0 and "Within 1c"
+          or (row.delta>0 and "+" or "-")..coin(math.abs(row.delta))
+        note=("For %d    •    Saved ~%s    •    Now %s    •    %s"):format(
+          quote.qty,coin(row.savedEquivalent),coin(quote.cost),change)
+        tooltip=note.."\n"..row.tooltip
+      end
+      rows[#rows+1]={row.title,note,row.index and function(mouse)
+        if mouse~="RightButton" then locate(stop,row.id) end
+      end,tooltip,link=row.link}
+    end
+    local status=model.matching and ("%d live quotes    •    %d unavailable"):format(model.quotes,model.missing)
+      or "Open this merchant for live prices"
+    local hint="Saved prices are scaled to the live quantity. Unavailable lines keep their saved estimates."
+    if canSave then hint="Save quotes updates the changed, readable lines on the active itinerary."
+    elseif model.changed>0 and not inActiveTrip(stop) then hint="Save this merchant to the active itinerary to update its estimates."
+    elseif model.changed>0 and R(InCombatLockdown) then hint="Update saved estimates after combat." end
+    return rows,stop.name.."    •    "..status,hint
+  end
+
   local function fold()
     settings.fold=not settings.fold or nil
     M.refreshTripShopping()
@@ -189,15 +275,7 @@ M.file("home",function()
   end
 
   local function updateHUD(session)
-    activeStop=nil
-    if session and settings.on and session.merchant and M.itineraryCurrent then
-      local stops=M.itineraryCurrent()
-      local nearest=.01
-      for _,stop in ipairs(stops) do
-        local gap=stop.shopping and distance(stop,session.merchant)
-        if gap and gap<nearest then activeStop,nearest=stop,gap end
-      end
-    end
+    activeStop=session and settings.on and matchingStop(session.merchant) or nil
     if not activeStop then
       if hud then M.hudShow(hud,false) end
       return
@@ -244,7 +322,9 @@ M.file("home",function()
     v.direction:SetShown(v.tab==2 and selected~=nil)
     v.filter:SetShown(v.tab==2 and selected~=nil)
     v.filter:SetText(settings.remaining and "Show all" or "Hide filled")
-    v.refreshButton:SetShown(v.tab~=2 or selected==nil)
+    v.refreshButton:SetShown(v.tab~=4 and (v.tab~=2 or selected==nil))
+    v.save:SetShown(v.tab==4)
+    if v.tab==4 then return quoteRows(v) end
     if v.tab==3 then
       return {
         {"Merchant HUD    •    "..(settings.on and "On" or "Off"),
@@ -279,10 +359,11 @@ M.file("home",function()
   function M.tripShoppingOpen(stop,tab)
     selected=stop
     if not view then
-      view=M.sheet("TripShopping","Trip shopping",{"Trip list","Merchant","HUD"},build)
+      view=M.sheet("TripShopping","Trip shopping",{"Trip list","Merchant","HUD","Quote review"},build)
       view.trip=M.btn(view.frame,276,489,102,"Itinerary",function() view.frame:Hide(); M.itineraryOpen(4) end)
       view.direction=M.btn(view.frame,382,489,102,"Directions",function() M.navigateStop(selected) end)
       view.refreshButton=M.btn(view.frame,488,489,102,"Refresh",view.refresh)
+      view.save=M.btn(view.frame,488,489,102,"Save quotes",saveQuotes)
       view.filter=M.btn(view.frame,488,489,102,"Hide filled",function()
         settings.remaining=not settings.remaining or nil
         view.page=1
@@ -302,6 +383,6 @@ M.file("home",function()
   end
 
   local events=CreateFrame("Frame")
-  for _,event in ipairs({"BAG_UPDATE_DELAYED","PLAYER_MONEY"}) do events:RegisterEvent(event) end
+  for _,event in ipairs({"BAG_UPDATE_DELAYED","PLAYER_MONEY","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do events:RegisterEvent(event) end
   events:SetScript("OnEvent",M.refreshTripShopping)
 end)
