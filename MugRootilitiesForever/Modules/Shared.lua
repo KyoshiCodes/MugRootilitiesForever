@@ -62,6 +62,22 @@ function M.drag(frame,saved,x,y)
     place()
   end)
 end
+function M.itemOutline(name)
+  local marker=CreateFrame("Frame",name,UIParent)
+  marker:SetFrameStrata("TOOLTIP")
+  marker:EnableMouse(false)
+  for _,anchor in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+    local edge=marker:CreateTexture(nil,"OVERLAY")
+    if anchor=="TOP" or anchor=="BOTTOM" then
+      edge:SetPoint(anchor.."LEFT"); edge:SetPoint(anchor.."RIGHT"); edge:SetHeight(2)
+    else
+      edge:SetPoint("TOP"..anchor); edge:SetPoint("BOTTOM"..anchor); edge:SetWidth(2)
+    end
+    M.paint(edge,.96,.76,.24,1)
+  end
+  marker:Hide()
+  return marker
+end
 function M.strip(name,saved,w,h,x,y,fold)
   local f=CreateFrame("Frame",name,UIParent)
   f:SetSize(w,h); M.drag(f,saved,x,y); M.styleFrame(f)

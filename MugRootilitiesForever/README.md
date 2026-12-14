@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.53.0 · WoW Forever · interface 16001**
+**0.54.0 · WoW Forever · interface 16001**
+
+### New in 0.54.0
+
+Open **/mrf bag locations** to see one row per carried stack, with its bag, slot, and quantity. Search by name, category, or item ID and cycle the bag filter to narrow the list. Shift-click an item in Bag Desk's Carried tab to jump straight to its stacks.
+
+Click a stack outside combat to outline its slot in the default or ElvUI bag window when MRF can confirm the button. If a bag layout exposes no matching button, the listed bag and slot still tell you where to look. The locator leaves the item in place.
 
 ### New in 0.53.0
 

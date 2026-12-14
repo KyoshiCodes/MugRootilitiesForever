@@ -2761,3 +2761,61 @@ cmd("guide");assert(MRFPanelFieldGuide:IsShown())
 off=boot('MRFCharacter={enabled={plan=false}}')
 off.execute(ui7+"""cmd("dungeon prep");assert(not MRFPanelFieldGuide)""")
 print("0.53.0 dungeon prep, contextual journal aliases, group handoff and provider guards passed.")
+
+l=boot()
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local shift,combat,now,opened,pickups=false,false,10,0,0
+function IsShiftKeyDown() return shift end
+function InCombatLockdown() return combat end
+function GetTime() return now end
+function OpenAllBags() opened=opened+1 end
+C_Container.PickupContainerItem=function() pickups=pickups+1 end
+C_Container.GetContainerNumSlots=function(bag) return bag<=2 and 2 or 0 end
+local bags={
+  [0]={[1]={itemID=42,stackCount=3,hyperlink="item:42"}},
+  [1]={[2]={itemID=42,stackCount=5,hyperlink="item:42"}},
+  [2]={[1]={itemID=81,stackCount=1,hyperlink="item:81"}}
+}
+C_Container.GetContainerItemInfo=function(bag,slot) return bags[bag] and bags[bag][slot] end
+C_Item.GetItemInfo=function(id)
+  if id==42 or id=="item:42" then return "Thread","item:42",1 end
+  return "Stone","item:81",1
+end
+cmd("pack");shift=true;tap("Thread ×8");shift=false
+assert(shown("Backpack, slot 1") and shown("Bag 1, slot 2") and not shown("Stone"))
+tap("Bag filter");assert(shown("Backpack, slot 1") and not shown("Bag 1, slot 2"))
+tap("Bag filter");assert(shown("Bag 1, slot 2") and not shown("Backpack, slot 1"))
+ContainerFrameCombinedBags=CreateFrame("Frame","ContainerFrameCombinedBags",UIParent)
+local native=CreateFrame("Button",nil,ContainerFrameCombinedBags)
+native.GetSlotAndBagID=function() return 2,1 end
+ContainerFrameCombinedBags.Items={native}
+tap("Thread ×5")
+local marker=MRFBagItemMarker
+assert(marker:IsShown() and not MRFPanelPack:IsShown() and opened==0 and pickups==0)
+fire("BAG_UPDATE_DELAYED")
+assert(not marker:IsShown())
+ContainerFrameCombinedBags:Hide()
+ElvUI_ContainerFrame=CreateFrame("Frame","ElvUI_ContainerFrame",UIParent)
+local elv=CreateFrame("Button",nil,ElvUI_ContainerFrame)
+elv.BagID,elv.SlotID=0,1
+ElvUI_ContainerFrame.Bags={[0]={[1]=elv}}
+cmd("bag locations 42")
+tap("Thread ×3");assert(marker:IsShown() and opened==0)
+now=19;marker.scripts.OnUpdate(marker,.1);assert(not marker:IsShown())
+cmd("bag locations 42")
+combat=true;tap("Thread ×3");assert(not marker:IsShown() and opened==0)
+combat=false
+bags[0][1]={itemID=81,stackCount=1,hyperlink="item:81"}
+tap("Thread ×3");assert(not marker:IsShown() and not shown("Thread ×3"))
+tap("Thread ×5");assert(opened==1 and not marker:IsShown() and pickups==0)
+""")
+off=boot('MRFCharacter={enabled={pack=false}}')
+off.execute(ui7+"""cmd("bag locations");assert(not MRFPanelPack)""")
+print("0.54.0 per-stack bag locations, filters, native and ElvUI outlines, and changed-slot guards passed.")

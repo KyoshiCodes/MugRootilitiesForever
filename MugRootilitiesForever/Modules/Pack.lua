@@ -4,7 +4,8 @@ local R=M.read
 M.file("pack",function()
   local db=MRFCharacter.pack or {targets={},keep={}}
   MRFCharacter.pack=db
-  local view,inventory,filter,queued
+  local view,inventory,filter,queued,bagFilter
+  local marker,markedButton,markedLocation,markerUntil
   local classColors=ITEM_QUALITY_COLORS or {}
   local min=math.min
 
@@ -62,7 +63,7 @@ M.file("pack",function()
           end
           entry.icon=entry.icon or icon
           entry.n=entry.n+n
-          entry.locations[#entry.locations+1]={bag=bag,slot=slot,count=n,locked=locked}
+          entry.locations[#entry.locations+1]={bag=bag,slot=slot,count=n,locked=locked,link=link}
           local quest=R(api.GetContainerItemQuestInfo,bag,slot)
           local questID,active
           if not api.GetContainerItemQuestInfo and GetContainerItemQuestInfo then
@@ -118,11 +119,12 @@ M.file("pack",function()
     return table.concat(text,"\n")
   end
 
-  local function pick(entry)
+  local function pick(entry,tab)
     filter=tostring(entry.id)
     view.search:SetText(filter)
     view.search:ClearFocus()
-    view.select(1)
+    if tab==6 then bagFilter=nil end
+    view.select(tab or 1)
   end
 
   local function toggleKeep(entry)
@@ -137,8 +139,10 @@ M.file("pack",function()
         local loc=entry.locations[1]
         local note=(entry.subtype or entry.kind or "Item data pending")..("    •    Bag %d, slot %d"):format(loc.bag,loc.slot)..kept
         rows[#rows+1]={name(entry).." ×"..entry.n,note,function(mouse)
-          if mouse=="RightButton" then toggleKeep(entry) else pick(entry) end
-        end,locationText(entry).."\nRight-click to toggle Keep for vendor review.",entry.name,link=entry.link}
+          if mouse=="RightButton" then toggleKeep(entry)
+          elseif R(IsShiftKeyDown) then pick(entry,6)
+          else pick(entry) end
+        end,locationText(entry).."\nShift-click for locations. Right-click to toggle Keep.",entry.name,link=entry.link}
       end
     end
     table.sort(rows,function(a,b) return a[5]<b[5] end)
@@ -255,13 +259,112 @@ M.file("pack",function()
     return rows,total
   end
 
+  local function coordinates(loc)
+    return loc.bag==0 and ("Backpack, slot %d"):format(loc.slot) or ("Bag %d, slot %d"):format(loc.bag,loc.slot)
+  end
+
+  local function buttonMatches(button,loc)
+    if not button or not R(button.IsVisible,button) then return false end
+    local slot,bag=R(button.GetSlotAndBagID,button)
+    if type(slot)~="number" or type(bag)~="number" then
+      bag=R(button.GetBagID,button) or R(function() return button.BagID end)
+      slot=R(function() return button.SlotID end) or R(button.GetID,button)
+    end
+    return bag==loc.bag and slot==loc.slot
+  end
+
+  local function nativeSlot(frame,loc)
+    if not frame or not R(frame.IsVisible,frame) then return end
+    if type(frame.Items)=="table" then
+      for _,button in ipairs(frame.Items) do
+        if buttonMatches(button,loc) then return button end
+      end
+    elseif type(frame.EnumerateValidItems)=="function" then
+      for _,button in frame:EnumerateValidItems() do
+        if buttonMatches(button,loc) then return button end
+      end
+    end
+  end
+
+  local function bagButton(loc)
+    local elv=ElvUI_ContainerFrame
+    local bag=elv and elv.Bags and elv.Bags[loc.bag]
+    local button=bag and bag[loc.slot]
+    if buttonMatches(button,loc) then return button end
+    button=nativeSlot(ContainerFrameCombinedBags,loc)
+    if button then return button end
+    local frames=ContainerFrameContainer and ContainerFrameContainer.ContainerFrames or {}
+    for _,frame in ipairs(frames) do
+      button=nativeSlot(frame,loc)
+      if button then return button end
+    end
+  end
+
+  local function locate(entry,loc)
+    if R(InCombatLockdown) then M.say("Locate items after combat."); return end
+    if marker then marker:Hide() end
+    local button=bagButton(loc)
+    if not button then R(OpenAllBags); button=bagButton(loc) end
+    local id,_,link=R(slotInfo,C_Container or {},loc.bag,loc.slot)
+    if id~=entry.id or (loc.link and loc.link~=link) then
+      M.say("That slot changed. Check the refreshed locations.")
+      reload()
+      return
+    end
+    if not button then M.say(coordinates(loc)..". Open this bag to find the item."); return end
+    if not marker then
+      marker=M.itemOutline("MRFBagItemMarker")
+      marker:SetScript("OnUpdate",function()
+        if GetTime()>=markerUntil or not buttonMatches(markedButton,markedLocation) then marker:Hide() end
+      end)
+    end
+    markedButton,markedLocation,markerUntil=button,loc,GetTime()+8
+    marker:ClearAllPoints()
+    marker:SetAllPoints(button)
+    marker:Show()
+    view.frame:Hide()
+    M.say(coordinates(loc)..".")
+  end
+
+  local function locationRows()
+    local bagName=bagFilter==0 and "Backpack" or bagFilter and ("Bag "..bagFilter) or "All bags"
+    local rows={{"Bag filter    •    "..bagName,"Click to cycle; right-click to reverse.",function(mouse)
+      local step=mouse=="RightButton" and -1 or 1
+      local nextBag=((bagFilter or -1)+1+step)%6-1
+      bagFilter=nextBag>=0 and nextBag or nil
+      view.page=1
+    end}}
+    local slots={}
+    for _,entry in pairs(inventory.items) do
+      if matches(entry) then
+        for _,loc in ipairs(entry.locations) do
+          if bagFilter==nil or bagFilter==loc.bag then slots[#slots+1]={item=entry,location=loc} end
+        end
+      end
+    end
+    table.sort(slots,function(a,b)
+      local x,y=a.location,b.location
+      if x.bag==y.bag then return x.slot<y.slot end
+      return x.bag<y.bag
+    end)
+    for _,row in ipairs(slots) do
+      local entry,loc=row.item,row.location
+      local note=coordinates(loc)..(loc.locked and "    •    Locked" or "")
+      rows[#rows+1]={name(entry).." ×"..loc.count,note,function(mouse)
+        if mouse~="RightButton" then locate(entry,loc) end
+      end,"Click to highlight the slot in your bags.",link=loc.link or entry.link}
+    end
+    if #rows==1 then rows[2]={"No matching slots","Change the search or choose a different bag."} end
+    return rows
+  end
+
   local function build(v)
     if not inventory then return {{"Bags unavailable","Open your bags or wait for loading, then refresh."}},"Bag Desk" end
     local rows,foot,title
     local summary=("%d / %d carried slots    •    %d uncached items"):format(inventory.used,inventory.slots,inventory.uncached)
     if v.tab==1 then
       rows=carried()
-      foot="Search by name, category or ID. Click a row for its ID. Right-click to keep it."
+      foot="Search name, category or ID. Shift-click for locations. Right-click to keep an item."
     elseif v.tab==2 then
       rows=materialRows(tracked())
       foot="Uses visible Fieldbook and direct shopping targets. When sources overlap, the largest target per item is shown."
@@ -275,6 +378,9 @@ M.file("pack",function()
       for id,want in pairs(db.targets) do plans[id]={want=want,note="Supply target"} end
       rows=supplyRows(plans)
       foot="Enter item ID and quantity, then click Target. Use quantity 0 to remove. Targets are per character."
+    elseif v.tab==6 then
+      rows=locationRows()
+      foot="Click a stack to highlight it in your bags. Search by name, category or ID."
     else
       local free
       rows,free=stackRows()
@@ -311,7 +417,7 @@ M.file("pack",function()
 
   function M.packOpen(tab,query)
     if not view then
-      view=M.sheet("Pack","MRF   /   Bag Desk",{"Carried","Materials","Vendor","Supplies","Stacks"},build)
+      view=M.sheet("Pack","MRF   /   Bag Desk",{"Carried","Materials","Vendor","Supplies","Stacks","Locations"},build)
       M.btn(view.frame,464,80,128,"Supply Run",function() view.frame:Hide(); M.supplyRunOpen() end)
       view.search=M.entry(view.frame,276,489,128,60)
       view.search:SetScript("OnEnterPressed",applySearch)
@@ -322,6 +428,7 @@ M.file("pack",function()
       events:RegisterEvent("BAG_UPDATE_DELAYED")
       events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
       events:SetScript("OnEvent",function(_,event)
+        if event=="BAG_UPDATE_DELAYED" and marker then marker:Hide() end
         if not view.frame:IsVisible() or queued then return end
         if event=="GET_ITEM_INFO_RECEIVED" and inventory and inventory.uncached==0 then return end
         if not (C_Timer and C_Timer.After) then return end
@@ -333,6 +440,7 @@ M.file("pack",function()
       end)
     end
     view.search:SetText(query or "")
+    if tab==6 then bagFilter=nil end
     filter=cleanQuery(query)
     reload()
     view.open(tab or 1)

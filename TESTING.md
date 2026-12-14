@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.53.0 development package
+### 0.54.0 development package
+
+1. Carry the same item in two bags. Open /mrf bag locations and search by name or ID. Check each slot and count, cycle the bag filter, and Shift-click the item from the Carried tab.
+2. With the default bag UI, locate a stack in separate bags and combined bags. Repeat with ElvUI. Verify that the outline clears after moving an item, closing the bags, or waiting eight seconds.
+3. Test a stack that moves before the Bag Desk refresh, a hidden or filtered bag slot, and combat. Verify the locator leaves the cursor and backpack contents alone. Test with Narcissus Bag Filter and BetterVendorPrice already enabled if you use them.
+
+### 0.53.0 live package
 
 1. Open /mrf dungeon prep outside an instance and in a supported dungeon such as Maraudon. Check role, bag space and durability. Verify the journal opens normally outdoors and opens the supported dungeon inside.
 2. Test Find a group, Dungeon tracker, Dungeon run log and Encounter reminders. Disable either provider and verify the relevant shortcut explains what to enable while the rest of the Class Field Guide remains usable. Try a shortcut in combat and confirm the guide stays open.
 3. After the nine addon updates, verify OpenXP guide selection and saved progress, test one Shortest Path route with another owner active, and compare boss timers if you use both DBM and BigWigs. Check the full update report in addon_audit.md.
 
-### 0.52.0 live package
+### 0.52.0 regression checks
 
 1. Start a tagged Session Meter run with two earlier matching runs of different lengths, one under a minute. Use /mrf run compare live and check that the longer matching reference is selected. Open Select runs and choose another reference, then swap sides.
 2. Compare live totals and rates before and after the active minute threshold. Loot an item and change zones while comparing. Check Summary, Loot, and Zones against the active Session Meter data.

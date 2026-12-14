@@ -136,18 +136,7 @@ M.file("pack",function()
 
   local function showMarker(button,page)
     if not marker then
-      marker=CreateFrame("Frame","MRFMerchantItemMarker",UIParent)
-      marker:SetFrameStrata("TOOLTIP")
-      marker:EnableMouse(false)
-      for _,anchor in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
-        local edge=marker:CreateTexture(nil,"OVERLAY")
-        if anchor=="TOP" or anchor=="BOTTOM" then
-          edge:SetPoint(anchor.."LEFT"); edge:SetPoint(anchor.."RIGHT"); edge:SetHeight(2)
-        else
-          edge:SetPoint("TOP"..anchor); edge:SetPoint("BOTTOM"..anchor); edge:SetWidth(2)
-        end
-        M.paint(edge,.96,.76,.24,1)
-      end
+      marker=M.itemOutline("MRFMerchantItemMarker")
       marker:SetScript("OnUpdate",function()
         if GetTime()>=markerUntil or not merchantOpen or not buyTab() or not MerchantFrame
           or (MerchantFrame.page or 1)~=markedPage or not markedButton:IsVisible() then marker:Hide() end

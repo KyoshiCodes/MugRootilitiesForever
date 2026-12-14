@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.52.0 is live with a verified 0.51.0 backup. Keep 0.53.0 separate until requested.
+0.53.0 is live with a verified 0.52.0 backup. Keep 0.54.0 separate until requested.
+
+0.54.0 adds /mrf bag locations, a bag filter, and a Shift-click drill-down from Carried. Highlighting uses an MRF-owned mouse-transparent frame and verifies the bag, slot, item ID and known stack link. The native and ElvUI button lookup was checked against installed addon source. The merchant locator shares the outline visual. No inventory pickup, move, sale or restack calls are used. Exercise real bag frame visibility, relocation and filter interactions with TESTING.md.
 
 0.53.0 adds /mrf dungeon prep and a Dungeons view in Class Field Guide. The buttons call the optional LFG Forever and Forever Dungeon Journal slash handlers. Known dungeon names in a party or raid instance use the corresponding verified journal alias. If a provider is missing or blocked during combat the guide stays open. Compare the nine revised packages, saved activation evidence and reuse candidates in [ADDON-REVIEW-0.53.md](ADDON-REVIEW-0.53.md). Test live provider handoff, the dungeon tracker and the normal journal fallback using TESTING.md.
 

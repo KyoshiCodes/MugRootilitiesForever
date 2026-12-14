@@ -51,6 +51,8 @@ local function command(msg)
   if arg=="craft" and M.active.meter then M.craftOpen(); return end
   if arg=="trends" and M.active.pvp then M.trendsOpen(); return end
   if arg=="roadmap" and M.active.plan then M.roadmapOpen(); return end
+  local bagQuery=arg:match("^bag locations (.+)$")
+  if M.active.pack and (arg=="bag locations" or bagQuery) then M.packOpen(6,bagQuery); return end
   local packQuery=msg:match("^%s*[Pp][Aa][Cc][Kk]%s+(.-)%s*$")
   if M.active.pack and (arg=="pack" or packQuery) then M.packOpen(1,packQuery); return end
   if M.active.pack and arg=="supplyrun" then M.supplyRunOpen(); return end
@@ -102,7 +104,7 @@ local function command(msg)
       M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
     end
   elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
-  else M.say("/mrf • matchcompare • lastmatch • kd • rewards • turnins • objectives • details recap • receipt • errands • trip shopping • trip tasks • trip route • itinerary • pack • supplies • supplyrun • merchant • wealth • forecast • battlegrounds • combat • performance • center • bank • loadouts • transfers • recap • heat • hunts • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • run journal • run compare • economy • guide • dungeon prep • builds • training • scout • rival • routes • farm zones • pace • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+  else M.say("/mrf • matchcompare • lastmatch • kd • rewards • turnins • objectives • details recap • receipt • errands • trip shopping • trip tasks • trip route • itinerary • pack • bag locations • supplies • supplyrun • merchant • wealth • forecast • battlegrounds • combat • performance • center • bank • loadouts • transfers • recap • heat • hunts • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • intel • revenge • feats • music • runs • run journal • run compare • economy • guide • dungeon prep • builds • training • scout • rival • routes • farm zones • pace • alerts • status • check • hud • tree • gear • drops • talents • talentcheck • plan • transit • pvp • meter • quests • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
 end
 function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
 frame:RegisterEvent("ADDON_LOADED")
