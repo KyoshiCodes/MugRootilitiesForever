@@ -1,0 +1,164 @@
+local _,M=...
+local R=M.read
+M.file("meter",function()
+  local db=MRFCharacter.meter
+  local view,history,goal,historyAt,goalAt
+  local minSeconds=60
+
+  local function itemLabel(id)
+    local name,_,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+    return M.icon(icon)..(name or ("Item #"..id))
+  end
+
+  local function eta(remaining,rate)
+    local minutes=math.max(1,math.ceil(60*remaining/rate))
+    if minutes<60 then return ("~%d min"):format(minutes) end
+    return ("~%d h %02d min"):format(math.floor(minutes/60),minutes%60)
+  end
+
+  local function pinnedGoal()
+    if not (db.paceItem and M.active.pack) then return end
+    local now=GetTime()
+    if not goalAt or now-goalAt>=5 then
+      goal=M.packTargets()[db.paceItem]
+      goalAt=now
+    end
+    return goal
+  end
+
+  local function savedHistory(area)
+    local now=GetTime()
+    if not historyAt or now-historyAt>=5 then
+      local _,groups=M.farmZoneStats(db.paceItem)
+      history,historyAt=groups,now
+    end
+    return history[area]
+  end
+
+  local function formatRate(rate,pattern)
+    return rate and pattern:format(rate) or "Collecting pace"
+  end
+
+  local function nextLevel(active,rate)
+    if not active then return "Resume to estimate time to level" end
+    local xp,cap=R(UnitXP,"player"),R(UnitXPMax,"player")
+    local level,max=R(UnitLevel,"player"),R(GetMaxPlayerLevel)
+    if type(level)=="number" and type(max)=="number" and max>0 and level>=max then return "Maximum level" end
+    if type(xp)~="number" or type(cap)~="number" or xp<0 or xp>=cap then return "Next-level XP unavailable" end
+    if not rate or rate<=0 then return (cap-xp).." XP to level" end
+    return eta(cap-xp,rate).." to level"
+  end
+
+  local function materialGoal(active,rate)
+    local target=pinnedGoal()
+    if not target then return "No Bag Desk goal for this item" end
+    local need=M.packGoalRemaining(db.paceItem,target)
+    if not need then return "Bag count unavailable" end
+    if need==0 then return "Goal met in bags" end
+    if not active or not rate or rate<=0 then return need.." still needed" end
+    return eta(need,rate).." for "..need.." remaining"
+  end
+
+  local function pace()
+    local data=M.liveZonePace(db.paceItem)
+    if not data then return end
+    if data.seconds>=minSeconds then
+      local factor=3600/data.seconds
+      data.xpRate=data.xp*factor
+      data.goldRate=data.net*factor/10000
+      data.itemRate=data.quantity*factor
+    end
+    data.levelETA=nextLevel(data.active,data.xpRate)
+    if db.paceItem then data.materialETA=materialGoal(data.active,data.itemRate) end
+    return data
+  end
+
+  function M.zonePaceHUD(folded)
+    local data=folded and M.liveZonePace() or pace()
+    if not data then return "Zone pace",{} end
+    local header=(data.active and "" or "Paused    •    ")..data.name
+    if folded then return header,{} end
+    local lines={
+      M.icon(134939)..formatRate(data.xpRate,"%.0f XP/h").."    •    "..data.levelETA,
+      M.icon(133784)..formatRate(data.goldRate,"%.2fg net/h")
+    }
+    if db.paceItem then lines[3]=itemLabel(db.paceItem).."    •    "..data.materialETA end
+    return header,lines
+  end
+
+  local function pin(id)
+    db.paceItem=id
+    goalAt,historyAt=nil,nil
+    M.renderMeter()
+  end
+
+  local function build(v)
+    if v.tab==2 then
+      local rows={}
+      if db.paceItem then
+        rows[1]={"Clear pinned material",itemLabel(db.paceItem),function() pin(nil); v.select(1) end}
+      end
+      local goals={}
+      for id,qty in pairs(M.active.pack and M.packShortages() or {}) do
+        goals[#goals+1]={id=id,title=itemLabel(id),qty=qty}
+      end
+      table.sort(goals,function(a,b) if a.title==b.title then return a.id<b.id end return a.title<b.title end)
+      for _,goalRow in ipairs(goals) do
+        rows[#rows+1]={goalRow.title,"Need "..goalRow.qty.." in bags",function() pin(goalRow.id); v.select(1) end}
+      end
+      if #rows==0 then
+        rows[1]={"No confirmed shortages","Set a Bag Desk goal or use /mrf pace followed by an item ID."}
+      end
+      return rows,"Choose a material","A pinned item stays selected across sessions on this character."
+    end
+
+    local rows={{"Meter display    •    "..(db.zonePace and "Zone pace" or "Session totals"),
+      "Change the view on the existing Session Meter HUD.",function()
+        db.zonePace=not db.zonePace or nil
+        M.renderMeter()
+      end}}
+    local data=pace()
+    if not data then
+      rows[#rows+1]={"No active or paused session","Open Session Meter to start recording.",function()
+        view.frame:Hide(); M.action("meter")
+      end}
+      return rows,"Live zone pace","Record at least a minute of active time in a zone for hourly rates."
+    end
+    rows[#rows+1]={M.icon(134939)..formatRate(data.xpRate,"%.0f XP/h"),data.levelETA}
+    rows[#rows+1]={M.icon(133784)..formatRate(data.goldRate,"%.2fg net/h"),
+      ("%.2fg net recorded in this zone"):format(data.net/10000)}
+    if db.paceItem then
+      rows[#rows+1]={itemLabel(db.paceItem).."    •    "..formatRate(data.itemRate,"%.1f items/h"),data.materialETA,
+        function() v.select(2) end}
+    else
+      rows[#rows+1]={"Pin a material","Show its receipt rate and a Bag Desk shortage estimate.",function() v.select(2) end}
+    end
+    local saved=savedHistory(data.name)
+    if saved then
+      local details=("%.0f XP/h    •    %.2fg net/h"):format(saved.xpRate,saved.goldRate)
+      if db.paceItem then details=details..("    •    %.1f items/h"):format(saved.itemRate) end
+      local count=#saved.runs
+      rows[#rows+1]={"Saved zone pace    •    "..count..(count==1 and " run" or " runs"),details}
+    else rows[#rows+1]={"No saved baseline for this zone","Save a qualifying session to build a comparison."} end
+    local top=data.name..("    •    %.1f min measured"):format(data.seconds)..(data.active and "" or "    •    Paused")
+    return rows,top,"Rates use this run's measured time in the zone. Estimates depend on your current pace."
+  end
+
+  function M.farmPaceOpen(itemID)
+    if type(itemID)=="number" and itemID>0 then pin(itemID) end
+    historyAt,goalAt=nil,nil
+    if not view then
+      view=M.sheet("FarmPace","Live zone pace",{"Pace","Material"},build)
+      M.btn(view.frame,276,489,102,"Session Meter",function() view.frame:Hide(); M.action("meter") end)
+      M.btn(view.frame,382,489,102,"Farm zones",function() view.frame:Hide(); M.farmZonesOpen(db.paceItem) end)
+      M.btn(view.frame,488,489,102,"Refresh",function() historyAt,goalAt=nil,nil; view.refresh() end)
+    end
+    view.open(1)
+  end
+
+  function M.refreshFarmPace()
+    if view and view.frame:IsVisible() and view.tab==1 then view.refresh() end
+  end
+
+  if db.zonePace then M.renderMeter() end
+end)

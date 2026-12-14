@@ -2463,3 +2463,55 @@ assert(split.unassigned.elapsed==5 and split.unassigned.xp==40 and split.unassig
 assert(split.areas.East.elapsed==75 and split.areas.East.xp==60 and split.areas.East.net==60)
 """)
 print("0.47.0 delayed metric samples cannot assign pre-transition gains to the next zone.")
+
+l=boot('MRFCharacter={enabled={pvp=false}}')
+l.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+  return false
+end
+local t,xp,cash,area,bags,max=0,0,100,"West",2,60
+function GetTime() return t end
+function UnitXP() return xp end
+function UnitXPMax() return 1000 end
+function GetMoney() return cash end
+function GetRealZoneText() return area end
+function GetMaxPlayerLevel() return max end
+C_Item.GetItemCount=function() return bags end
+C_Item.GetItemInfo=function(id) return "Material "..id end
+MRFCharacter.pack.targets[81]=10
+local db=MRFCharacter.meter
+db.saved[1]={title="West baseline",recordedZone="West",elapsed=1800,xp=500,net=10000,
+  items={{zone="West",id=81,n=3}},mobs={}}
+cmd("pace");assert(shown("No active or paused session"))
+tap("Session Meter");tap("Start")
+cmd("pace 81");assert(db.paceItem==81 and shown("Collecting pace"))
+t,xp,cash=60,200,300
+fire("PLAYER_XP_UPDATE")
+fire("CHAT_MSG_LOOT","You receive loot: item:81x2.")
+M.refreshFarmPace()
+assert(shown("12000 XP/h") and shown("~4 min to level") and shown("1.20g net/h"))
+assert(shown("120.0 items/h") and shown("~4 min for 8 remaining") and shown("1000 XP/h"))
+tap("Meter display")
+assert(db.zonePace and MRFRunMeter:IsShown() and MRFRunMeter.height==95)
+local title,lines=M.zonePaceHUD(true)
+assert(title=="West" and #lines==0)
+bags=10;M.refreshFarmPace();assert(shown("Goal met in bags"))
+max=24;M.refreshFarmPace();assert(shown("Maximum level"));max=60
+t,area=65,"East";fire("ZONE_CHANGED_NEW_AREA")
+M.refreshFarmPace();assert(shown("Collecting pace") and shown("No saved baseline"))
+t,area=70,"West";fire("ZONE_CHANGED_NEW_AREA")
+M.refreshFarmPace();assert(shown("12000 XP/h"))
+MRFPanelFarmPace:Hide()
+cmd("meter");tap("Pause")
+MRFPanelMeter:Hide()
+cmd("pace");assert(shown("Resume to estimate time to level"))
+tap("Meter display");assert(not db.zonePace and MRFRunMeter.height==141)
+tap("Material");tap("Clear pinned material");assert(not db.paceItem and shown("Pin a material"))
+""")
+off=boot('MRFCharacter={enabled={meter=false}}')
+off.execute(ui7+"""cmd("pace");assert(not MRFPanelFarmPace)""")
+print("0.48.0 zone pace, saved comparisons, level and material estimates, paused runs and HUD modes passed.")

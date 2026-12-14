@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.46.0 is live with a verified 0.45.0 backup. Keep 0.47.0 separate until requested.
+0.47.0 is live with a verified 0.46.0 backup. Keep 0.48.0 separate until requested.
+
+0.48.0 adds /mrf pace. It reads the current or paused Session Meter run and uses the measured bucket for its latest zone. Hourly rates need 60 seconds of measured time, and estimates require an active run and a positive relevant rate. Paused, maximum-level and unavailable bag data receive their own states. The pane can pin one material per character and compare against saved Farm Zones data. Meter display can reuse the existing Session Meter HUD for a compact zone view. Verify actual XP changes, receipt counts and HUD layout with TESTING.md.
 
 0.47.0 records measured zone portions in Session Meter. A time interval is assigned to a zone only when its samples bracket the same known zone without a transition. XP and gold deltas that span a transition or a missing baseline across zones remain unassigned. Pause time is excluded. The new Zones tab reports known portions, transition totals and any pre-upgrade prefix. Farm Zones uses at least one minute of active measured time per zone per run, combines repeat visits, and subtracts earlier receipts from resumed pre-upgrade runs. Legacy full-session inference still works. Check live zone events and multi-zone reconciliation with TESTING.md.
 

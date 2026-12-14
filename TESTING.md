@@ -1,13 +1,20 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.47.0 development package
+### 0.48.0 development package
+
+1. Start Session Meter and open /mrf pace. Check that rates appear after one minute, and compare them with a known XP gain and gold balance change. Pause the run and verify that recorded rates stay visible while estimates suspend.
+2. Cross into a different zone and return. Verify that the new location begins its own sample and that your earlier measurements return when you re-enter the original zone. Compare the live values with a saved run.
+3. Pin a material with a Bag Desk shortage. Loot it, then fill its goal or spend some units. Verify the rate, ETA and fulfilled state. Try an item without a Bag Desk goal and a character with no available next level.
+4. Choose Zone pace under Meter display. Verify the existing Session Meter HUD, folding and both themes, then switch back to Session totals.
+
+### 0.47.0 live package
 
 1. Start Session Meter, spend at least a minute in each of two zones, and gain XP or gold in both. Save the run and check Zones plus /mrf farm zones. Confirm each zone uses its own time and totals.
 2. Pause, travel to another zone, resume, and later return to the first area. Check that pause time is excluded and visits to the same zone combine. Check Unassigned transitions against the whole-run totals when crossing a map boundary.
 3. Collect different materials in both zones. Test a material with zero copies in one run and a visit under a minute. Check that Farm Zones maps enemy receipts for the selected zone.
 4. Load an older single-zone saved run and an older paused run. Check that the saved run can still qualify using legacy evidence. Resume the paused run and confirm that only newly recorded zone portions contribute, while whole-run totals retain the pre-upgrade time and gains.
 
-### 0.46.0 live package
+### 0.46.0 regression checks
 
 1. Save two runs in one zone with different durations and XP or gold results. Compare the Farm zones rates against combined totals and active time. Save a run with XP and no loot or kill records and verify that its recorded zone is available.
 2. Save a shorter-than-one-minute session and a session that crosses zones. Confirm they count as excluded. Try an older saved run whose loot and enemies identify a single zone, and check its inferred-zone note.

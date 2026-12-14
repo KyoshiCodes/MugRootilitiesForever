@@ -67,6 +67,7 @@ M.file("meter",function()
     end
     bucket.elapsed=bucket.elapsed+math.max(0,now-sampleAt)
     sampleAt,sampleZone=now,area
+    split.lastZone=area
 
     local x,m,l,g=R(UnitXP,"player"),R(UnitXPMax,"player"),R(UnitLevel,"player"),R(GetMoney)
     if g and money then
@@ -117,9 +118,26 @@ M.file("meter",function()
     start=GetTime()
     sampleAt,sampleZone=start,zone()
     recordZone(sampleZone)
+    current.zoneBreakdown.lastZone=sampleZone
     xpCertain,moneyCertain=true,true
     selected=nil
   end
+  function M.liveZonePace(itemID)
+    if not current then return end
+    local split=current.zoneBreakdown
+    local area=split and split.lastZone or (not current.mixedZones and current.recordedZone) or "Unknown area"
+    local bucket=split and split.areas[area]
+    local quantity=0
+    if bucket and itemID then
+      local key=itemID.."@"..area
+      local item=current.items[key]
+      local old=split.previous and split.previous.items[key] or 0
+      quantity=item and math.max(0,item.n-old) or 0
+    end
+    return {name=area,active=start~=nil,seconds=bucket and bucket.elapsed or 0,
+      xp=bucket and bucket.xp or 0,net=bucket and bucket.net or 0,quantity=quantity}
+  end
+
   local function npc(guid)
     return type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
   end
@@ -213,6 +231,17 @@ M.file("meter",function()
   local function render()
     M.hudShow(f,current and db.show)
     if not current or not db.show then return end
+    if db.zonePace and M.zonePaceHUD then
+      local title,lines=M.zonePaceHUD(db.fold)
+      header:SetText(title)
+      f:SetHeight(db.fold and 27 or 29+22*#lines)
+      for i,row in ipairs(bars) do
+        row[1]:Hide()
+        row[2]:SetShown(not not lines[i])
+        if lines[i] then row[2]:SetText(lines[i]) end
+      end
+      return
+    end
     f:SetHeight(db.fold and 27 or 141)
     header:SetText((start and "Run    " or "Paused    ")..duration(current))
     local values=metrics(current)
@@ -273,6 +302,11 @@ M.file("meter",function()
       for i,m in ipairs(metrics(s)) do
         list[#list+1]={M.icon(m[3])..m[1].."    "..m[2].."    |cff45daff"..rate(s,m[2]).."/h|r",
           ref and ("Reference    "..rate(compare,ref[i][2]).."/h    •    "..compare.title) or "Choose a reference by right-clicking a saved run."}
+      end
+      if M.farmPaceOpen then
+        list[#list+1]={"Live zone pace","Compare current XP, gold and a pinned material against saved runs.",function()
+          v.frame:Hide(); M.farmPaceOpen()
+        end}
       end
       if selected then foot="Viewing saved data. Start, Pause and Save always control the live run." end
     elseif s and v.tab==2 then
@@ -399,6 +433,7 @@ M.file("meter",function()
     if start then sample(); render()
       if view and view.frame:IsShown() and view.tab~=6 then view.refresh() end
     end
+    if M.refreshFarmPace then M.refreshFarmPace() end
   end)
   render()
 end)

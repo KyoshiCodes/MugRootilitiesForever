@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.47.0 · WoW Forever · interface 16001**
+**0.48.0 · WoW Forever · interface 16001**
+
+### New in 0.48.0
+
+Open **/mrf pace** to see XP and net gold per hour in your current zone alongside your saved pace for that zone. Rates appear after one minute of measured time and combine repeat visits within the active run. At a positive XP pace, MRF estimates the time to your next level from your remaining XP.
+
+Pin a material from Bag Desk or use **/mrf pace 123** with an item ID. The view shows your confirmed receipt rate and estimates how long a tracked shortage will take to fill. Switch **Meter display** to **Zone pace** to put those details on the existing Session Meter HUD. Paused runs keep their recorded rates and suspend estimates.
 
 ### New in 0.47.0
 
