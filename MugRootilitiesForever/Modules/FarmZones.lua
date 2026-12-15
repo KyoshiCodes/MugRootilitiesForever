@@ -131,20 +131,20 @@ M.file("meter",function()
     return rows,group.name,"Open a session to see its individual receipts, enemies and totals."
   end
 
-  local function reputationStats()
+  function M.farmReputationStats(selectedFaction)
     local groups,names={},{}
     for _,run in ipairs(MRFCharacter.meter.saved) do
       local split=run.zoneBreakdown
       for zone,bucket in pairs(split and split.areas or {}) do
         if (bucket.repElapsed or 0)>=60 then
           for name in pairs(bucket.factions or {}) do names[name]=true end
-          if faction then
+          if selectedFaction then
             local group=groups[zone]
             if not group then
               group={zone=zone,seconds=0,net=0,runs={}}
               groups[zone]=group
             end
-            local change=bucket.factions and bucket.factions[faction]
+            local change=bucket.factions and bucket.factions[selectedFaction]
             group.observed=group.observed or change~=nil
             group.seconds=group.seconds+bucket.repElapsed
             group.net=group.net+(change or 0)
@@ -157,13 +157,14 @@ M.file("meter",function()
   end
 
   local function reputationRows(v)
-    local groups,names=reputationStats()
+    local groups,names=M.farmReputationStats(faction)
     local footer="Rates use at least one minute of measured time per run and zone."
     local rows={}
     if not faction then
       for name in pairs(names) do
-        rows[#rows+1]={M.icon(134328)..name,"Compare saved zones",function()
-          faction,repZone=name,nil; v.select(5)
+        rows[#rows+1]={M.icon(134328)..name,"Click for saved zones. Right-click to pin live pace.",function(mouse)
+          if mouse=="RightButton" then view.frame:Hide(); M.farmPaceOpen(nil,name)
+          else faction,repZone=name,nil; v.select(5) end
         end}
       end
       table.sort(rows,function(a,b) return a[1]<b[1] end)
@@ -262,9 +263,9 @@ M.file("meter",function()
     return rows,top.."    •    "..excluded.." runs excluded","Each zone needs at least a minute per run. Unassigned time and older mixed-zone runs stay out."
   end
 
-  function M.farmZonesOpen(itemID,tab)
+  function M.farmZonesOpen(itemID,tab,pinnedFaction)
     material=type(itemID)=="number" and itemID>0 and itemID or nil
-    zoneName,returnTab,faction,repZone=nil,nil,nil,nil
+    zoneName,returnTab,faction,repZone=nil,nil,pinnedFaction,nil
     if not view then
       view=M.sheet("FarmZones","Farm zones",{"Leveling","Gold","Materials","Zone detail","Reputation"},build)
       M.btn(view.frame,276,489,102,"Session Meter",function() view.frame:Hide(); M.action("meter") end)

@@ -63,8 +63,8 @@ M.file("meter",function()
     if sampleZone=="Unknown area" then return end
     local lastPoint=recent[#recent]
     if lastPoint and sampleAt-lastPoint.at<checkpointInterval then return end
-    local point=M.liveZonePace(db.paceItem)
-    point.at,point.item=sampleAt,db.paceItem
+    local point=M.liveZonePace(db.paceItem,db.paceFaction)
+    point.at,point.item,point.faction=sampleAt,db.paceItem,db.paceFaction
     recent[#recent+1]=point
     if #recent>math.ceil(recentWindow/checkpointInterval)+2 then table.remove(recent,1) end
   end
@@ -142,7 +142,9 @@ M.file("meter",function()
     checkpoint(true)
     selected=nil
   end
-  function M.liveZonePace(itemID)
+  function M.liveFactionChanges() return current and current.factions end
+
+  function M.liveZonePace(itemID,faction)
     if not current then return end
     local split=current.zoneBreakdown
     local area=split and split.lastZone or (not current.mixedZones and current.recordedZone) or "Unknown area"
@@ -155,18 +157,20 @@ M.file("meter",function()
       quantity=item and math.max(0,item.n-old) or 0
     end
     return {name=area,active=start~=nil,seconds=bucket and bucket.elapsed or 0,
-      xp=bucket and bucket.xp or 0,net=bucket and bucket.net or 0,quantity=quantity}
+      xp=bucket and bucket.xp or 0,net=bucket and bucket.net or 0,quantity=quantity,
+      repSeconds=bucket and bucket.repElapsed or 0,reputation=bucket and bucket.factions and bucket.factions[faction] or 0}
   end
 
-  function M.liveRecentPace(itemID)
-    local whole=M.liveZonePace(itemID)
+  function M.liveRecentPace(itemID,faction)
+    local whole=M.liveZonePace(itemID,faction)
     if not whole then return end
-    local result={name=whole.name,active=whole.active,seconds=0,xp=0,net=0,quantity=0,materialSeconds=0}
-    local first,materialStart
+    local result={name=whole.name,active=whole.active,seconds=0,xp=0,net=0,quantity=0,materialSeconds=0,repSeconds=0,reputation=0}
+    local first,materialStart,repStart
     for _,point in ipairs(recent) do
       if point.name==whole.name and point.at>=sampleAt-recentWindow then
         first=first or point
         if point.item==itemID then materialStart=materialStart or point end
+        if point.faction==faction then repStart=repStart or point end
       end
     end
     if first then
@@ -177,6 +181,10 @@ M.file("meter",function()
     if materialStart then
       result.materialSeconds=whole.seconds-materialStart.seconds
       result.quantity=whole.quantity-materialStart.quantity
+    end
+    if repStart then
+      result.repSeconds=whole.repSeconds-repStart.repSeconds
+      result.reputation=whole.reputation-repStart.reputation
     end
     return result
   end

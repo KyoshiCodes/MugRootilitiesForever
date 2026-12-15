@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.82.0 · WoW Forever · interface 16001**
+**0.83.0 · WoW Forever · interface 16001**
+
+### New in 0.83.0
+
+Open **/mrf pace → Reputation** to pin a faction from the current session or saved Farm Zones samples. The Zone pace HUD shows net reputation per hour once it has at least one minute of measured time. **Whole zone** combines visits in this run. **Recent visit** uses up to five minutes and needs enough samples for the pinned faction. Right-click the faction row in Pace to open its saved zone rankings, or clear the pin from the Reputation tab.
 
 ### New in 0.82.0
 

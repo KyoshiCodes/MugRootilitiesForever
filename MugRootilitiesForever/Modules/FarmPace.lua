@@ -61,7 +61,7 @@ M.file("meter",function()
 
   local function pace()
     local readPace=db.recentPace and M.liveRecentPace or M.liveZonePace
-    local data=readPace(db.paceItem)
+    local data=readPace(db.paceItem,db.paceFaction)
     if not data then return end
     if data.seconds>=minSeconds then
       local factor=3600/data.seconds
@@ -70,6 +70,9 @@ M.file("meter",function()
     end
     local itemSeconds=data.materialSeconds or data.seconds
     if itemSeconds>=minSeconds then data.itemRate=data.quantity*3600/itemSeconds end
+    if db.paceFaction and data.repSeconds>=minSeconds then
+      data.repRate=data.reputation*3600/data.repSeconds
+    end
     data.levelETA=nextLevel(data.active,data.xpRate)
     if db.paceItem then data.materialETA=materialGoal(data.active,data.itemRate) end
     return data
@@ -84,7 +87,10 @@ M.file("meter",function()
       M.icon(134939)..formatRate(data.xpRate,"%.0f XP/h").."    •    "..data.levelETA,
       M.icon(133784)..formatRate(data.goldRate,"%.2fg net/h")
     }
-    if db.paceItem then lines[3]=itemLabel(db.paceItem).."    •    "..data.materialETA end
+    if db.paceItem then lines[#lines+1]=itemLabel(db.paceItem).."    •    "..data.materialETA end
+    if db.paceFaction then
+      lines[#lines+1]=M.icon(134328)..formatRate(data.repRate,"%+.0f rep/h").."    •    "..db.paceFaction
+    end
     return header,lines
   end
 
@@ -94,7 +100,34 @@ M.file("meter",function()
     M.renderMeter()
   end
 
+  local function pinFaction(name)
+    db.paceFaction=name
+    M.renderMeter()
+  end
+
+  local function factionRows(v)
+    local rows={}
+    if db.paceFaction then
+      rows[1]={"Clear pinned faction",db.paceFaction,function() pinFaction(nil); v.select(1) end}
+    end
+    local _,names=M.farmReputationStats()
+    for name in pairs(M.liveFactionChanges() or {}) do names[name]=true end
+    local choices={}
+    for name in pairs(names) do choices[#choices+1]=name end
+    table.sort(choices)
+    for _,name in ipairs(choices) do
+      rows[#rows+1]={M.icon(134328)..name,"Click to pin its reputation pace.",function()
+        pinFaction(name); v.select(1)
+      end}
+    end
+    if #rows==0 then
+      rows[1]={"No tracked factions yet","Record a reputation gain or loss in Session Meter, then refresh."}
+    end
+    return rows,"Choose a faction","Choose from your current session or qualifying saved zone samples."
+  end
+
   local function build(v)
+    if v.tab==3 then return factionRows(v) end
     if v.tab==2 then
       local rows={}
       if db.paceItem then
@@ -140,6 +173,14 @@ M.file("meter",function()
     else
       rows[#rows+1]={"Pin a material","Show its receipt rate and a Bag Desk shortage estimate.",function() v.select(2) end}
     end
+    if db.paceFaction then
+      local name=db.paceFaction
+      local note=("%+d net reputation    •    %.1f min measured"):format(data.reputation,data.repSeconds/60)
+      rows[#rows+1]={M.icon(134328)..name.."    •    "..formatRate(data.repRate,"%+.0f rep/h"),note,function(mouse)
+        if mouse=="RightButton" then view.frame:Hide(); M.farmZonesOpen(nil,5,name)
+        else v.select(3) end
+      end,note.."\nClick to change faction. Right-click for saved zone rankings."}
+    end
     local saved=savedHistory(data.name)
     if saved then
       local details=("%.0f XP/h    •    %.2fg net/h"):format(saved.xpRate,saved.goldRate)
@@ -163,11 +204,12 @@ M.file("meter",function()
     return rows,top,foot
   end
 
-  function M.farmPaceOpen(itemID)
+  function M.farmPaceOpen(itemID,name)
     if type(itemID)=="number" and itemID>0 then pin(itemID) end
+    if type(name)=="string" and name~="" then pinFaction(name) end
     historyAt,goalAt=nil,nil
     if not view then
-      view=M.sheet("FarmPace","Live zone pace",{"Pace","Material"},build)
+      view=M.sheet("FarmPace","Live zone pace",{"Pace","Material","Reputation"},build)
       M.btn(view.frame,276,489,102,"Session Meter",function() view.frame:Hide(); M.action("meter") end)
       M.btn(view.frame,382,489,102,"Farm zones",function() view.frame:Hide(); M.farmZonesOpen(db.paceItem) end)
       M.btn(view.frame,488,489,102,"Refresh",function() historyAt,goalAt=nil,nil; view.refresh() end)

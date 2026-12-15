@@ -4352,3 +4352,54 @@ tap("Timbermaw Hold");tap("Cenarion Circle")
 assert(shown("+900 rep/h") and shown("Felwood") and not shown("Barrens"))
 """)
 print("0.82.0 faction reputation gains, losses, stable-zone time and saved-run rankings passed.")
+
+
+rep83=boot("""
+repTime83,repZone83=10,"Barrens"
+function GetTime() return repTime83 end
+function GetRealZoneText() return repZone83 end
+""")
+rep83.execute(ui7+"""
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local function change(text) fire("CHAT_MSG_COMBAT_FACTION_CHANGE",text) end
+local db=MRFCharacter.meter
+db.saved[1]={title="Saved camp",zoneBreakdown={areas={Barrens={repElapsed=60,factions={["Cenarion Circle"]=10}}}}}
+cmd("meter");tap("Start")
+change("Reputation with Timbermaw Hold increased by 10.")
+MRFPanelMeter:Hide()
+cmd("pace");tap("Reputation")
+local panel=MRFPanelFarmPace
+assert(shown(panel,"Timbermaw Hold") and shown(panel,"Cenarion Circle"))
+tap("Timbermaw Hold");tap("Meter display")
+repTime83=20;fire("PLAYER_MONEY")
+change("Reputation with Timbermaw Hold increased by 20.")
+repTime83=80;fire("PLAYER_MONEY");M.refreshFarmPace();M.renderMeter()
+assert(shown(panel,"+1543 rep/h") and shown(MRFRunMeter,"+1543 rep/h"))
+tap("Pace window")
+assert(shown(panel,"+1200 rep/h") and shown(MRFRunMeter,"+1200 rep/h"))
+repZone83="Felwood";repTime83=81;fire("ZONE_CHANGED_NEW_AREA");M.refreshFarmPace();M.renderMeter()
+assert(not shown(MRFRunMeter,"+1200 rep/h") and shown(MRFRunMeter,"Timbermaw Hold"))
+change("Reputation with Timbermaw Hold decreased by 10.")
+repTime83=141;fire("PLAYER_MONEY");M.refreshFarmPace();M.renderMeter()
+assert(shown(panel,"-600 rep/h") and shown(MRFRunMeter,"-600 rep/h"))
+tap("Timbermaw Hold","RightButton")
+assert(shown(MRFPanelFarmZones,"Saved reputation by zone"))
+tap("Timbermaw Hold");tap("Cenarion Circle","RightButton")
+assert(db.paceFaction=="Cenarion Circle" and shown(MRFRunMeter,"Cenarion Circle") and not shown(MRFRunMeter,"-600 rep/h"))
+C_Item.GetItemInfo=function(id) return "Test material "..id end
+cmd("pace 43");assert(db.paceItem==43 and shown(MRFRunMeter,"Cenarion Circle") and shown(MRFRunMeter,"Test material 43"))
+tap("Reputation");tap("Clear pinned faction")
+assert(not db.paceFaction and db.paceItem==43 and not shown(MRFRunMeter,"Cenarion Circle"))
+""")
+print("0.83.0 pinned faction, whole and recent pace, zone transitions, HUD and saved rankings passed.")

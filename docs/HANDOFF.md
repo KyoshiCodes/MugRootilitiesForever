@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.81.0 is live with a verified 0.80.0 backup. Keep 0.82.0 separate until requested.
+0.82.0 is live with a verified 0.81.0 backup. Keep 0.83.0 separate until requested.
+
+0.83.0 adds a Reputation tab to /mrf pace and a persistent faction pin in Session Meter. Whole-zone and recent-visit rates use measured reputation time. Recent pace uses matching faction checkpoints and requires a minute of measured time. Right-click links the live faction row with its saved Farm Zones ranking. Verify the HUD with both reputation and a material pinned, and check real client events, with TESTING.md.
 
 0.82.0 adds /mrf farm reputation. Session Meter assigns reputation changes to the zone reported when the chat event arrives and tracks qualifying zone time separately, allowing runs resumed after upgrading to exclude earlier time from this metric. Farm Zones ranks each faction by net reputation per hour, includes qualified zero-change visits in ranked zones and exposes the contributing runs. Older saved totals are preserved. Verify localized chat events and both themes with TESTING.md.
 

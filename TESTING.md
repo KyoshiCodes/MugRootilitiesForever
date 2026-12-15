@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.82.0 development package
+### 0.83.0 development package
+
+1. Start Session Meter and earn reputation. Open /mrf pace → Reputation, pin that faction, and enable Zone pace. Check the HUD after one minute, gain or lose more reputation, and compare the rate to the recorded elapsed time.
+2. Switch between Whole zone and Recent visit. Change zones, pause and resume, and try another faction. Check that the recent rate waits for enough measured time and that the pinned faction survives /reload.
+3. Right-click the pinned faction to see its saved zone rankings. Right-click a faction in the rankings to pin it. Verify the material row can display alongside reputation, clear the faction pin, and check both themes.
+
+### 0.82.0 live package
 
 1. Start Session Meter, gain reputation, spend at least one minute in that zone, and save. Repeat in another zone for the same faction. Open /mrf farm reputation and verify signed net rates, measured time, and ranking order. Open a zone and a contributing run.
 2. Record a qualifying visit in a ranked zone without gaining reputation. Check that the added time lowers the rate, and that a short visit under one minute stays out of the ranking.
 3. Verify previous runs keep their original totals, inactive and unknown-location events stay out of zone rankings, and the existing Leveling, Gold and Materials tabs work in both themes.
 
-### 0.81.0 live package
+### 0.81.0 regression checks
 
 1. Alt-click a route in Transit Board and add a second dock from Itinerary Sources or World Atlas. Open /mrf itinerary and check that both countdowns refresh. Verify a dock saved in an older version and a regular stop.
 2. Alt-click a saved dock and check the Departures HUD. Use the Itinerary HUD in Saved trip mode, then launch a route with Shortest Path. Check that the countdown follows the current dock and leaves ordinary travel and blocked-route messages readable.
