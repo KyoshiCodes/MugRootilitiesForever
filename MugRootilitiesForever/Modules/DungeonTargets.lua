@@ -1,7 +1,7 @@
 local _,M=...
 local R=M.read
 M.file("plan",function()
-  local view,chosen,chosenSource,scheduling
+  local view,chosen,chosenSource,pickupID,scheduling
   local db=MRFCharacter
   local historyLimit=50
   local orders={"By status","Leveling","PvP score"}
@@ -13,15 +13,16 @@ M.file("plan",function()
     if wish and wish.provider=="Dungeon Journal" and type(wish.zone)=="string" then return wish end
   end
 
-  function M.recordDungeonPickup(id,quantity,where)
+  function M.recordDungeonPickup(id,quantity,where,link)
     local wish=M.dungeonTarget(id)
     if not wish then return end
     db.dungeonPickupHistory=db.dungeonPickupHistory or {}
     local list=db.dungeonPickupHistory
-    table.insert(list,1,{id=id,quantity=quantity,where=where,source=wish.zone,
+    table.insert(list,1,{id=id,quantity=quantity,where=where,source=wish.zone,sourceDetail=wish.detail,link=link,
       when=R(date,"%Y-%m-%d %H:%M") or "Recent"})
     if #list>historyLimit then table.remove(list) end
-    if view and view.frame:IsVisible() and view.tab==4 then view.refresh() end
+    if view and view.frame:IsVisible() and view.tab==4 and (not pickupID or pickupID==id) then view.refresh() end
+    return true
   end
 
   local function instance()
@@ -185,22 +186,37 @@ M.file("plan",function()
   end
 
   local function historyRows()
-    local rows={}
+    local rows,quantity={},0
     for _,record in ipairs(db.dungeonPickupHistory or {}) do
-      local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,record.id)
-      rows[#rows+1]={M.icon(icon)..(name or ("Item #"..record.id)).."    +"..record.quantity,
-        record.when.."    •    Received in "..record.where,function()
-          review(record.id)
-        end,"Wishlist source    •    "..record.source,link=link}
+      if not pickupID or record.id==pickupID then
+        local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,record.id)
+        local source=record.source..(record.sourceDetail and ("    •    "..record.sourceDetail) or "")
+        local location=record.when.."    •    Received in "..record.where
+        rows[#rows+1]={M.icon(icon)..(name or ("Item #"..record.id)).."    +"..record.quantity,location,function(mouse)
+          if mouse=="RightButton" then pickupID=record.id; view.select(4)
+          else review(record.id) end
+        end,location.."\nWishlist source at pickup    •    "..source,link=record.link or link}
+        quantity=quantity+record.quantity
+      end
     end
-    if #rows==0 then rows[1]={"No recorded target pickups","Loot Receipt records personal pickups for saved dungeon targets."} end
-    return rows,"Dungeon target pickup history","The last 50 personal target receipts stay available after reload."
+    local recordLabel=#rows==1 and "1 record" or (#rows.." records")
+    local title="Dungeon target pickup history    •    "..recordLabel
+    if pickupID then
+      local name=R(C_Item and C_Item.GetItemInfo or GetItemInfo,pickupID) or ("Item #"..pickupID)
+      title=("%s    •    %d received in %s"):format(name,quantity,recordLabel)
+    end
+    if #rows==0 then
+      rows[1]={pickupID and "No retained pickups for this item" or "No recorded target pickups",
+        "Loot Receipt records personal pickups for saved dungeon targets."}
+    end
+    return rows,title,"Right-click to filter by item. Records cover the last 50 tracked pickups."
   end
 
   local function build(v)
     local rows={}
     if v.tab==4 then
-      v.mode:Hide()
+      v.mode:SetText("All pickups")
+      v.mode:SetShown(pickupID~=nil)
       v.order:Hide()
       return historyRows()
     end
@@ -304,11 +320,12 @@ M.file("plan",function()
       "Click to review gear. Shift-click to complete or reopen. Right-click for the source."
   end
 
-  function M.dungeonTargetsOpen(tab)
+  function M.dungeonTargetsOpen(tab,item)
     if not view then
       view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets","Pickups","Completed","By source"},build)
       view.mode=M.btn(view.frame,276,489,76,"Open only",function()
-        db.dungeonTargetsOwned=not db.dungeonTargetsOwned or nil
+        if view.tab==4 then pickupID=nil
+        else db.dungeonTargetsOwned=not db.dungeonTargetsOwned or nil end
         view.page=1
         view.refresh()
       end)
@@ -325,7 +342,8 @@ M.file("plan",function()
         events:RegisterEvent(event)
       end
       events:SetScript("OnEvent",function(_,event,id)
-        if event=="GET_ITEM_INFO_RECEIVED" and not M.dungeonTarget(id) then return end
+        if event=="GET_ITEM_INFO_RECEIVED" and view.tab~=4 and not M.dungeonTarget(id) then return end
+        if event=="GET_ITEM_INFO_RECEIVED" and view.tab==4 and pickupID and id~=pickupID then return end
         if not view.frame:IsVisible() or scheduling then return end
         if not (C_Timer and C_Timer.After) then view.refresh(); return end
         scheduling=true
@@ -335,7 +353,7 @@ M.file("plan",function()
         end)
       end)
     end
-    chosen,chosenSource=nil,nil
+    chosen,chosenSource,pickupID=nil,nil,item
     view.open(tab or (instance() and 1 or 2))
   end
 end)

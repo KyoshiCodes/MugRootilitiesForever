@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.78.0 · WoW Forever · interface 16001**
+**0.79.0 · WoW Forever · interface 16001**
+
+### New in 0.79.0
+
+Run **/mrf dungeon pickups** and right-click a record to see the retained pickup count and quantity for that item. You can also append an item ID or pasted link to the command, or right-click a tracked dungeon pickup in Loot Receipt. The pickup shows where you received the item. Its tooltip shows the Wishlist source recorded at the time, including the boss, quest, or trash detail when available. The history retains the last 50 tracked pickups.
 
 ### New in 0.78.0
 

@@ -102,7 +102,13 @@ local function command(msg)
     M.dungeonLootOpen(item); return
   end
   if arg=="dungeon sources" and M.active.plan then M.dungeonTargetsOpen(6); return end
-  if arg=="dungeon pickups" and M.active.plan then M.dungeonTargetsOpen(4); return end
+  if M.active.plan and (arg=="dungeon pickups" or arg:match("^dungeon pickups%s+")) then
+    local query=arg:match("^dungeon pickups%s+(.+)$")
+    local id=query and M.itemInputID(query)
+    if not query or (id and id>=1 and id<=99999999) then M.dungeonTargetsOpen(4,id)
+    else M.say("Enter one item ID or paste a WoW item link.") end
+    return
+  end
   if arg=="dungeon targets" and M.active.plan then M.dungeonTargetsOpen(); return end
   if arg=="dungeon prep" and M.active.plan then M.fieldGuide(3); return end
   if arg=="guide" and M.active.plan then M.fieldGuide(); return end

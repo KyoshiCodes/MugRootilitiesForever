@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.77.0 is live with a verified 0.76.0 backup. Keep 0.78.0 separate until requested.
+0.78.0 is live with a verified 0.77.0 backup. Keep 0.79.0 separate until requested.
+
+0.79.0 filters dungeon pickup history by item ID or link and adds a shortcut from tracked records in Loot Receipt. Receipts keep the actual item link and a snapshot of the Wishlist source detail next to the separate received location. Older rows still render without the new fields. The existing 50-record cap covers all targets together. Verify personal loot chat parsing and both themes in the live client using TESTING.md.
 
 0.78.0 adds /mrf dungeon sources and the By source tab in Dungeon Targets. Groups use the saved dungeon and source description from Wishlist. The current instance sorts first. A selected group includes owned and completed items and uses the existing status or gear sort. Opening Loot Review preserves the group and page on return. Verify the current-instance match, live count refresh and six-tab layout in both in-game themes using TESTING.md.
 

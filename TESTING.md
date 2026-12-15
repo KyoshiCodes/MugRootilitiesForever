@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.78.0 development package
+### 0.79.0 development package
+
+1. Save two items with dungeon sources. Pick up copies of both, including an item received somewhere other than its Wishlist dungeon. Run /mrf dungeon pickups and check that the actual location and saved source are distinct and the tooltip preserves the original item link.
+2. Right-click a pickup to isolate its item. Check the number of records and total quantity, open Loot Review and return to the same filter. Use All pickups to clear the filter and verify filtering by an item ID or pasted link.
+3. Open /mrf receipt and right-click the tracked item. Verify it opens the same filtered history, including after marking the item complete or removing it from Wishlist. Reload and check that old pickup records still appear.
+
+### 0.78.0 live package
 
 1. Save two items from the same boss, one from another boss, and one from a quest or trash source. Open /mrf dungeon sources and verify they group by dungeon and saved source. Check that a different dungeon with the same source label stays separate and the current dungeon appears first.
 2. Open a group with needed, owned, and completed items. Shift-click a target to toggle completion and verify group counts. Equip or move a target between bank and bags and check the visible group updates.
 3. Open an item's loot review and return with Loot targets. Verify the same source and page open. Check both themes and the existing Current dungeon, Choose dungeon and Pickups tabs.
 
-### 0.77.0 live package
+### 0.77.0 regression checks
 
 1. Paste a colored item link after /mrf wish. Add a second item by ID. Verify icons, source and score labels, and the four status filters. Move an item between bank and bags, equip it, and check that On hand updates while the list is open.
 2. Shift-click a target to complete it and check the same status in Gear Targets and Dungeon Targets. Shift-click again to reopen it. Right-click to remove a test item.

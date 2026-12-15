@@ -4117,3 +4117,51 @@ assert(visible("Gear 205") and not visible("Gear 201"))
 sourceOff78=boot('MRFCharacter={enabled={home=false}}')
 sourceOff78.execute(ui7+"""cmd("dungeon sources");assert(MRFPanelDungeonTargets:IsShown())""")
 print("0.78.0 dungeon source isolation, live counts, current-dungeon priority and review return passed.")
+
+
+pickup79=boot()
+pickup79.execute(ui7+"""
+local where="Orgrimmar"
+function GetRealZoneText() return where end
+C_Item.GetItemInfo=function(id) return "Pickup "..id,"item:"..id end
+C_Timer.After=function(delay,fn) if delay<1 then fn() end end
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return frame end
+  end
+end
+local actual="|cff1eff00|Hitem:501:0:2|h[Actual item]|h|r"
+local function receive(link,suffix,line)
+  for _,f in ipairs(frames) do
+    if f.events.CHAT_MSG_LOOT and f.events.BAG_UPDATE_DELAYED then
+      f.scripts.OnEvent(f,"CHAT_MSG_LOOT","You receive loot: "..link..suffix..".",nil,nil,nil,nil,nil,nil,nil,nil,nil,line)
+    end
+  end
+end
+M.addWish(501,"Boss Sentinel","Maraudon","Dungeon Journal")
+M.addWish(502,"Quest Scenario","Other dungeon","Dungeon Journal")
+receive(actual,"x2",501)
+where="Thunder Bluff";receive(actual,"",502)
+receive("item:502","",503)
+local db=MRFCharacter
+assert(db.dungeonPickupHistory[3].link==actual and db.dungeonPickupHistory[3].sourceDetail=="Boss Sentinel")
+db.hub.wishes[501]=nil
+cmd("dungeon pickups "..actual)
+assert(shown("3 received in 2 records") and shown("Received in Orgrimmar") and shown("Received in Thunder Bluff"))
+assert(not shown("Pickup 502"))
+local tooltip,link
+GameTooltip.SetOwner=function() end
+GameTooltip.SetHyperlink=function(_,v) link=v end
+GameTooltip.AddLine=function(_,v) tooltip=v end
+GameTooltip.Show=function() end
+shown("Pickup 501    +2").parent.scripts.OnEnter()
+assert(link==actual and tooltip:find("Boss Sentinel",1,true) and tooltip:find("Orgrimmar",1,true))
+tap("Pickup 501    +2");tap("Loot targets");assert(shown("3 received in 2 records"))
+tap("All pickups");assert(shown("Pickup 502"))
+tap("Pickup 502","RightButton");assert(shown("1 received in 1 record") and not shown("Pickup 501"))
+cmd("receipt");tap("Pickup 501","RightButton")
+assert(MRFPanelDungeonTargets:IsShown() and shown("3 received in 2 records"))
+cmd("dungeon pickups 999");assert(shown("No retained pickups for this item"))
+""")
+print("0.79.0 dungeon pickup filters, exact link, source snapshot and receipt handoff passed.")

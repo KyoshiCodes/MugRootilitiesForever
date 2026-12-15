@@ -178,12 +178,16 @@ M.file("receipt",function()
     local id,n,link=M.personalLoot(text)
     if not id or not rememberLine(line) then return end
     local zone=R(GetRealZoneText or GetZoneText) or "Unknown zone"
-    if M.recordDungeonPickup then M.recordDungeonPickup(id,n,zone) end
+    local tracked=M.recordDungeonPickup and M.recordDungeonPickup(id,n,zone,link)
     for _,entry in ipairs(pending) do
-      if entry.id==id and entry.link==link then entry.n=entry.n+n; return end
+      if entry.id==id and entry.link==link then
+        entry.n=entry.n+n
+        entry.tracked=entry.tracked or tracked
+        return
+      end
     end
     if #pending>=limit then table.remove(pending,1) end
-    pending[#pending+1]={id=id,n=n,link=link,zone=zone,
+    pending[#pending+1]={id=id,n=n,link=link,zone=zone,tracked=tracked,
       when=R(date,"%H:%M") or "Recent"}
     if scheduled then return end
     scheduled=true
@@ -202,10 +206,14 @@ M.file("receipt",function()
         local note=target and progress(entry.id,target.want) or "No Bag Desk target"
         if wish then note="Dungeon target    •    "..(target and note or wish.zone) end
         rows[#rows+1]={label(entry.id).."    +"..entry.n,entry.when.."    •    "..entry.zone.."    •    "..note,
-          function() openPickup(entry.id) end,wish and wish.detail,link=entry.link}
+          function(mouse)
+            if mouse=="RightButton" and entry.tracked then
+              v.frame:Hide(); M.dungeonTargetsOpen(4,entry.id)
+            else openPickup(entry.id) end
+          end,entry.tracked and ((wish and wish.detail or "Saved dungeon pickup").."\nRight-click for pickup history."),link=entry.link}
       end
       if #rows==0 then rows[1]={"No personal loot received","Pick up an item to start the recent history."} end
-      return rows,"Recent personal loot    •    "..#history.." / "..limit,"Goal totals use current bag counts. The history clears when you reload."
+      return rows,"Recent personal loot    •    "..#history.." / "..limit,"Right-click dungeon targets for saved pickups. This list clears on reload."
     elseif v.tab==2 then
       for id,target in pairs(targets) do
         local note,fraction=progress(id,target.want)
