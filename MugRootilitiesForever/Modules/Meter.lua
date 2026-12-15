@@ -83,7 +83,9 @@ M.file("meter",function()
     else
       xpCertain,moneyCertain=false,false
     end
-    bucket.elapsed=bucket.elapsed+math.max(0,now-sampleAt)
+    local elapsed=math.max(0,now-sampleAt)
+    bucket.elapsed=bucket.elapsed+elapsed
+    if stable then bucket.repElapsed=(bucket.repElapsed or 0)+elapsed end
     sampleAt,sampleZone=now,area
     split.lastZone=area
 
@@ -246,7 +248,19 @@ M.file("meter",function()
     local sign=1
     if not faction then faction,n=msg:match(loss); sign=-1 end
     if tonumber(faction) then faction,n=n,faction end
-    if faction and tonumber(n) then add(current.factions,faction,n*sign); current.rep=current.rep+n*sign end
+    n=tonumber(n)
+    if not faction or not n then return end
+    local change=n*sign
+    add(current.factions,faction,change)
+    current.rep=current.rep+change
+    local area=zone()
+    if area~="Unknown area" then
+      local areas=current.zoneBreakdown.areas
+      areas[area]=areas[area] or zoneBucket()
+      local bucket=areas[area]
+      bucket.factions=bucket.factions or {}
+      add(bucket.factions,faction,change)
+    end
   end
   local function itemName(id)
     local name,_,_,_,_,_,_,_,_,tex=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)

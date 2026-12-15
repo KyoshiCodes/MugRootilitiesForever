@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.81.0 · WoW Forever · interface 16001**
+**0.82.0 · WoW Forever · interface 16001**
+
+### New in 0.82.0
+
+Open **/mrf farm reputation** or the **Reputation** tab in Farm Zones. Save a run with at least one minute of measured time in a zone to compare factions by net reputation per hour. Select a faction and then a zone to see the contributing runs. Reputation is assigned to the zone where the client reports the change. A zone needs a gain or loss for the selected faction to appear. Its rate includes qualifying runs in that zone with zero change. Runs saved before 0.82.0 keep their session totals and supply no zone reputation samples.
 
 ### New in 0.81.0
 

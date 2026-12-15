@@ -4297,3 +4297,58 @@ assert(shown(MRFTripHUD,"Route blocked") and not shown(MRFTripHUD,"Leaves"))
 noTransit81=boot('MRFCharacter={enabled={transit=false}}')
 noTransit81.execute(ui7+"""assert(not M.transitForStop);cmd("itinerary");assert(MRFPanelItinerary:IsShown())""")
 print("0.81.0 legacy dock matching, live estimates, itinerary pin and active route ETA passed.")
+
+
+rep82=boot("""
+repTime82,repZone82=10,"Barrens"
+function GetTime() return repTime82 end
+function GetRealZoneText() return repZone82 end
+function GetZoneText() return repZone82 end
+""")
+rep82.execute(ui7+"""
+local function shown(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+local function change(text) fire("CHAT_MSG_COMBAT_FACTION_CHANGE",text) end
+cmd("meter");tap("Start")
+change("Reputation with Timbermaw Hold increased by 50.")
+change("Reputation with Timbermaw Hold decreased by 20.")
+repTime82=70;fire("PLAYER_MONEY")
+repZone82="Felwood";fire("ZONE_CHANGED_NEW_AREA")
+change("Reputation with Timbermaw Hold decreased by 10.")
+change("Reputation with Cenarion Circle increased by 15.")
+repTime82=130;fire("PLAYER_MONEY")
+repZone82="";fire("ZONE_CHANGED_NEW_AREA")
+change("Reputation with Timbermaw Hold increased by 100.")
+tap("Save run")
+local db=MRFCharacter.meter
+local run=db.saved[1]
+local areas=run.zoneBreakdown.areas
+assert(run.rep==135 and run.factions["Timbermaw Hold"]==120)
+assert(areas.Barrens.repElapsed==60 and areas.Barrens.factions["Timbermaw Hold"]==30)
+assert(areas.Felwood.repElapsed==60 and areas.Felwood.factions["Timbermaw Hold"]==-10)
+assert(not areas["Unknown area"])
+repZone82="Barrens"
+cmd("meter");tap("Start")
+repTime82=190;tap("Save run")
+local inactive=run.rep
+change("Reputation with Timbermaw Hold increased by 5.")
+assert(run.rep==inactive and db.saved[1].rep==0)
+db.saved[3]={title="Older totals",recordedZone="Legacy",rep=800,elapsed=160,xp=0,net=0,
+  factions={["Legacy faction"]=800}}
+db.saved[4]={title="Short run",rep=100,zoneBreakdown={areas={Short={repElapsed=59,factions={["Timbermaw Hold"]=100}}}}}
+MRFPanelMeter:Hide()
+cmd("farm reputation")
+assert(shown("Timbermaw Hold") and shown("Cenarion Circle") and not shown("Legacy faction"))
+tap("Timbermaw Hold")
+assert(shown("+900 rep/h") and shown("-600 rep/h") and not shown("Short") and not shown("Legacy"))
+tap("Barrens")
+assert(shown("+30 reputation") and shown("+0 reputation"))
+tap("Back to zone rankings")
+tap("Timbermaw Hold");tap("Cenarion Circle")
+assert(shown("+900 rep/h") and shown("Felwood") and not shown("Barrens"))
+""")
+print("0.82.0 faction reputation gains, losses, stable-zone time and saved-run rankings passed.")

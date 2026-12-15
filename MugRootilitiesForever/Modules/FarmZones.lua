@@ -1,7 +1,7 @@
 local _,M=...
 local R=M.read
 M.file("meter",function()
-  local view,zoneName,material,returnTab,mapped
+  local view,zoneName,material,returnTab,mapped,faction,repZone
   local evidenceFields={"mobs","items"}
 
   local function itemLabel(id)
@@ -131,7 +131,84 @@ M.file("meter",function()
     return rows,group.name,"Open a session to see its individual receipts, enemies and totals."
   end
 
+  local function reputationStats()
+    local groups,names={},{}
+    for _,run in ipairs(MRFCharacter.meter.saved) do
+      local split=run.zoneBreakdown
+      for zone,bucket in pairs(split and split.areas or {}) do
+        if (bucket.repElapsed or 0)>=60 then
+          for name in pairs(bucket.factions or {}) do names[name]=true end
+          if faction then
+            local group=groups[zone]
+            if not group then
+              group={zone=zone,seconds=0,net=0,runs={}}
+              groups[zone]=group
+            end
+            local change=bucket.factions and bucket.factions[faction]
+            group.observed=group.observed or change~=nil
+            group.seconds=group.seconds+bucket.repElapsed
+            group.net=group.net+(change or 0)
+            group.runs[#group.runs+1]={run=run,elapsed=bucket.repElapsed,net=change or 0}
+          end
+        end
+      end
+    end
+    return groups,names
+  end
+
+  local function reputationRows(v)
+    local groups,names=reputationStats()
+    local footer="Rates use at least one minute of measured time per run and zone."
+    local rows={}
+    if not faction then
+      for name in pairs(names) do
+        rows[#rows+1]={M.icon(134328)..name,"Compare saved zones",function()
+          faction,repZone=name,nil; v.select(5)
+        end}
+      end
+      table.sort(rows,function(a,b) return a[1]<b[1] end)
+      if #rows==0 then
+        rows[1]={"No zone reputation samples","Record and save a run with a faction gain or loss in a measured zone."}
+      end
+      return rows,"Reputation by faction",footer
+    end
+
+    local selected=repZone and groups[repZone]
+    if selected and selected.observed then
+      rows[1]={"Back to zone rankings",faction,function() repZone=nil; v.select(5) end}
+      for _,entry in ipairs(selected.runs) do
+        rows[#rows+1]={entry.run.title,("%+d reputation    •    %.1f min measured"):format(entry.net,entry.elapsed/60),
+          function() view.frame:Hide(); M.inspectRun(entry.run) end}
+      end
+      return rows,selected.zone.."    •    "..faction,"Click a run to review its full session."
+    end
+    repZone=nil
+    rows[1]={M.icon(134328)..faction,"Click to choose another faction.",function() faction=nil; v.select(5) end}
+    local ranking={}
+    for _,group in pairs(groups) do
+      if group.observed then
+        group.rate=group.net*3600/group.seconds
+        ranking[#ranking+1]=group
+      end
+    end
+    table.sort(ranking,function(a,b)
+      if a.rate==b.rate then return a.zone<b.zone end
+      return a.rate>b.rate
+    end)
+    for _,group in ipairs(ranking) do
+      rows[#rows+1]={group.zone,("%+.0f rep/h    •    %+d net    •    %s"):format(group.rate,group.net,
+        sample(group)),function() repZone=group.zone; v.select(5) end}
+    end
+    if #ranking==0 then rows[2]={"No eligible zones","Save another measured run for this faction."} end
+    return rows,"Saved reputation by zone","Ranked zones include measured runs with no change for this faction."
+  end
+
   local function build(v)
+    if v.tab==5 then
+      v.map:Hide()
+      v.bags:Hide()
+      return reputationRows(v)
+    end
     mapped={}
     local usesMaterial=v.tab==3 or v.tab==4 and returnTab==3
     local selectedItem=usesMaterial and material or nil
@@ -185,15 +262,15 @@ M.file("meter",function()
     return rows,top.."    •    "..excluded.." runs excluded","Each zone needs at least a minute per run. Unassigned time and older mixed-zone runs stay out."
   end
 
-  function M.farmZonesOpen(itemID)
+  function M.farmZonesOpen(itemID,tab)
     material=type(itemID)=="number" and itemID>0 and itemID or nil
-    zoneName,returnTab=nil,nil
+    zoneName,returnTab,faction,repZone=nil,nil,nil,nil
     if not view then
-      view=M.sheet("FarmZones","Farm zones",{"Leveling","Gold","Materials","Zone detail"},build)
+      view=M.sheet("FarmZones","Farm zones",{"Leveling","Gold","Materials","Zone detail","Reputation"},build)
       M.btn(view.frame,276,489,102,"Session Meter",function() view.frame:Hide(); M.action("meter") end)
       view.map=M.btn(view.frame,382,489,102,"Map stops",function() if M.drawMap(mapped) then view.frame:Hide() end end)
       view.bags=M.btn(view.frame,488,489,102,"Bag Desk",function() view.frame:Hide(); M.packOpen(4) end)
     end
-    view.open(material and 3 or 1)
+    view.open(tab or (material and 3 or 1))
   end
 end)

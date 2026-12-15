@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.80.0 is live with a verified 0.79.0 backup. Keep 0.81.0 separate until requested.
+0.81.0 is live with a verified 0.80.0 backup. Keep 0.82.0 separate until requested.
+
+0.82.0 adds /mrf farm reputation. Session Meter assigns reputation changes to the zone reported when the chat event arrives and tracks qualifying zone time separately, allowing runs resumed after upgrading to exclude earlier time from this metric. Farm Zones ranks each faction by net reputation per hour, includes qualified zero-change visits in ranked zones and exposes the contributing runs. Older saved totals are preserved. Verify localized chat events and both themes with TESTING.md.
 
 0.81.0 saves timetable keys when adding dock stops from Transit Board or World Atlas. Older dock stops resolve by their saved kind, destination name, map and coordinates. The Trip tab updates estimates while open and Alt-click pins the selected departure. The Itinerary HUD shows the next or currently routed dock estimate alongside the Shortest Path ETA when available. Verify live routing and both themes with TESTING.md.
 
