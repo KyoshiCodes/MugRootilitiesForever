@@ -25,17 +25,15 @@ M.file("travel",function()
   end
 
   local function supplyState(stop,targets,remaining)
-    local isPriority=M.active.home and M.shoppingPriority
     if not targets then
-      local priority=M.active.home and M.shoppingPriorityCount and M.shoppingPriorityCount(stop.shopping) or 0
-      return "check","Enable Bag Desk to check carried supplies",0,priority
+      return "check","Enable Bag Desk to check carried supplies",0,M.shoppingPriorityCount(stop.shopping)
     end
     local met,open,check,priorityOpen,priorityCheck=0,0,0,0,0
     for id in pairs(stop.shopping) do
       local target=targets[id]
       if target and remaining[id]==nil then remaining[id]=M.packGoalRemaining(id,target) or false end
       local need=remaining[id]
-      local priority=isPriority and isPriority(id)
+      local priority=M.shoppingPriority(id)
       if not target or need==false then
         check=check+1
         if priority then priorityCheck=priorityCheck+1 end

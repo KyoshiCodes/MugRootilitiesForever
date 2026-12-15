@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.69.0 · WoW Forever · interface 16001**
+**0.70.0 · WoW Forever · interface 16001**
+
+### New in 0.70.0
+
+Open **Bag Desk → Priorities** or **/mrf bag priorities** for a single list of marked items across Fieldbook, crafting and shopping targets. Shift-click a goal in **Materials** or **Supplies** to toggle its priority. The list separates confirmed shortages, unavailable bag counts, filled goals and items without a target. Saved bank and alt stock is shown where available.
+
+Use **Priority errands** to review just those shortages in Errands. Click an item for bag locations, or right-click a shortage for saved farm suggestions when Session Meter is enabled.
 
 ### New in 0.69.0
 

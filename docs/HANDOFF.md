@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.68.0 is live with a verified 0.67.0 backup. Keep 0.69.0 separate until requested.
+0.69.0 is live with a verified 0.68.0 backup. Keep 0.70.0 separate until requested.
+
+0.70.0 adds Bag Desk Priorities and /mrf bag priorities. It reads the shared item priorities from the existing per-character SavedVariables, independent of Dashboard state. It uses the largest tracked target, carried-bag counts, and optional saved transfer estimates. Materials and Supplies use Shift-click to toggle priority. Priority errands opens Errands with the priority filter enabled. Validate live bag and saved-stock behavior and both themes with TESTING.md.
 
 0.69.0 adds /mrf trip priority and a Priority tab with bag-confirmed shortages, uncertain goals and matching map pins. The Route order cycle adds Priority first. It sorts confirmed priority vendors ahead of local and other destinations, after existing same-coordinate grouping. Include checks still controls uncertain-only routes. The Open tasks travel HUD offers an independent priority preference. Verify actual bag updates, Shortest Path grouping and both themes with TESTING.md.
 

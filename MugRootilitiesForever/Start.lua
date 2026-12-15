@@ -63,6 +63,7 @@ local function command(msg)
   if M.active.pack and arg=="supplyrun" then M.supplyRunOpen(); return end
   if M.active.pack and arg=="merchant" then M.supplyRunOpen(3); return end
   if M.active.pack and arg=="supplies" then M.packOpen(4); return end
+  if M.active.pack and arg=="bag priorities" then M.packOpen(7); return end
   if arg=="provider review" then M.updatesOpen(7); return end
   if arg=="updates" then M.updatesOpen(); return end
   if arg=="radar" and M.active.pvp then M.radarOpen(); return end

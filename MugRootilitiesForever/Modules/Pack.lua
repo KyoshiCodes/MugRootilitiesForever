@@ -195,18 +195,82 @@ M.file("pack",function()
         local qty=entry.n or 0
         local need=math.max(0,target.want-qty)
         local note=need==0 and "Ready" or ("Short %d"):format(need)
-        rows[#rows+1]={name(entry).."    •    "..qty.." / "..target.want,note.."    •    "..target.note,
+        local prefix=M.shoppingPriority(id) and "|cffffd477[Priority]|r    " or ""
+        rows[#rows+1]={prefix..name(entry).."    •    "..qty.." / "..target.want,note.."    •    "..target.note,
           function(mouse)
-            if mouse=="RightButton" and need>0 and M.active.meter then
+            if mouse~="RightButton" and R(IsShiftKeyDown) then M.toggleShoppingPriority(id)
+            elseif mouse=="RightButton" and need>0 and M.active.meter then
               view.frame:Hide()
               M.routesOpen({[id]=need})
             else pick(entry) end
-          end, target.note.."\n"..locationText(entry).."\nRight-click a shortage for saved farm suggestions when Meter is enabled.",need,
+          end, target.note.."\n"..locationText(entry)..
+            "\nShift-click to toggle priority. Right-click a shortage for saved farm suggestions.",need,
           link=entry.link,progress=min(1,qty/target.want)}
       end
     end
     table.sort(rows,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end)
     return rows
+  end
+
+  local function priorityRows(plans)
+    local items,shortages,rows={},{},{}
+    local short,check,ready,untracked=0,0,0,0
+    for id in pairs(M.shoppingPriorities()) do
+      local entry=inventory and inventory.items[id] or meta(id)
+      if matches(entry) then
+        local target=plans[id]
+        local need=target and M.packGoalRemaining(id,target)
+        local rank,note
+        if not target then
+          rank,note=4,"No supply target"
+          untracked=untracked+1
+        elseif need==nil then
+          rank,note=2,"Bag count unavailable"
+          check=check+1
+        elseif need==0 then
+          rank,note=3,"Goal met in bags"
+          ready=ready+1
+        else
+          rank,note=1,("Short %d of %d"):format(need,target.want)
+          short=short+1
+          shortages[id]=need
+        end
+        items[#items+1]={id=id,entry=entry,need=need,rank=rank,note=note,target=target}
+      end
+    end
+    local transfers={}
+    if next(shortages) and M.active.home and M.transferPlan then
+      for _,plan in ipairs(M.transferPlan(shortages)) do transfers[plan.id]=plan end
+    end
+    table.sort(items,function(a,b)
+      if a.rank~=b.rank then return a.rank<b.rank end
+      if a.entry.name~=b.entry.name then return a.entry.name<b.entry.name end
+      return a.id<b.id
+    end)
+    for _,item in ipairs(items) do
+      local entry,note=item.entry,item.note
+      local transfer=transfers[item.id]
+      local available=transfer and transfer.want-transfer.left or 0
+      if available>0 then note=note.."    •    "..available.." recorded in bank or on alts" end
+      if item.target then note=note.."    •    "..item.target.note end
+      local tip=note
+      if available>0 then tip=tip.."\n"..table.concat(transfer.lines,"\n") end
+      local toFarm=transfer and transfer.left or shortages[item.id]
+      rows[#rows+1]={name(entry),note,function(mouse)
+        if mouse~="RightButton" and R(IsShiftKeyDown) then M.toggleShoppingPriority(item.id)
+        elseif mouse=="RightButton" and toFarm and toFarm>0 and M.active.meter and M.routesOpen then
+          view.frame:Hide()
+          M.routesOpen({[item.id]=toFarm})
+        else pick(entry,6) end
+      end,tip.."\nClick for bag locations. Shift-click to remove priority. Right-click for farm suggestions.",
+        link=entry.link,progress=item.need and (1-item.need/item.target.want) or nil}
+    end
+    if #rows==0 then
+      rows[1]={"No matching priorities","Shift-click a Materials or Supplies goal to prioritize it."}
+    end
+    local title=("%d short    •    %d to check    •    %d ready    •    %d without a target"):format(
+      short,check,ready,untracked)
+    return rows,title,"Bank and alt counts are saved snapshots. Shift-click an item to remove its priority."
   end
 
   local function vendorRows(plans)
@@ -359,6 +423,11 @@ M.file("pack",function()
   end
 
   local function build(v)
+    local priority=v.tab==7
+    local errands=priority and M.active.home and M.errandsOpen
+    v.errands:SetShown(not not errands)
+    v.supplyRun:SetShown(not errands)
+    if priority then return priorityRows(tracked()) end
     if not inventory then return {{"Bags unavailable","Open your bags or wait for loading, then refresh."}},"Bag Desk" end
     local rows,foot,title
     local summary=("%d / %d carried slots    •    %d uncached items"):format(inventory.used,inventory.slots,inventory.uncached)
@@ -367,7 +436,7 @@ M.file("pack",function()
       foot="Search name, category or ID. Shift-click for locations. Right-click to keep an item."
     elseif v.tab==2 then
       rows=materialRows(tracked())
-      foot="Uses visible Fieldbook and direct shopping targets. When sources overlap, the largest target per item is shown."
+      foot="Shift-click to prioritize. Uses the largest tracked target per item."
     elseif v.tab==3 then
       local value
       rows,value=vendorRows(tracked())
@@ -377,7 +446,7 @@ M.file("pack",function()
       local plans={}
       for id,want in pairs(db.targets) do plans[id]={want=want,note="Supply target"} end
       rows=supplyRows(plans)
-      foot="Enter item ID and quantity, then click Target. Use quantity 0 to remove. Targets are per character."
+      foot="Enter item ID and quantity, then click Target. Use 0 to remove. Shift-click for priority."
     elseif v.tab==6 then
       rows=locationRows()
       foot="Click a stack to highlight it in your bags. Search by name, category or ID."
@@ -417,8 +486,9 @@ M.file("pack",function()
 
   function M.packOpen(tab,query)
     if not view then
-      view=M.sheet("Pack","MRF   /   Bag Desk",{"Carried","Materials","Vendor","Supplies","Stacks","Locations"},build)
-      M.btn(view.frame,464,80,128,"Supply Run",function() view.frame:Hide(); M.supplyRunOpen() end)
+      view=M.sheet("Pack","MRF   /   Bag Desk",{"Carried","Materials","Vendor","Supplies","Stacks","Locations","Priorities"},build)
+      view.supplyRun=M.btn(view.frame,464,80,128,"Supply Run",function() view.frame:Hide(); M.supplyRunOpen() end)
+      view.errands=M.btn(view.frame,464,80,128,"Priority errands",function() view.frame:Hide(); M.errandsOpen(3,true) end)
       view.search=M.entry(view.frame,276,489,128,60)
       view.search:SetScript("OnEnterPressed",applySearch)
       M.btn(view.frame,410,489,59,"Find",applySearch)
@@ -427,11 +497,15 @@ M.file("pack",function()
       local events=CreateFrame("Frame")
       events:RegisterEvent("BAG_UPDATE_DELAYED")
       events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-      events:SetScript("OnEvent",function(_,event)
+      events:SetScript("OnEvent",function(_,event,id)
         if event=="BAG_UPDATE_DELAYED" and marker then marker:Hide() end
         if not view.frame:IsVisible() or queued then return end
-        if event=="GET_ITEM_INFO_RECEIVED" and inventory and inventory.uncached==0 then return end
-        if not (C_Timer and C_Timer.After) then return end
+        if event=="GET_ITEM_INFO_RECEIVED" then
+          if view.tab==7 then
+            if not M.shoppingPriority(id) then return end
+          elseif inventory and inventory.uncached==0 then return end
+        end
+        if not (C_Timer and C_Timer.After) then reload(); view.refresh(); return end
         queued=true
         C_Timer.After(.25,function()
           queued=false

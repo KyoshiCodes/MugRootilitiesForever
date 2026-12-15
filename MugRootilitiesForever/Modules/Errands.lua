@@ -452,7 +452,8 @@ M.file("home",function()
     return rows,top,footer
   end
 
-  function M.errandsOpen(tab)
+  function M.errandsOpen(tab,priorityOnly)
+    if priorityOnly then draft.priorityOnly=true end
     if not view then
       if not tab and next(staged) then tab=4 end
       view=M.sheet("Errands","Errand planner",{"Overview","Turn-ins","Supplies","Route","Trips"},rowsFor)

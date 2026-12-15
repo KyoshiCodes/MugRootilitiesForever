@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.69.0 development package
+### 0.70.0 development package
+
+1. Shift-click goals from Bag Desk Materials and Supplies, including an item tracked in Fieldbook and with a larger shopping target. In /mrf bag priorities, verify its current shortage uses the largest target. Test a filled goal, an unreadable bag count and a marked item without a target.
+2. With saved bank or alt stock, verify the estimate and its tooltip before opening Priority errands. Check that vendor suggestions and Trip Shopping use the same priorities. Click for bag locations and right-click an uncovered shortage for saved farm suggestions.
+3. Disable Dashboard while keeping Bag Desk enabled. Check that priorities can still be edited. Reload to verify persistence and try the layout in both themes.
+
+### 0.69.0 live package
 
 1. On the active trip, save a nearby quest, a distant priority vendor, and a vendor with a priority goal whose count is unknown. Open /mrf trip priority. Check the confirmed shortage, the goal that needs checking, and the priority-only map.
 2. Cycle Route order to Priority first. Compare the map and the Shortest Path launch order, including a quest sharing the priority vendor's coordinates. Verify that Include checks governs uncertain-only destinations.
 3. Enable Priority supplies first for the Open tasks travel HUD. Fill the priority goal and verify the next suggested task updates, the saved itinerary order stays intact, and both themes fit the labels.
 
-### 0.68.0 live package
+### 0.68.0 regression checks
 
 1. In Errands → Supplies, Shift-click an item to set priority. Switch to Priority only, then Stage priority. Verify that ordinary items at the same vendor stay unstaged. Switch back to All supplies and confirm the merchant preview and Trip Shopping list show the priority count.
 2. Stage a quest and a priority vendor with one itinerary slot left. Toggle Order in Route. Check that the vendor is first on both the list and map, then add the trip and confirm the quest stays staged. Verify the order of existing stops.

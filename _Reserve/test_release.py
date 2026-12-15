@@ -3622,3 +3622,57 @@ M.toggleShoppingPriority(82)
 assert(shown("No outstanding priority supplies") and list[1].name=="Nearby quest")
 """)
 print("0.69.0 active-trip priority tasks, grouped launch order and live priority HUD updates passed.")
+
+priorityPack=boot('MRFCharacter={tripShoppingHUD={priorities={[81]=true,[82]=true,[83]=true}}}')
+priorityPack.execute(ui7+"""
+local function shown(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+local shift=false
+function IsShiftKeyDown() return shift end
+local counts={[80]=2,[82]=5,[84]=0}
+C_Item.GetItemCount=function(id,bank) assert(bank==false);return counts[id] end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+C_Timer.After=function(_,fn) fn() end
+M.scanPack=function() return {items={},used=0,slots=20,uncached=0} end
+M.goals.collect=function() return {{id=80,want=3,note="Fieldbook"}} end
+MRFCharacter.pack.targets={[80]=10,[81]=4,[82]=5,[84]=3}
+M.transferPlan=function(shortages)
+  local rows={}
+  for id,want in pairs(shortages) do
+    local available=id==80 and math.min(want,3) or 0
+    rows[#rows+1]={id=id,want=want,left=want-available,lines={"Bank snapshot"}}
+  end
+  return rows
+end
+cmd("pack");tap("Materials")
+shift=true;tap("Item 80");shift=false
+assert(M.shoppingPriority(80) and MRFCharacter.tripShoppingHUD.priorities[80])
+cmd("bag priorities")
+assert(shown("Short 8 of 10") and shown("3 recorded in bank or on alts"))
+assert(shown("Bag count unavailable") and shown("Goal met in bags") and shown("No supply target"))
+assert(shown("1 short") and shown("1 to check") and shown("1 ready") and shown("1 without a target"))
+assert(not shown("Item 84"))
+local farm
+M.routesOpen=function(short) farm=short end
+tap("Item 80","RightButton");assert(farm[80]==5)
+cmd("bag priorities");tap("Priority errands")
+assert(MRFPanelErrands:IsShown() and MRFCharacter.errandDraft.priorityOnly and shown("Item 80") and not shown("Item 84"))
+MRFPanelErrands:Hide()
+cmd("bag priorities");counts[80]=10;fire("BAG_UPDATE_DELAYED")
+assert(shown("0 short") and not shown("3 recorded in bank"))
+tap("Item 80");assert(shown("No matching slots"))
+cmd("bag priorities");shift=true;tap("Item 83");shift=false
+assert(not M.shoppingPriority(83) and not shown("Item 83"))
+""")
+packStandalone=boot('MRFCharacter={enabled={home=false},tripShoppingHUD={priorities={[80]=true}}}')
+packStandalone.execute(ui7+"""
+C_Item.GetItemInfo=function(id) return "Item "..id end
+function IsShiftKeyDown() return true end
+cmd("bag priorities");tap("Item 80")
+assert(not M.shoppingPriority(80) and MRFPanelPack:IsShown())
+""")
+print("0.70.0 shared Bag Desk priorities, carried counts, transfer estimates and Errands handoff passed.")

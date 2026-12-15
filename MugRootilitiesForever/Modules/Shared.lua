@@ -29,6 +29,32 @@ do
   end
   M.chatPattern=pattern
 end
+function M.shoppingPriorities()
+  local settings=MRFCharacter.tripShoppingHUD or {}
+  MRFCharacter.tripShoppingHUD=settings
+  settings.priorities=settings.priorities or {}
+  return settings.priorities
+end
+
+function M.shoppingPriority(id)
+  return M.shoppingPriorities()[id]
+end
+
+function M.shoppingPriorityCount(shopping)
+  local priorities,count=M.shoppingPriorities(),0
+  for id in pairs(shopping or {}) do
+    if priorities[id] then count=count+1 end
+  end
+  return count
+end
+
+function M.toggleShoppingPriority(id)
+  local priorities=M.shoppingPriorities()
+  priorities[id]=not priorities[id] or nil
+  if M.refreshTripShopping then M.refreshTripShopping() end
+  if M.refreshTripTasks then M.refreshTripTasks() end
+end
+
 function M.icon(texture,size)
   return "|T"..(texture or 134400)..":"..(size or 16).."|t "
 end

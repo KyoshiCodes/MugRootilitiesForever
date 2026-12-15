@@ -6,8 +6,7 @@ M.file("home",function()
   local settings=MRFCharacter.tripShoppingHUD or {}
   MRFCharacter.tripShoppingHUD=settings
   local maxLines=3
-  local priorities=settings.priorities or {}
-  settings.priorities=priorities
+  local priorities=M.shoppingPriorities()
 
   local function coin(amount)
     return R(GetCoinTextureString,amount) or (amount.."c")
@@ -140,22 +139,6 @@ M.file("home",function()
       end
     end
     M.say("This item has no matching live quote to locate.")
-  end
-
-  function M.shoppingPriority(id) return priorities[id] end
-
-  function M.shoppingPriorityCount(shopping)
-    local count=0
-    for id in pairs(shopping or {}) do
-      if priorities[id] then count=count+1 end
-    end
-    return count
-  end
-
-  function M.toggleShoppingPriority(id)
-    priorities[id]=not priorities[id] or nil
-    M.refreshTripShopping()
-    if M.refreshTripTasks then M.refreshTripTasks() end
   end
 
   local function shoppingTitle(row,compact)
