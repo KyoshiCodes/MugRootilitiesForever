@@ -20,30 +20,27 @@ M.file("home",function()
     if name and realm and realm~="" then return name.."-"..realm end
   end
   M.altKey=key
-  local function containers(ids)
+  local function containers(ids,onlyID)
     local api=C_Container or {}
     if not (api.GetContainerItemInfo or GetContainerItemInfo) then return end
-    local items={}
+    local items,locations={},onlyID and {} or nil
     for i,bag in ipairs(ids) do
       local slots=R(api.GetContainerNumSlots or GetContainerNumSlots,bag)
       if not slots or (i==1 and slots==0) then return end
       for slot=1,slots do
-        local id,n
-        if api.GetContainerItemInfo then
-          local info=api.GetContainerItemInfo(bag,slot)
-          if info then id,n=info.itemID,info.stackCount end
-        else
-          local _,count,_,_,_,_,link,_,_,item=GetContainerItemInfo(bag,slot)
-          id,n=item or (link and tonumber(link:match("item:(%d+)"))),count
-        end
+        local id,n,link,icon,locked=M.containerSlotInfo(api,bag,slot)
+        if issecretvalue and (issecretvalue(id) or issecretvalue(n)) then return end
         if not id then id=R(api.GetContainerItemID or GetContainerItemID,bag,slot) end
         if id then
-          if type(id)~="number" or type(n)~="number" or (issecretvalue and (issecretvalue(id) or issecretvalue(n))) then return end
+          if type(id)~="number" or type(n)~="number" then return end
           items[id]=(items[id] or 0)+n
+          if id==onlyID then
+            locations[#locations+1]={bag=bag,slot=slot,count=n,link=link,icon=icon,locked=locked}
+          end
         end
       end
     end
-    return items
+    return items,locations
   end
   M.scanContainers=containers
   function M.captureAlt()

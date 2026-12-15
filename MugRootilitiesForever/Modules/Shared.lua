@@ -88,6 +88,43 @@ function M.drag(frame,saved,x,y)
     place()
   end)
 end
+local R=M.read
+function M.containerSlotInfo(api,bag,slot)
+  if api.GetContainerItemInfo then
+    local info=api.GetContainerItemInfo(bag,slot)
+    if info then
+      return info.itemID,info.stackCount,info.hyperlink,info.iconFileID,
+        info.isLocked,info.isBound,info.hasNoValue
+    end
+  elseif GetContainerItemInfo then
+    local icon,count,locked,_,_,_,link,_,noValue,id,bound=GetContainerItemInfo(bag,slot)
+    return id or (link and tonumber(link:match("item:(%d+)"))),count,link,icon,locked,bound,noValue
+  end
+end
+
+function M.containerButtonMatches(button,loc)
+  if not button or not R(button.IsVisible,button) then return false end
+  local slot,bag=R(button.GetSlotAndBagID,button)
+  if type(slot)~="number" or type(bag)~="number" then
+    bag=R(button.GetBagID,button) or R(function() return button.BagID end)
+    slot=R(function() return button.SlotID end) or R(button.GetID,button)
+  end
+  return bag==loc.bag and slot==loc.slot
+end
+
+function M.nativeContainerSlot(frame,loc)
+  if not frame or not R(frame.IsVisible,frame) then return end
+  if type(frame.Items)=="table" then
+    for _,button in ipairs(frame.Items) do
+      if M.containerButtonMatches(button,loc) then return button end
+    end
+  elseif type(frame.EnumerateValidItems)=="function" then
+    for _,button in frame:EnumerateValidItems() do
+      if M.containerButtonMatches(button,loc) then return button end
+    end
+  end
+end
+
 function M.itemOutline(name)
   local marker=CreateFrame("Frame",name,UIParent)
   marker:SetFrameStrata("TOOLTIP")

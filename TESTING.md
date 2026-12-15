@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.71.0 development package
+### 0.72.0 development package
+
+1. Put stacks of an item in the main bank and a bank bag. With the default bank UI, open /mrf bank find ITEM_ID, verify both counts and coordinates, and click a visible stack. Repeat with ElvUI.
+2. Click a stack on a hidden bank bag or tab, then open the bag and try again. Move or replace a stack while the outline is showing, and test bank close and combat. Verify the highlight clears and no item moves on click.
+3. Open the lookup from your current character’s Priority transfers bank pick list and return to the same source. Verify an alt bank entry stays a saved estimate, and check both themes.
+
+### 0.71.0 live package
 
 1. Record stock in your current bank and the bags and bank of a same-realm alt. Mark a shortage that spans those sources. From Bag Desk Priorities, open Priority transfers. Check each source, its saved timestamp, the requested quantities and the uncovered amount.
 2. Move part of the stock to your bags manually. Verify the pick list updates and stops asking for covered quantities. Try Refresh bank snapshot while the bank is open and check that the source details update.
 3. Open the view with Session Meter disabled, check that unreadable counts are reported, and verify Back to Bag Desk and both themes.
 
-### 0.70.0 live package
+### 0.70.0 regression checks
 
 1. Shift-click goals from Bag Desk Materials and Supplies, including an item tracked in Fieldbook and with a larger shopping target. In /mrf bag priorities, verify its current shortage uses the largest target. Test a filled goal, an unreadable bag count and a marked item without a target.
 2. With saved bank or alt stock, verify the estimate and its tooltip before opening Priority errands. Check that vendor suggestions and Trip Shopping use the same priorities. Click for bag locations and right-click an uncovered shortage for saved farm suggestions.

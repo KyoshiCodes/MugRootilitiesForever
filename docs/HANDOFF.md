@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.70.0 is live with a verified 0.69.0 backup. Keep 0.71.0 separate until requested.
+0.71.0 is live with a verified 0.70.0 backup. Keep 0.72.0 separate until requested.
+
+0.72.0 adds /mrf bank find ITEM_ID and live bank detail for the current character's Priority transfers source. Reuses the existing container scan and mouse-transparent item outline. Only verified visible native or ElvUI buttons are highlighted. Hidden bank slots retain their location labels. The marker clears on changed contents, hidden buttons, bank closure and combat. Verify native and ElvUI bank behavior with TESTING.md.
 
 0.71.0 adds /mrf priority transfers and a Bag Desk link to Operations Center Transfers. It uses typed allocations from the existing same-realm transfer planner while preserving its tooltip lines for older callers. Priority transfer rows group confirmed shortages by character and saved storage, with source drill-down, timestamps and an uncovered list. An open current bank can be rescanned on demand. Bag events refresh carried shortages. Verify real bank snapshots, manual withdrawals, and both themes with TESTING.md.
 

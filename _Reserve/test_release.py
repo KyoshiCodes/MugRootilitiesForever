@@ -3704,6 +3704,8 @@ assert(shown("Main-Realm")<shown("Alt-Realm"))
 assert(not shown("Other-Elsewhere") and shown("Uncovered priority supplies"))
 tap("Main-Realm")
 assert(shown("Pick up 3") and shown("Main scan") and shown("Item 81") and not shown("Item 83"))
+tap("Item 80");assert(shown("Live bank locations") and shown("Open your bank outside combat"))
+tap("Back to priority transfers");assert(shown("Pick up 3") and shown("Main scan"))
 counts[81]=3;fire("BAG_UPDATE_DELAYED")
 assert(shown("Item 80") and not shown("Item 81"))
 tap("Back to transfer sources");tap("Alt-Realm    •    Bags")
@@ -3732,3 +3734,57 @@ cmd("priority transfers");tap("Uncovered priority supplies");tap("Back to transf
 assert(MRFPanelCenter:IsVisible())
 """)
 print("0.71.0 priority transfer pick lists, same-realm snapshots, live quantities and return navigation passed.")
+
+bankSlots=boot()
+bankSlots.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+local combat,time,pickups=false,10,0
+function GetTime() return time end
+function InCombatLockdown() return combat end
+function GetNumBankSlots() return 1 end
+BANK_CONTAINER=-1
+C_Container.PickupContainerItem=function() pickups=pickups+1 end
+C_Container.GetContainerNumSlots=function(bag) return (bag==-1 or bag==5) and 2 or 0 end
+local main={itemID=80,stackCount=2,hyperlink="item:80:2"}
+local bag={itemID=80,stackCount=7,hyperlink="item:80:7"}
+C_Container.GetContainerItemInfo=function(container,slot)
+  return container==-1 and slot==1 and main or container==5 and slot==2 and bag or nil
+end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+cmd("bank find 80")
+assert(shown("Open your bank outside combat") and not shown("9 found"))
+fire("BANKFRAME_OPENED")
+assert(shown("9 found") and shown("Main bank    •    Slot 1") and shown("Bank bag 1    •    Slot 2"))
+BankFrame=CreateFrame("Frame","BankFrame",UIParent)
+BankFrameItem1=CreateFrame("Button","BankFrameItem1",BankFrame)
+BankFrameItem1.GetID=function() return 1 end
+tap("Item 80 ×2")
+local marker=MRFBankItemMarker
+assert(marker:IsShown() and not MRFPanelCenter:IsVisible() and pickups==0)
+main.hyperlink="item:80:8"
+marker.scripts.OnUpdate(marker,.2)
+assert(not marker:IsShown())
+BankFrame:Hide()
+ElvUI_BankContainerFrame=CreateFrame("Frame","ElvUI_BankContainerFrame",UIParent)
+local button=CreateFrame("Button",nil,ElvUI_BankContainerFrame)
+button.BagID,button.SlotID=5,2
+ElvUI_BankContainerFrame.Bags={[5]={[2]=button}}
+cmd("bank find 80");tap("Item 80 ×7")
+assert(marker:IsShown())
+fire("BANKFRAME_CLOSED");assert(not marker:IsShown())
+fire("BANKFRAME_OPENED")
+cmd("bank find 80");button:Hide();tap("Item 80 ×7")
+assert(not marker:IsShown() and shown("Bank bag 1"))
+button:Show()
+bag.itemID=81
+tap("Item 80 ×7")
+assert(not marker:IsShown() and shown("2 found") and not shown("Item 80 ×7"))
+combat=true;fire("PLAYER_REGEN_DISABLED")
+assert(shown("Open your bank outside combat") and not shown("2 found") and pickups==0)
+""")
+print("0.72.0 bank slot coordinates, native and ElvUI highlights and stale slot checks passed.")

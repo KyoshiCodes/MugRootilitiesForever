@@ -7,6 +7,7 @@ M.file("home",function()
   db.cards=db.cards or {}
   local view,bankOpen,who,compare
   local transferMode,transferSource,transferReturn
+  local bankItem,bankReturn,bankMarker
   local function go(fn,...)
     local args={...}
     return function() view.frame:Hide(); fn(unpack(args)) end
@@ -28,22 +29,36 @@ M.file("home",function()
   events:RegisterEvent("BANKFRAME_OPENED")
   events:RegisterEvent("BANKFRAME_CLOSED")
   events:RegisterEvent("BAG_UPDATE_DELAYED")
+  events:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
+  events:RegisterEvent("PLAYERBANKBAGSLOTS_CHANGED")
+  events:RegisterEvent("PLAYER_REGEN_DISABLED")
+  events:RegisterEvent("PLAYER_REGEN_ENABLED")
   events:SetScript("OnEvent",function(_,event)
-    if event~="BAG_UPDATE_DELAYED" then bankOpen=event=="BANKFRAME_OPENED" end
-    if view and view.frame:IsVisible() and view.tab==4 and transferMode=="priority" then view.refresh() end
+    if event=="BANKFRAME_OPENED" or event=="BANKFRAME_CLOSED" then bankOpen=event=="BANKFRAME_OPENED" end
+    if bankMarker then bankMarker:Hide() end
+    if view and view.frame:IsVisible() and (view.tab==4 and transferMode=="priority" or view.tab==2 and bankItem) then
+      view.refresh()
+    end
   end)
-  function M.captureBank()
-    if not bankOpen or R(InCombatLockdown) then return end
-    local main=BANK_CONTAINER or (Enum and Enum.BagIndex and Enum.BagIndex.Characterbanktab) or -1
+
+  local function bankContainers()
+    local main=BANK_CONTAINER or -1
     local containers={main}
     local index=Enum and Enum.BagIndex
     local first=index and index.CharacterBankTab_1
     if not first then first=(NUM_BAG_SLOTS or 4)+1 end
     local count=R(GetNumBankSlots) or NUM_BANKBAGSLOTS or 0
-    if index and index.CharacterBankTab_6 and count==0 then count=index.CharacterBankTab_6-first+1 end
+    local last=index and (index.CharacterBankTab_9 or index.CharacterBankTab_6)
+    if last and count==0 then count=last-first+1 end
     for i=first,first+math.min(count,12)-1 do
       if i~=main then containers[#containers+1]=i end
     end
+    return containers,first
+  end
+
+  function M.captureBank()
+    if not bankOpen or R(InCombatLockdown) then return end
+    local containers=bankContainers()
     local items=R(M.scanContainers,containers)
     if not items or not M.captureAlt() then return end
     local k=M.altKey()
@@ -64,7 +79,96 @@ M.file("home",function()
     end
     if next(result) then return result end
   end
+  local function slotLabel(loc,containers,first)
+    return (loc.bag==containers[1] and "Main bank" or ("Bank bag "..(loc.bag-first+1))).."    •    Slot "..loc.slot
+  end
+
+  local function bankButton(loc,main)
+    local elv=ElvUI_BankContainerFrame
+    local bag=elv and elv.Bags and elv.Bags[loc.bag]
+    local button=bag and bag[loc.slot]
+    if M.containerButtonMatches(button,loc) then return button end
+
+    local panel=BankPanel or BankFrame and BankFrame.BankPanel
+    if type(panel)=="table" or type(panel)=="userdata" then
+      button=R(M.nativeContainerSlot,panel,loc) or R(M.nativeContainerSlot,panel.ItemContainer,loc)
+      if button then return button end
+    end
+    if loc.bag==main then
+      local native=_G["BankFrameItem"..loc.slot]
+      if native and BankFrame and R(BankFrame.IsVisible,BankFrame) and R(native.IsVisible,native)
+        and R(native.GetID,native)==loc.slot then return native end
+    end
+    local bags=ContainerFrameContainer and ContainerFrameContainer.ContainerFrames or {}
+    for _,frame in ipairs(bags) do
+      button=R(M.nativeContainerSlot,frame,loc)
+      if button then return button end
+    end
+  end
+
+  local function markBankSlot(id,loc,label,main)
+    if not bankOpen or R(InCombatLockdown) then M.say("Open your bank outside combat to locate the item."); return end
+    if bankMarker then bankMarker:Hide() end
+    local found,_,link=R(M.containerSlotInfo,C_Container or {},loc.bag,loc.slot)
+    if found~=id or loc.link and link~=loc.link then
+      M.say("That slot changed. Check the refreshed bank locations.")
+      return
+    end
+    local button=bankButton(loc,main)
+    if not button then M.say(label..". Open that bank bag or tab to highlight the slot."); return end
+    bankMarker=bankMarker or M.itemOutline("MRFBankItemMarker")
+    local expires,elapsed=GetTime()+8,0
+    bankMarker:ClearAllPoints()
+    bankMarker:SetAllPoints(button)
+    bankMarker:SetScript("OnUpdate",function(_,dt)
+      elapsed=elapsed+dt
+      if elapsed<.2 then return end
+      elapsed=0
+      local current,_,currentLink=R(M.containerSlotInfo,C_Container or {},loc.bag,loc.slot)
+      if GetTime()>=expires or bankButton(loc,main)~=button or current~=id or loc.link and currentLink~=loc.link then
+        bankMarker:Hide()
+      end
+    end)
+    bankMarker:Show()
+    view.frame:Hide()
+    M.say(label..".")
+  end
+
+  local function openBankItem(id,from)
+    bankItem,bankReturn=id,from
+    view.select(2)
+  end
+
+  local function bankLocations(v)
+    local id=bankItem
+    local rows={{bankReturn==4 and "Back to priority transfers" or "Back to bank snapshot",
+      item(id),function()
+        local tab=bankReturn or 2
+        bankItem,bankReturn=nil,nil
+        v.select(tab)
+      end}}
+    local title="Live bank locations    •    "..item(id)
+    if not bankOpen or R(InCombatLockdown) then
+      rows[2]={"Open your bank outside combat","Live slots are available only while your bank is open."}
+      return rows,title
+    end
+    local containers,first=bankContainers()
+    local totals,locations=R(M.scanContainers,containers,id)
+    if not totals or not locations then
+      rows[2]={"Bank data unavailable","Wait for the bank to finish loading, then refresh."}
+      return rows,title
+    end
+    for _,loc in ipairs(locations) do
+      local label=slotLabel(loc,containers,first)
+      rows[#rows+1]={M.icon(loc.icon)..item(id).." ×"..loc.count,label..(loc.locked and "    •    Locked" or ""),
+        function() markBankSlot(id,loc,label,containers[1]) end,"Click to highlight a visible bank slot.",link=loc.link}
+    end
+    if #locations==0 then rows[2]={"Item absent from the scanned bank","Refresh the saved bank snapshot to update its transfer estimate."} end
+    return rows,title.."    •    "..(totals[id] or 0).." found","Click a stack to highlight its bank slot."
+  end
+
   local function bank(v)
+    if bankItem then return bankLocations(v) end
     local list=keys("bank")
     if not who or not roster[who] or not roster[who].bank then who=list[1] end
     local s=roster[who]
@@ -79,7 +183,9 @@ M.file("home",function()
       for id in pairs(s.bank) do ids[#ids+1]=id end
       table.sort(ids)
       for _,id in ipairs(ids) do
-        rows[#rows+1]={item(id).."    ×"..s.bank[id],"#"..id.."    •    Carried at last bag scan "..(s.items and (s.items[id] or 0) or "?")}
+        local action=who==M.altKey() and function() openBankItem(id) end or nil
+        rows[#rows+1]={item(id).."    ×"..s.bank[id],"#"..id.."    •    Carried at last bag scan "..(s.items and (s.items[id] or 0) or "?"),
+          action,action and "Click to see current bank locations."}
       end
       if #ids==0 then rows[3]={"No items recorded","Check the bank pane and scan again if necessary."} end
     end
@@ -193,9 +299,14 @@ M.file("home",function()
       local label=group and (group.name.."    •    "..group.kind)
         or isUncovered and "Uncovered priority supplies" or "Saved source no longer needed"
       rows[1]={"Back to transfer sources",label,function() transferSource=nil; v.page=1 end}
+      local live=group and group.kind=="Bank" and group.name==M.altKey()
       for _,line in ipairs(lines or {}) do
         local note=group and ("Pick up "..line.qty.."    •    Saved "..group.stamp) or ("Still need "..line.qty)
         local action=isUncovered and M.active.meter and M.routesOpen and go(M.routesOpen,{[line.id]=line.qty}) or nil
+        if live then
+          action=function() openBankItem(line.id,4) end
+          note=note.."    •    Click for bank slots"
+        end
         rows[#rows+1]={item(line.id),note,action,nil,link="item:"..line.id}
       end
       if #rows==1 then rows[2]={"No remaining items here","Return to the sources to review updated quantities."} end
@@ -278,6 +389,7 @@ M.file("home",function()
   end
   function M.centerOpen(i,mode,onReturn)
     transferMode,transferSource,transferReturn=mode,nil,onReturn
+    bankItem,bankReturn=nil,nil
     if not view then
       view=M.sheet("Center","MRF   /   Operations center",titles,build)
       view.layout=M.btn(view.frame,16,52,112,"Edit cards",function()
@@ -292,5 +404,11 @@ M.file("home",function()
       M.btn(view.frame,490,489,101,"Refresh",view.refresh)
     end
     view.open(i or 1)
+  end
+
+  function M.bankLocations(id)
+    if not id or id<1 or id>99999999 then M.say("Enter a valid item ID."); return end
+    M.centerOpen(2)
+    openBankItem(id)
   end
 end)

@@ -22,19 +22,6 @@ M.file("pack",function()
       icon=icon,price=price,classID=classID,cached=name~=nil}
   end
 
-  local function slotInfo(api,bag,slot)
-    if api.GetContainerItemInfo then
-      local info=api.GetContainerItemInfo(bag,slot)
-      if info then
-        return info.itemID,info.stackCount,info.hyperlink,info.iconFileID,
-          info.isLocked,info.isBound,info.hasNoValue
-      end
-    elseif GetContainerItemInfo then
-      local icon,count,locked,_,_,_,link,_,noValue,id,bound=GetContainerItemInfo(bag,slot)
-      return id or (link and tonumber(link:match("item:(%d+)"))),count,link,icon,locked,bound,noValue
-    end
-  end
-
   function M.scanPack()
     local api=C_Container or {}
     local countSlots=api.GetContainerNumSlots or GetContainerNumSlots
@@ -47,7 +34,7 @@ M.file("pack",function()
       if type(count)~="number" or (bag==0 and count<1) then return end
       data.slots=data.slots+count
       for slot=1,count do
-        local id,n,link,icon,locked,bound,noValue=slotInfo(api,bag,slot)
+        local id,n,link,icon,locked,bound,noValue=M.containerSlotInfo(api,bag,slot)
         if id and n and n>0 then
           local key=link or id
           local info=metadata[key]
@@ -333,39 +320,16 @@ M.file("pack",function()
     return loc.bag==0 and ("Backpack, slot %d"):format(loc.slot) or ("Bag %d, slot %d"):format(loc.bag,loc.slot)
   end
 
-  local function buttonMatches(button,loc)
-    if not button or not R(button.IsVisible,button) then return false end
-    local slot,bag=R(button.GetSlotAndBagID,button)
-    if type(slot)~="number" or type(bag)~="number" then
-      bag=R(button.GetBagID,button) or R(function() return button.BagID end)
-      slot=R(function() return button.SlotID end) or R(button.GetID,button)
-    end
-    return bag==loc.bag and slot==loc.slot
-  end
-
-  local function nativeSlot(frame,loc)
-    if not frame or not R(frame.IsVisible,frame) then return end
-    if type(frame.Items)=="table" then
-      for _,button in ipairs(frame.Items) do
-        if buttonMatches(button,loc) then return button end
-      end
-    elseif type(frame.EnumerateValidItems)=="function" then
-      for _,button in frame:EnumerateValidItems() do
-        if buttonMatches(button,loc) then return button end
-      end
-    end
-  end
-
   local function bagButton(loc)
     local elv=ElvUI_ContainerFrame
     local bag=elv and elv.Bags and elv.Bags[loc.bag]
     local button=bag and bag[loc.slot]
-    if buttonMatches(button,loc) then return button end
-    button=nativeSlot(ContainerFrameCombinedBags,loc)
+    if M.containerButtonMatches(button,loc) then return button end
+    button=M.nativeContainerSlot(ContainerFrameCombinedBags,loc)
     if button then return button end
     local frames=ContainerFrameContainer and ContainerFrameContainer.ContainerFrames or {}
     for _,frame in ipairs(frames) do
-      button=nativeSlot(frame,loc)
+      button=M.nativeContainerSlot(frame,loc)
       if button then return button end
     end
   end
@@ -375,7 +339,7 @@ M.file("pack",function()
     if marker then marker:Hide() end
     local button=bagButton(loc)
     if not button then R(OpenAllBags); button=bagButton(loc) end
-    local id,_,link=R(slotInfo,C_Container or {},loc.bag,loc.slot)
+    local id,_,link=R(M.containerSlotInfo,C_Container or {},loc.bag,loc.slot)
     if id~=entry.id or (loc.link and loc.link~=link) then
       M.say("That slot changed. Check the refreshed locations.")
       reload()
@@ -385,7 +349,7 @@ M.file("pack",function()
     if not marker then
       marker=M.itemOutline("MRFBagItemMarker")
       marker:SetScript("OnUpdate",function()
-        if GetTime()>=markerUntil or not buttonMatches(markedButton,markedLocation) then marker:Hide() end
+        if GetTime()>=markerUntil or not M.containerButtonMatches(markedButton,markedLocation) then marker:Hide() end
       end)
     end
     markedButton,markedLocation,markerUntil=button,loc,GetTime()+8

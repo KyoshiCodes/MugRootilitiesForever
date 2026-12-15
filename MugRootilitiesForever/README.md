@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.71.0 · WoW Forever · interface 16001**
+**0.72.0 · WoW Forever · interface 16001**
+
+### New in 0.72.0
+
+With your bank open, click an item in your current character’s **Priority transfers → Bank** pick list, or use **/mrf bank find ITEM_ID**. The live view lists matching stacks with their bank bag and slot. Click a stack to outline its visible slot. If the button cannot be verified, the coordinates still tell you where to look. Items stay where they are until you move them.
 
 ### New in 0.71.0
 
