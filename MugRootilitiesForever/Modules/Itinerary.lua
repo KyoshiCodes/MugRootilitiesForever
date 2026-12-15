@@ -221,7 +221,7 @@ M.file("travel",function()
   local function taskContent()
     nextTask=nil
     if not M.tripTaskSnapshot then return end
-    local _,counts,name,task=M.tripTaskSnapshot(hud.taskOrder)
+    local _,counts,name,task=M.tripTaskSnapshot(hud.taskOrder,hud.priorityTasks)
     local total=counts.open+counts.check+counts.done
     if total==0 then return end
     if not task then
@@ -230,7 +230,8 @@ M.file("travel",function()
     end
     nextTask=task
     local label=task.kind=="quest" and "Quest" or "Supplies"
-    if task.state=="check" then label="Check" end
+    if task.priorityOpen>0 then label="Priority supplies" end
+    if task.state=="check" then label=task.priorityCheck>0 and "Check priority" or "Check" end
     local note=("%s    •    %d open    •    %d to check"):format(label,counts.open,counts.check)
     return task.stop.name,note,counts.done/total
   end
@@ -492,6 +493,10 @@ M.file("travel",function()
         rows[5]={"Task order    •    "..(hud.taskOrder and "Itinerary order" or "Current map first"),
           "Choose which open task appears. Tasks to check come after confirmed open tasks.",function()
             hud.taskOrder=not hud.taskOrder or nil; refreshHUD()
+          end}
+        rows[6]={"Priority supplies first    •    "..(hud.priorityTasks and "On" or "Off"),
+          "Show confirmed priority shortages ahead of other open tasks.",function()
+            hud.priorityTasks=not hud.priorityTasks or nil; refreshHUD()
           end}
       end
       return rows,"Itinerary HUD settings","Shift-drag to move. Open tasks links to the checklist and supports Shift-click directions."

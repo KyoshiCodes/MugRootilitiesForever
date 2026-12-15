@@ -3566,3 +3566,59 @@ cmd("trip shopping")
 assert(shown("1 priority") and shown("Priority vendor"))
 """)
 print("0.68.0 priority toggles, scoped staging and route order across map and itinerary passed.")
+
+priorityTrip=boot('MRFCharacter={tripShoppingHUD={priorities={[80]=true,[82]=true}}}')
+priorityTrip.execute(ui7+"""
+local function shown(text,parent)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    local owner=rawget(frame,"parent")
+    local child=not parent or owner==parent or type(owner)=="table" and rawget(owner,"parent")==parent
+    if child and frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+C_Map={GetBestMapForUnit=function() return 1 end}
+local need={[80]=2,[81]=1}
+M.packTargets=function() return {[80]=5,[81]=5,[82]=5} end
+M.packGoalRemaining=function(id) return need[id] end
+M.questLogEntry=function() return {ready=true} end
+local function save(name,map,x,quest,id)
+  assert(M.itinerarySave({name=name,map=map,x=x,y=.5,zone="Map "..map,questID=quest,
+    shopping=id and {[id]={cost=20,need=5,qty=5}} or nil}))
+end
+save("Nearby quest",1,.1,41)
+save("Shared turn-in",2,.2,42)
+save("Needed vendor",2,.2,nil,80)
+save("Regular vendor",1,.3,nil,81)
+save("Uncertain vendor",1,.4,nil,82)
+local list=M.itineraryCurrent()
+cmd("itinerary hud");tap("Travel HUD");tap("Travel HUD");tap("Travel HUD")
+local hud=MRFTripHUD
+assert(shown("Nearby quest",hud))
+tap("Priority supplies first")
+assert(shown("Needed vendor",hud) and shown("Priority supplies",hud))
+MRFPanelItinerary:Hide()
+cmd("trip priority")
+assert(shown("Needed vendor") and shown("1 priority short") and shown("1 priority to check"))
+assert(not shown("Regular vendor"))
+local pins
+M.drawMap=function(rows) pins=rows end
+tap("Map priority")
+assert(#pins==2 and pins[1].r.name=="Needed vendor" and pins[2].r.name=="Uncertain vendor")
+local submitted
+M.tripRouteAvailability=function() return true,"Ready" end
+M.launchTripTaskRoute=function(destinations) submitted=destinations;return true,"Test route started" end
+cmd("trip route");tap("Route order");tap("Route order")
+assert(shown("Priority first") and shown("1.  Shared turn-in"))
+assert(not shown("Uncertain vendor"))
+tap("Map route");assert(#pins==3 and pins[1].r.name=="Shared turn-in")
+tap("Start tasks")
+assert(#submitted==3 and submitted[1].point==list[2] and #submitted[1].stops==2)
+cmd("trip route");tap("Include checks");assert(shown("Uncertain vendor"))
+need[80]=0;fire("BAG_UPDATE_DELAYED")
+assert(shown("1.  Nearby quest") and shown("Nearby quest",hud) and not shown("Priority supplies",hud))
+cmd("trip priority");assert(not shown("Needed vendor") and shown("Uncertain vendor"))
+M.toggleShoppingPriority(82)
+assert(shown("No outstanding priority supplies") and list[1].name=="Nearby quest")
+""")
+print("0.69.0 active-trip priority tasks, grouped launch order and live priority HUD updates passed.")

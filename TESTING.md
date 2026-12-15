@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.68.0 development package
+### 0.69.0 development package
+
+1. On the active trip, save a nearby quest, a distant priority vendor, and a vendor with a priority goal whose count is unknown. Open /mrf trip priority. Check the confirmed shortage, the goal that needs checking, and the priority-only map.
+2. Cycle Route order to Priority first. Compare the map and the Shortest Path launch order, including a quest sharing the priority vendor's coordinates. Verify that Include checks governs uncertain-only destinations.
+3. Enable Priority supplies first for the Open tasks travel HUD. Fill the priority goal and verify the next suggested task updates, the saved itinerary order stays intact, and both themes fit the labels.
+
+### 0.68.0 live package
 
 1. In Errands → Supplies, Shift-click an item to set priority. Switch to Priority only, then Stage priority. Verify that ordinary items at the same vendor stay unstaged. Switch back to All supplies and confirm the merchant preview and Trip Shopping list show the priority count.
 2. Stage a quest and a priority vendor with one itinerary slot left. Toggle Order in Route. Check that the vendor is first on both the list and map, then add the trip and confirm the quest stays staged. Verify the order of existing stops.
 3. Test Shift-click with no saved quote, priority changes at a planned merchant, and the layout in both themes.
 
-### 0.67.0 live package
+### 0.67.0 regression checks
 
 1. Open a saved merchant checklist before visiting. Right-click a higher-cost item to prioritize it. Open Budget at the merchant and use a cap that fits that item or several cheaper items. Verify the priority receives first consideration and can be removed with another right-click.
 2. Mark a goal that is out of stock or over budget. Confirm it stays visible, consumes no coin, and other goals can still fit. Check that a priority carries to another merchant and persists after reload.

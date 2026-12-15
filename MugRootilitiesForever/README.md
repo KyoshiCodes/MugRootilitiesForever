@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.68.0 · WoW Forever · interface 16001**
+**0.69.0 · WoW Forever · interface 16001**
+
+### New in 0.69.0
+
+Open **Trip Tasks → Priority** or **/mrf trip priority** to see vendor stops with outstanding priority supplies on the active itinerary. It distinguishes confirmed shortages from goals that need checking and updates as your bags change. **Map priority** plots those stops.
+
+In **Trip Tasks → Route**, cycle **Route order** to **Priority first** to put confirmed priority vendors ahead of other destinations when you launch. The **Open tasks** travel HUD has a separate **Priority supplies first** setting.
 
 ### New in 0.68.0
 

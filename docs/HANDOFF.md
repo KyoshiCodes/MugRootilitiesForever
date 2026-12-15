@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.67.0 is live with a verified 0.66.0 backup. Keep 0.68.0 separate until requested.
+0.68.0 is live with a verified 0.67.0 backup. Keep 0.69.0 separate until requested.
+
+0.69.0 adds /mrf trip priority and a Priority tab with bag-confirmed shortages, uncertain goals and matching map pins. The Route order cycle adds Priority first. It sorts confirmed priority vendors ahead of local and other destinations, after existing same-coordinate grouping. Include checks still controls uncertain-only routes. The Open tasks travel HUD offers an independent priority preference. Verify actual bag updates, Shortest Path grouping and both themes with TESTING.md.
 
 0.68.0 connects Errands to the shopping priority table. Shift-click a supply shortage to change its priority, and Priority only restricts Stage priority to matching quoted item IDs. Route and Trip Shopping label priority vendors. Errands Order optionally puts priority vendor stops first in the staged preview, map and itinerary save without reordering existing stops. Verify merchant-group staging, capacity and both themes with TESTING.md.
 

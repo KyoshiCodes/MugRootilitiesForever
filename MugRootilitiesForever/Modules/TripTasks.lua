@@ -25,25 +25,34 @@ M.file("travel",function()
   end
 
   local function supplyState(stop,targets,remaining)
-    if not targets then return "check","Enable Bag Desk to check carried supplies" end
-    local met,open,check=0,0,0
+    local isPriority=M.active.home and M.shoppingPriority
+    if not targets then
+      local priority=M.active.home and M.shoppingPriorityCount and M.shoppingPriorityCount(stop.shopping) or 0
+      return "check","Enable Bag Desk to check carried supplies",0,priority
+    end
+    local met,open,check,priorityOpen,priorityCheck=0,0,0,0,0
     for id in pairs(stop.shopping) do
       local target=targets[id]
       if target and remaining[id]==nil then remaining[id]=M.packGoalRemaining(id,target) or false end
       local need=remaining[id]
-      if not target or need==false then check=check+1
+      local priority=isPriority and isPriority(id)
+      if not target or need==false then
+        check=check+1
+        if priority then priorityCheck=priorityCheck+1 end
       elseif need==0 then met=met+1
-      else open=open+1 end
+      else
+        open=open+1
+        if priority then priorityOpen=priorityOpen+1 end
+      end
     end
     local info=("%d %s met in bags"):format(met,met==1 and "goal" or "goals")
     if open>0 then info=info.."    •    "..open.." short" end
     if check>0 then info=info.."    •    "..check.." untracked or unknown" end
-    if open>0 then return "open",info end
-    if check>0 or met==0 then return "check",info end
-    return "done",info
+    local state=open>0 and "open" or (check>0 or met==0) and "check" or "done"
+    return state,info,priorityOpen,priorityCheck
   end
 
-  function M.tripTaskSnapshot(preferTripOrder)
+  function M.tripTaskSnapshot(preferTripOrder,preferPriority)
     local stops,name=M.itineraryCurrent()
     local targets
     local remaining={}
@@ -51,29 +60,39 @@ M.file("travel",function()
     local currentMap=not preferTripOrder and R(C_Map and C_Map.GetBestMapForUnit,"player")
     local nextTask,best
     for _,stop in ipairs(stops) do
-      local function add(kind,state,note,canRoute)
-        local task={stop=stop,kind=kind,state=state,note=note,canRoute=canRoute~=false}
+      local function add(kind,state,note,canRoute,priorityOpen,priorityCheck)
+        local task={stop=stop,kind=kind,state=state,note=note,canRoute=canRoute~=false,
+          priorityOpen=priorityOpen or 0,priorityCheck=priorityCheck or 0}
         tasks[#tasks+1]=task
         if state=="travel" then return end
         counts[state]=counts[state]+1
         if state=="done" then return end
         local priority=(state=="open" and 2 or 0)+(stop.map==currentMap and 1 or 0)
+        if preferPriority and task.priorityOpen>0 then priority=priority+4 end
         if best==nil or priority>best then nextTask,best=task,priority end
       end
       if stop.questID then add("quest",questState(stop)) end
       if stop.shopping then
         if targets==nil then targets=M.active.pack and M.packTargets() end
-        add("shop",supplyState(stop,targets,remaining))
+        local state,note,priorityOpen,priorityCheck=supplyState(stop,targets,remaining)
+        add("shop",state,note,nil,priorityOpen,priorityCheck)
       end
       if not stop.questID and not stop.shopping then add("travel","travel","Travel stop") end
     end
     return tasks,counts,name,nextTask
   end
 
+  local function taskNote(task)
+    local note=task.note
+    if task.priorityOpen>0 then note=task.priorityOpen.." priority short    •    "..note end
+    if task.priorityCheck>0 then note=task.priorityCheck.." priority to check    •    "..note end
+    return note
+  end
+
   local function routeDestinations(tasks)
     local options=routeOptions()
-    local currentMap=options.localFirst and R(C_Map and C_Map.GetBestMapForUnit,"player")
-    local groups,near,away={},{},{}
+    local currentMap=(options.localFirst or options.priorityFirst) and R(C_Map and C_Map.GetBestMapForUnit,"player")
+    local groups={}
     for _,task in ipairs(tasks) do
       if task.canRoute and (task.state=="open" or options.includeChecks and task.state=="check") then
         local stop=task.stop
@@ -85,28 +104,39 @@ M.file("travel",function()
         if not group then
           group={point=stop,stops={},seen={},details={},open=0,check=0}
           groups[#groups+1]=group
-          local list=stop.map==currentMap and near or away
-          list[#list+1]=group
+          group.priority=false
         end
         if not group.seen[stop] then
           group.stops[#group.stops+1]=stop
           group.seen[stop]=true
         end
         group[task.state]=group[task.state]+1
-        group.details[#group.details+1]=stop.name.."    •    "..task.note
+        group.priority=group.priority or task.priorityOpen>0
+        group.details[#group.details+1]=stop.name.."    •    "..taskNote(task)
       end
     end
-    for _,group in ipairs(away) do near[#near+1]=group end
-    return near
+    local priority,near,away={},{},{}
+    for _,group in ipairs(groups) do
+      local list=options.priorityFirst and group.priority and priority
+        or group.point.map==currentMap and near or away
+      list[#list+1]=group
+    end
+    for _,group in ipairs(near) do priority[#priority+1]=group end
+    for _,group in ipairs(away) do priority[#priority+1]=group end
+    return priority
   end
 
   local function routeRows(v,tasks,name)
     local options=routeOptions()
     local route=routeDestinations(tasks)
     local rows={}
-    rows[1]={"Route order    •    "..(options.localFirst and "Current map first" or "Itinerary order"),
-      "Click to change the order used when launching.",function()
-        options.localFirst=not options.localFirst or nil; v.page=1
+    local order=options.priorityFirst and "Priority first" or options.localFirst and "Current map first" or "Itinerary order"
+    rows[1]={"Route order    •    "..order,
+      "Click to cycle order. Priority first starts with vendors that have confirmed shortages.",function()
+        if options.priorityFirst then options.localFirst,options.priorityFirst=nil,nil
+        elseif options.localFirst then options.priorityFirst=true
+        else options.localFirst=true end
+        v.page=1
       end}
     rows[2]={"Include checks    •    "..(options.includeChecks and "Yes" or "No"),
       "Include destinations with uncertain quest or supply status.",function()
@@ -115,6 +145,7 @@ M.file("travel",function()
     for i,dest in ipairs(route) do
       local p=dest.point
       local note=("%d open    •    %d to check    •    %s"):format(dest.open,dest.check,p.zone)
+      if dest.priority then note="Priority supplies    •    "..note end
       rows[#rows+1]={i..".  "..p.name,note,function() M.navigateStop(p) end,table.concat(dest.details,"\n")}
       pendingPins[#pendingPins+1]={r={map=p.map,x=p.x,y=p.y,zone=p.zone,name=p.name,detail=note,layer="T"}}
     end
@@ -138,12 +169,14 @@ M.file("travel",function()
     local rows={}
     for _,task in ipairs(tasks) do
       local stop,kind,state=task.stop,task.kind,task.state
-      local detail=task.note.."    •    "..(stop.visited and "Visited" or "Unvisited")
-      if state=="open" or state=="check" then
+      local detail=taskNote(task).."    •    "..(stop.visited and "Visited" or "Unvisited")
+      local priority=task.priorityOpen>0 or task.priorityCheck>0
+      if (state=="open" or state=="check") and (v.tab~=5 or priority) then
         pendingPins[#pendingPins+1]={r={map=stop.map,x=stop.x,y=stop.y,zone=stop.zone,
           name=stop.name,detail=detail,layer="T",tint=state=="check" and {.41,.16,.08,.95} or {.30,.23,.08,.95}}}
       end
       local visible=v.tab==3 or v.tab==2 and state=="done" or v.tab==1 and (state=="open" or state=="check")
+        or v.tab==5 and priority
       if visible then
         rows[#rows+1]={M.icon(kind=="quest" and 134939 or kind=="shop" and 133784 or 134269)..
             stop.name.."    •    "..badge[state],detail,
@@ -155,18 +188,29 @@ M.file("travel",function()
       end
     end
     if #rows==0 then
-      local labels={"No open tasks","No completed tasks","No stops in this trip"}
-      rows[1]={labels[v.tab],"Add ready turn-ins or vendor stops through Errands to track them here.",
+      local labels={"No open tasks","No completed tasks","No stops in this trip",[5]="No outstanding priority supplies"}
+      local note=v.tab==5 and "Prioritize items in Trip Shopping or Errands to see their outstanding stops here."
+        or "Add ready turn-ins or vendor stops through Errands to track them here."
+      rows[1]={labels[v.tab],note,
         M.errandsOpen and function() view.frame:Hide(); M.errandsOpen() end}
     end
     v.map:SetEnabled(#pendingPins>0)
+    if v.tab==5 then
+      v.map:SetText("Map priority")
+      return rows,name.."    •    Priority supplies","Check bag counts before routing to a stop flagged for review."
+    end
     local summary=("%s    •    %d open    •    %d to check    •    %d done"):format(name,counts.open,counts.check,counts.done)
     return rows,summary,"Click a task for details or directions. Right-click any stop for directions."
   end
 
+  function M.refreshTripTasks()
+    if view and view.frame:IsVisible() then view.refresh() end
+    M.refreshTripTaskHUD()
+  end
+
   function M.tripTasksOpen(tab)
     if not view then
-      view=M.sheet("TripTasks","Trip tasks",{"Open","Done","All stops","Route"},build)
+      view=M.sheet("TripTasks","Trip tasks",{"Open","Done","All stops","Route","Priority"},build)
       view.map=M.btn(view.frame,276,489,102,"Map open",function()
         if #pendingPins>0 and M.drawMap(pendingPins) then view.frame:Hide() end
       end)
@@ -202,7 +246,6 @@ M.file("travel",function()
         end
       end
     end
-    if view and view.frame:IsVisible() then view.refresh() end
-    M.refreshTripTaskHUD()
+    M.refreshTripTasks()
   end)
 end)

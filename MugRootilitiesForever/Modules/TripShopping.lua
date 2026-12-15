@@ -155,6 +155,7 @@ M.file("home",function()
   function M.toggleShoppingPriority(id)
     priorities[id]=not priorities[id] or nil
     M.refreshTripShopping()
+    if M.refreshTripTasks then M.refreshTripTasks() end
   end
 
   local function shoppingTitle(row,compact)

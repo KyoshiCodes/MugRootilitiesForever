@@ -37,6 +37,7 @@ local function command(msg)
   if arg=="receipt settings" and M.active.receipt then M.receiptOpen(3); return end
   if arg=="trip route" and M.active.travel then M.tripTasksOpen(4); return end
   if arg=="trip tasks" and M.active.travel then M.tripTasksOpen(); return end
+  if arg=="trip priority" and M.active.travel then M.tripTasksOpen(5); return end
   if arg=="trip shopping hud" and M.active.home then M.tripShoppingOpen(nil,3); return end
   if arg=="trip shopping quotes" and M.active.home then M.tripShoppingOpen(nil,4); return end
   if arg=="trip shopping budget" and M.active.home then M.tripShoppingOpen(nil,5); return end
