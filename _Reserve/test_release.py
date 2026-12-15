@@ -4464,3 +4464,60 @@ tap("Clear");assert(not db.repGoals["Cenarion Circle"] and db.repGoals["Timberma
 restored84=boot('MRFCharacter={meter={saved={},paceFaction="Test faction",repGoals={["Test faction"]={target=500,net=300}}}}')
 restored84.execute(ui7+"""cmd("rep goal");assert(MRFPanelFarmPace:IsShown() and MRFCharacter.meter.repGoals["Test faction"].net==300)""")
 print("0.84.0 faction goal validation, recorded net progress, ETA, editing and reload passed.")
+
+
+watch85=boot("""
+questList85={{id=501,title="Camp supplies"},{id=502,title="Road patrol"},{id=503,title="Other quest"}}
+done85=false
+function GetNumQuestLogEntries() return #questList85 end
+function GetQuestLogTitle(i)
+  local r=questList85[i]
+  return r.title,10,nil,false,nil,0,nil,r.id
+end
+C_QuestLog={GetQuestObjectives=function(id)
+  if id==501 then return {{text="First task",finished=true},{text="Second task",finished=done85}} end
+  return {{text="Talk to the scout",finished=false}}
+end}
+""")
+watch85.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+local function frameText(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==MRFPanelQuests then return f end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local function clickRow(label,button)
+  local row=frameText(label).parent
+  for _,f in ipairs(frames) do
+    if f:IsVisible() and f.parent==row and rawget(f,"text")==button then
+      f.scripts.OnClick(f);return
+    end
+  end
+  error("Missing "..button)
+end
+cmd("quests");clickRow("Camp supplies","Watch");clickRow("Road patrol","Watch")
+clickRow("Camp supplies","Pin")
+local db=MRFCharacter
+assert(db.questPin==501 and db.questWatch[501]=="Camp supplies" and db.questWatch[502]=="Road patrol")
+cmd("quest watch")
+assert(frameText("2 watched") and frameText("1/2") and not frameText("Other quest"))
+assert(frameText("Second task"))
+done85=true;fire("QUEST_LOG_UPDATE")
+assert(frameText("2/2"))
+table.remove(questList85,1);fire("QUEST_TURNED_IN",501)
+assert(not db.questPin and not db.questWatch[501] and frameText("1 watched") and not frameText("Camp supplies"))
+table.remove(questList85,1);fire("QUEST_LOG_UPDATE")
+assert(frameText("Road patrol") and frameText("Quest unavailable") and db.questWatch[502])
+clickRow("Road patrol","Unwatch")
+assert(not db.questWatch[502] and frameText("Watch quests from"))
+""")
+restored85=boot('MRFCharacter={questWatch={[550]="Saved quest"}}')
+restored85.execute(ui7+"""cmd("quest watch");assert(MRFPanelQuests:IsShown() and MRFCharacter.questWatch[550]=="Saved quest");tap("Unwatch");assert(not MRFCharacter.questWatch[550])""")
+print("0.85.0 watched quests, objective status, dock pin isolation, turn-in and reload passed.")

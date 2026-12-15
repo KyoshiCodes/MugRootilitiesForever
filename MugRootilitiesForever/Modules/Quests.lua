@@ -2,6 +2,8 @@ local _,M=...
 M.file("quests",function()
   local db=MRFCharacter
   local q=C_QuestLog or {}
+  db.questWatch=db.questWatch or {}
+  local watch=db.questWatch
   local function read(fn,...)
     if type(fn)~="function" then return end
     local ok,a,b,c=pcall(fn,...)
@@ -32,10 +34,12 @@ M.file("quests",function()
     return area
   end
   local function describe(r)
-    local texts={}
+    local texts,complete={},0
     local function add(text,done)
       if not text or text=="" then return end
-      if not done and not r.next then r.next=text end
+      done=done==true or done==1
+      if done then complete=complete+1
+      elseif not r.next then r.next=text end
       texts[#texts+1]=(done and "|cff90d470" or "|cffffffff")..text.."|r"
     end
     local list=read(q.GetQuestObjectives,r.id)
@@ -48,6 +52,7 @@ M.file("quests",function()
     end
     r.next=r.failed and "Failed" or r.ready and "Ready to turn in" or r.next or "See quest log"
     r.details=table.concat(texts,"\n")
+    r.objectiveCount,r.objectivesDone=#texts,complete
     return r
   end
   local function entry(i)
@@ -182,25 +187,38 @@ M.file("quests",function()
     if not panel or not panel:IsShown() then return end
     local zone,cache=here(),{}
     local items,ready,localCount,total={},0,0,0
-    local seen={}
+    local seen,watched={},0
     local function include(r)
       if not r or seen[r.id] then return end
       seen[r.id]=true
       total=total+1
-      describe(r)
-      r.map,r.x,r.y=destination(r,zone,cache)
+      if r.unavailable then r.next,r.details="Quest unavailable",""
+      else
+        describe(r)
+        r.map,r.x,r.y=destination(r,zone,cache)
+      end
       r.near=zone and r.map==zone
       if r.ready then ready=ready+1 end
       if r.near then localCount=localCount+1 end
       if filter=="In zone" and not r.near or filter=="Turn in" and not r.ready or
-        filter=="Active" and (r.ready or r.failed) then return end
+        filter=="Active" and (r.ready or r.failed) or
+        filter=="Watched" and not watch[r.id] then return end
       if query~="" and not (r.title.." "..r.id.." "..r.details):lower():find(query,1,true) then return end
       items[#items+1]=r
     end
     for i=1,size() do include(entry(i)) end
     if db.questPin and not seen[db.questPin] then include(lookup(db.questPin)) end
+    if filter=="Watched" then
+      for id,title in pairs(watch) do
+        watched=watched+1
+        if not seen[id] then include(lookup(id) or {id=id,title=title,unavailable=true}) end
+      end
+    end
     table.sort(items,function(a,b)
-      local function rank(r) return (r.id==db.questPin and 0 or 4)+(r.near and 0 or 2)+(r.ready and 0 or 1) end
+      local function rank(r)
+        if r.unavailable then return 8 end
+        return (r.id==db.questPin and 0 or 4)+(r.near and 0 or 2)+(r.ready and 0 or 1)
+      end
       if rank(a)~=rank(b) then return rank(a)<rank(b) end
       if a.title~=b.title then return a.title<b.title end
       return a.id<b.id
@@ -211,8 +229,14 @@ M.file("quests",function()
     prev:SetEnabled(page>1); nextPage:SetEnabled(page<n)
     clear:SetEnabled(db.questPin~=nil)
     stats:SetText(M.questStats())
-    summary:SetText(#items==0 and (total==0 and "No quests visible. Expand quest log headers and refresh." or "No matches. Clear search or choose All.") or
-      ("%d visible   •   %d in zone   •   %d ready   •   %d matched"):format(total,localCount,ready,#items))
+    if filter=="Watched" then
+      summary:SetText(watched==0 and "Watch quests from All or In zone." or
+        ("%d watched    •    %d shown"):format(watched,#items))
+    else
+      summary:SetText(#items==0 and (total==0 and "No quests visible. Expand quest log headers and refresh." or
+        "No matches. Clear search or choose All.") or
+        ("%d visible   •   %d in zone   •   %d ready   •   %d matched"):format(total,localCount,ready,#items))
+    end
     for k,b in pairs(filters) do b:SetEnabled(k~=filter) end
     for i,row in ipairs(rows) do
       local r=items[(page-1)*#rows+i]
@@ -220,9 +244,11 @@ M.file("quests",function()
       row.frame:SetShown(r~=nil)
       if r then
         row.title:SetText((r.level and r.level>0 and ("["..r.level.."]  ") or "")..r.title)
-        row.note:SetText((r.near and "|cff39dcffHere|r   " or "")..(r.ready and "|cff99df78" or "")..r.next..(r.ready and "|r" or ""))
+        local progress=filter=="Watched" and r.objectiveCount and r.objectiveCount>0 and ("%d/%d    "):format(r.objectivesDone,r.objectiveCount) or ""
+        row.note:SetText((r.near and "|cff39dcffHere|r   " or "")..progress..(r.ready and "|cff99df78" or "")..r.next..(r.ready and "|r" or ""))
+        row.watch:SetText(watch[r.id] and "Unwatch" or "Watch")
         row.pin:SetText(db.questPin==r.id and "Unpin" or "Pin")
-        row.pin:SetEnabled(not not M.active.hud)
+        row.pin:SetEnabled(not not (M.active.hud and not r.unavailable))
         row.route:SetEnabled(not not (M.active.travel and r.x and ShortestPathForever and ShortestPathForever.API and ShortestPathForever.API.Navigate))
       end
     end
@@ -249,8 +275,20 @@ M.file("quests",function()
     f:SetPoint("TOPLEFT",16,-139-(i-1)*52); f:SetSize(578,49)
     local bg=f:CreateTexture(nil,"BACKGROUND")
     bg:SetAllPoints(); M.paint(bg,.14,.14,.14,i%2==0 and .65 or .95)
-    row.title=line(f,10,7,390,"GameFontNormal")
-    row.note=line(f,10,26,390,"GameFontHighlightSmall")
+    row.title=line(f,10,7,312,"GameFontNormal")
+    row.note=line(f,10,26,312,"GameFontHighlightSmall")
+    row.watch=M.btn(f,328,11,71,"Watch",function()
+      local r=row.data
+      if not r then return end
+      if watch[r.id] then watch[r.id]=nil
+      else
+        local count=0
+        for _ in pairs(watch) do count=count+1 end
+        if count>=30 then M.say("Unwatch a quest before adding another."); return end
+        watch[r.id]=r.title
+      end
+      refresh()
+    end)
     row.pin=M.btn(f,404,11,78,"Pin",function()
       if blocked() or not row.data then return end
       if db.questPin==row.data.id then pin(nil) else pin(row.data.id) end
@@ -271,11 +309,11 @@ M.file("quests",function()
     end)
     f:SetScript("OnLeave",function() GameTooltip:Hide() end)
   end
-  M.actions.quests=function()
+  M.actions.quests=function(initialFilter)
     if not panel then
       panel=M.panel("Quests","MRF   /   Quest Desk",586)
-      for i,k in ipairs({"All","In zone","Active","Turn in"}) do
-        filters[k]=M.btn(panel,16+(i-1)*85,52,82,k,function() filter=k; page=1; refresh() end)
+      for i,k in ipairs({"All","In zone","Active","Turn in","Watched"}) do
+        filters[k]=M.btn(panel,16+(i-1)*69,52,66,k,function() filter=k; page=1; refresh() end)
       end
       search=M.entry(panel,368,52,155,64)
       local function find()
@@ -286,7 +324,7 @@ M.file("quests",function()
       M.btn(panel,530,52,64,"Find",find)
       summary=line(panel,21,91,478)
       M.btn(panel,500,84,94,"Clear filters",function() search:SetText(""); filter="All"; find() end)
-      line(panel,21,116,567,"GameFontHighlightSmall"):SetText("Hover for objectives. Pin to the dock or route to a known map point.")
+      line(panel,21,116,567,"GameFontHighlightSmall"):SetText("Watch quests for later. Pin one to the dock. Hover for all objectives.")
       for i=1,6 do buildRow(i) end
       prev=M.btn(panel,16,456,86,"Back",function() page=math.max(1,page-1); refresh() end)
       pages=line(panel,113,463,51)
@@ -310,6 +348,7 @@ M.file("quests",function()
       end)
       panel.elapsed=0
     end
+    if initialFilter then search:SetText(""); filter,query,page=initialFilter,"",1 end
     panel:Show(); refresh()
   end
   local events=CreateFrame("Frame")
@@ -320,7 +359,10 @@ M.file("quests",function()
     if not started then reset() end
     if event=="QUEST_TURNED_IN" then
       turns=turns+1
-      if db.questPin==id then db.questPin=nil; if not blocked() and M.updateDock then M.updateDock() end end
+      if id and not (issecretvalue and issecretvalue(id)) then
+        watch[id]=nil
+        if db.questPin==id then db.questPin=nil; if not blocked() and M.updateDock then M.updateDock() end end
+      end
     end
     if pending then return end
     if event=="QUEST_LOG_UPDATE" and not (panel and panel:IsShown()) then return end

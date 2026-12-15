@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.84.0 development package
+### 0.85.0 development package
+
+1. Watch two quests in Quest Desk and pin one to the Field Dock. Open Watched or /mrf quest watch. Check that both quests appear and only the pinned quest appears on the dock.
+2. Complete an objective and verify the completed-objective count and next objective refresh. Turn one in and verify it leaves the watchlist. Check search and try routing a watched quest with a valid quest map point.
+3. Reload and verify the remaining watchlist. Abandon a watched quest and confirm it shows as unavailable and can be removed with Unwatch. Check row text and button spacing in both themes.
+
+### 0.84.0 live package
 
 1. Pin a faction in /mrf pace, open Rep goal, and enter a target. While Session Meter records, earn and lose reputation. Verify the progress bar, goal reached indicator, and return to an open goal if a loss takes progress below the target.
 2. Pause and gain reputation. Verify paused gains do not count and the goal shows remaining reputation without an ETA. Save a run, start a new run, and /reload to check the goal and progress carry forward.
 3. Edit the target and verify progress stays intact. Switch factions to verify separate goals, then clear one. Test an invalid input and check the expanded HUD with both a material and reputation pinned in both themes.
 
-### 0.83.0 live package
+### 0.83.0 regression checks
 
 1. Start Session Meter and earn reputation. Open /mrf pace → Reputation, pin that faction, and enable Zone pace. Check the HUD after one minute, gain or lose more reputation, and compare the rate to the recorded elapsed time.
 2. Switch between Whole zone and Recent visit. Change zones, pause and resume, and try another faction. Check that the recent rate waits for enough measured time and that the pinned faction survives /reload.

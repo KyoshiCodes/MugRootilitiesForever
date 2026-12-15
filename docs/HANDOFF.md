@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.83.0 is live with a verified 0.82.0 backup. Keep 0.84.0 separate until requested.
+0.84.0 is live with a verified 0.83.0 backup. Keep 0.85.0 separate until requested.
+
+0.85.0 adds /mrf quest watch and a Watched filter in Quest Desk. The per-character list holds up to 30 quests alongside the existing single Field Dock pin. Watched rows show objective counts, and a confirmed turn-in clears that entry. Temporarily unavailable or abandoned entries can be removed manually. Verify client quest events, routes and both themes with TESTING.md.
 
 0.84.0 adds /mrf rep goal and a Rep goal tab in Live zone pace. Goals are saved per character and faction. Progress accumulates net reputation changes while Session Meter actively records and carries across runs. Editing a target preserves accumulated net gains. The HUD estimates time remaining when an active positive measured rate is available. Verify the goal form, localized events and both themes with TESTING.md.
 

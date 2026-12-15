@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.84.0 · WoW Forever · interface 16001**
+**0.85.0 · WoW Forever · interface 16001**
+
+### New in 0.85.0
+
+Use **Watch** on a Quest Desk row to keep it in a per-character watchlist. Open **Watched** or run **/mrf quest watch** to see watched quests, completed objective counts and the next objective. The watchlist supports up to 30 quests and keeps the existing single dock pin available. Turning in a quest removes it from the list. If an entry becomes unavailable, use **Unwatch** to clear it.
 
 ### New in 0.84.0
 
