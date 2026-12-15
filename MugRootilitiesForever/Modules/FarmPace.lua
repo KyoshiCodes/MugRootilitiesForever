@@ -59,6 +59,19 @@ M.file("meter",function()
     return eta(need,rate).." for "..need.." remaining"
   end
 
+  local function repGoal()
+    return db.repGoals and db.repGoals[db.paceFaction]
+  end
+
+  local function repGoalStatus(target,data)
+    local need=target.target-target.net
+    if need<=0 then return "Goal reached" end
+    if data and data.active and data.repRate and data.repRate>0 then
+      return eta(need,data.repRate).." for "..need.." remaining"
+    end
+    return need.." reputation remaining"
+  end
+
   local function pace()
     local readPace=db.recentPace and M.liveRecentPace or M.liveZonePace
     local data=readPace(db.paceItem,db.paceFaction)
@@ -90,6 +103,10 @@ M.file("meter",function()
     if db.paceItem then lines[#lines+1]=itemLabel(db.paceItem).."    •    "..data.materialETA end
     if db.paceFaction then
       lines[#lines+1]=M.icon(134328)..formatRate(data.repRate,"%+.0f rep/h").."    •    "..db.paceFaction
+      local target=repGoal()
+      if target then
+        lines[#lines+1]=("%d / %d    •    %s"):format(target.net,target.target,repGoalStatus(target,data))
+      end
     end
     return header,lines
   end
@@ -127,6 +144,29 @@ M.file("meter",function()
   end
 
   local function build(v)
+    local editing=v.tab==4
+    local target=repGoal()
+    local canEdit=editing and db.paceFaction~=nil
+    v.farms:SetShown(not editing)
+    v.reload:SetShown(not editing)
+    v.goalEntry:SetShown(canEdit)
+    v.goalSave:SetShown(canEdit)
+    v.goalClear:SetShown(canEdit and target~=nil)
+    if canEdit and (not v.editingGoal or v.editingFaction~=db.paceFaction) then
+      v.goalEntry:SetText(target and tostring(target.target) or "")
+    end
+    v.editingGoal,v.editingFaction=editing,db.paceFaction
+    if editing then
+      if not canEdit then
+        return {{"Choose a faction","Pin a faction to set its reputation goal.",function() v.select(3) end}},"Reputation goal"
+      end
+      local rows={{M.icon(134328)..db.paceFaction,"Enter a target amount for this faction, then choose Set goal."}}
+      if target then
+        rows[#rows+1]={("%+d / %d net reputation"):format(target.net,target.target),
+          repGoalStatus(target,pace()),progress=math.max(0,target.net)/target.target}
+      end
+      return rows,"Reputation goal","Counts gains and losses while Session Meter records. Progress carries across runs."
+    end
     if v.tab==3 then return factionRows(v) end
     if v.tab==2 then
       local rows={}
@@ -175,7 +215,8 @@ M.file("meter",function()
     end
     if db.paceFaction then
       local name=db.paceFaction
-      local note=("%+d net reputation    •    %.1f min measured"):format(data.reputation,data.repSeconds/60)
+      local note=target and repGoalStatus(target,data)
+        or ("%+d net reputation    •    %.1f min measured"):format(data.reputation,data.repSeconds/60)
       rows[#rows+1]={M.icon(134328)..name.."    •    "..formatRate(data.repRate,"%+.0f rep/h"),note,function(mouse)
         if mouse=="RightButton" then view.frame:Hide(); M.farmZonesOpen(nil,5,name)
         else v.select(3) end
@@ -204,21 +245,48 @@ M.file("meter",function()
     return rows,top,foot
   end
 
-  function M.farmPaceOpen(itemID,name)
+  function M.farmPaceOpen(itemID,name,tab)
     if type(itemID)=="number" and itemID>0 then pin(itemID) end
     if type(name)=="string" and name~="" then pinFaction(name) end
     historyAt,goalAt=nil,nil
     if not view then
-      view=M.sheet("FarmPace","Live zone pace",{"Pace","Material","Reputation"},build)
+      view=M.sheet("FarmPace","Live zone pace",{"Pace","Material","Reputation","Rep goal"},build)
       M.btn(view.frame,276,489,102,"Session Meter",function() view.frame:Hide(); M.action("meter") end)
-      M.btn(view.frame,382,489,102,"Farm zones",function() view.frame:Hide(); M.farmZonesOpen(db.paceItem) end)
-      M.btn(view.frame,488,489,102,"Refresh",function() historyAt,goalAt=nil,nil; view.refresh() end)
+      view.farms=M.btn(view.frame,382,489,102,"Farm zones",function() view.frame:Hide(); M.farmZonesOpen(db.paceItem) end)
+      view.reload=M.btn(view.frame,488,489,102,"Refresh",function() historyAt,goalAt=nil,nil; view.refresh() end)
+      view.goalEntry=M.entry(view.frame,382,489,72,7)
+      local function saveGoal()
+        if not db.paceFaction then return end
+        local amount=tonumber(view.goalEntry:GetText():match("^%s*(%d+)%s*$"))
+        if not amount or amount<1 or amount>1000000 then
+          M.say("Enter a reputation goal from 1 to 1,000,000.")
+          return
+        end
+        db.repGoals=db.repGoals or {}
+        local target=repGoal() or {net=0}
+        target.target=amount
+        db.repGoals[db.paceFaction]=target
+        view.goalEntry:SetText(tostring(amount))
+        view.goalEntry:ClearFocus()
+        M.renderMeter()
+        view.refresh()
+      end
+      view.goalEntry:SetScript("OnEnterPressed",saveGoal)
+      view.goalSave=M.btn(view.frame,461,489,64,"Set goal",saveGoal)
+      view.goalClear=M.btn(view.frame,529,489,61,"Clear",function()
+        if not repGoal() then return end
+        db.repGoals[db.paceFaction]=nil
+        view.goalEntry:SetText("")
+        view.goalEntry:ClearFocus()
+        M.renderMeter()
+        view.refresh()
+      end)
     end
-    view.open(1)
+    view.open(tab or 1)
   end
 
   function M.refreshFarmPace()
-    if view and view.frame:IsVisible() and view.tab==1 then view.refresh() end
+    if view and view.frame:IsVisible() and (view.tab==1 or view.tab==4) then view.refresh() end
   end
 
   if db.zonePace then M.renderMeter() end

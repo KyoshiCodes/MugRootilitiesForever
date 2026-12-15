@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.82.0 is live with a verified 0.81.0 backup. Keep 0.83.0 separate until requested.
+0.83.0 is live with a verified 0.82.0 backup. Keep 0.84.0 separate until requested.
+
+0.84.0 adds /mrf rep goal and a Rep goal tab in Live zone pace. Goals are saved per character and faction. Progress accumulates net reputation changes while Session Meter actively records and carries across runs. Editing a target preserves accumulated net gains. The HUD estimates time remaining when an active positive measured rate is available. Verify the goal form, localized events and both themes with TESTING.md.
 
 0.83.0 adds a Reputation tab to /mrf pace and a persistent faction pin in Session Meter. Whole-zone and recent-visit rates use measured reputation time. Recent pace uses matching faction checkpoints and requires a minute of measured time. Right-click links the live faction row with its saved Farm Zones ranking. Verify the HUD with both reputation and a material pinned, and check real client events, with TESTING.md.
 

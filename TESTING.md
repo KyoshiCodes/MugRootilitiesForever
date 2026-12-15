@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.83.0 development package
+### 0.84.0 development package
+
+1. Pin a faction in /mrf pace, open Rep goal, and enter a target. While Session Meter records, earn and lose reputation. Verify the progress bar, goal reached indicator, and return to an open goal if a loss takes progress below the target.
+2. Pause and gain reputation. Verify paused gains do not count and the goal shows remaining reputation without an ETA. Save a run, start a new run, and /reload to check the goal and progress carry forward.
+3. Edit the target and verify progress stays intact. Switch factions to verify separate goals, then clear one. Test an invalid input and check the expanded HUD with both a material and reputation pinned in both themes.
+
+### 0.83.0 live package
 
 1. Start Session Meter and earn reputation. Open /mrf pace → Reputation, pin that faction, and enable Zone pace. Check the HUD after one minute, gain or lose more reputation, and compare the rate to the recorded elapsed time.
 2. Switch between Whole zone and Recent visit. Change zones, pause and resume, and try another faction. Check that the recent rate waits for enough measured time and that the pinned faction survives /reload.
 3. Right-click the pinned faction to see its saved zone rankings. Right-click a faction in the rankings to pin it. Verify the material row can display alongside reputation, clear the faction pin, and check both themes.
 
-### 0.82.0 live package
+### 0.82.0 regression checks
 
 1. Start Session Meter, gain reputation, spend at least one minute in that zone, and save. Repeat in another zone for the same faction. Open /mrf farm reputation and verify signed net rates, measured time, and ranking order. Open a zone and a contributing run.
 2. Record a qualifying visit in a ranked zone without gaining reputation. Check that the added time lowers the rate, and that a short visit under one minute stays out of the ranking.

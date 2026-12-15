@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.83.0 · WoW Forever · interface 16001**
+**0.84.0 · WoW Forever · interface 16001**
+
+### New in 0.84.0
+
+Pin a faction in **/mrf pace → Reputation**, then open **Rep goal** or run **/mrf rep goal** to enter a net reputation target. Progress starts when you set the goal and carries across saved Session Meter runs. Gains and losses count while recording. The Zone pace HUD shows goal progress and estimates time remaining when your measured rate is positive. Editing a target keeps your progress. Clear the goal to start over.
 
 ### New in 0.83.0
 

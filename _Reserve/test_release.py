@@ -4403,3 +4403,64 @@ tap("Reputation");tap("Clear pinned faction")
 assert(not db.paceFaction and db.paceItem==43 and not shown(MRFRunMeter,"Cenarion Circle"))
 """)
 print("0.83.0 pinned faction, whole and recent pace, zone transitions, HUD and saved rankings passed.")
+
+
+goal84=boot("""
+time84=10
+function GetTime() return time84 end
+function GetRealZoneText() return "Barrens" end
+MRFCharacter={meter={saved={},paceFaction="Timbermaw Hold",zonePace=true}}
+""")
+goal84.execute(ui7+"""
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local function change(text) fire("CHAT_MSG_COMBAT_FACTION_CHANGE",text) end
+local db=MRFCharacter.meter
+cmd("rep goal")
+local panel=MRFPanelFarmPace
+local entry
+for _,f in ipairs(frames) do
+  if f.kind=="EditBox" and f.parent==panel then entry=f end
+end
+assert(entry and entry:IsVisible())
+local function set(n) entry:SetText(tostring(n));entry.scripts.OnEnterPressed(entry) end
+set(-1);assert(not db.repGoals)
+set(100)
+local target=db.repGoals["Timbermaw Hold"]
+assert(target.target==100 and target.net==0)
+MRFPanelFarmPace:Hide()
+cmd("meter");tap("Start")
+change("Reputation with Timbermaw Hold increased by 30.")
+change("Reputation with Cenarion Circle increased by 45.")
+time84=70;fire("PLAYER_MONEY");M.renderMeter()
+assert(target.net==30 and not db.repGoals["Cenarion Circle"])
+assert(shown(MRFRunMeter,"~3 min for 70 remaining"))
+tap("Pause")
+change("Reputation with Timbermaw Hold increased by 300.")
+assert(target.net==30 and shown(MRFRunMeter,"70 reputation remaining"))
+tap("Save run");tap("Start")
+change("Reputation with Timbermaw Hold increased by 70.")
+M.renderMeter();assert(target.net==100 and shown(MRFRunMeter,"Goal reached"))
+change("Reputation with Timbermaw Hold decreased by 5.")
+M.renderMeter();assert(target.net==95 and shown(MRFRunMeter,"5 reputation remaining"))
+MRFPanelMeter:Hide();cmd("rep goal")
+assert(entry:GetText()=="100")
+entry:SetText("110");M.refreshFarmPace();assert(entry:GetText()=="110")
+set(110);assert(target.net==95 and target.target==110 and shown(panel,"15 reputation remaining"))
+M.farmPaceOpen(nil,"Cenarion Circle",4);set(50)
+assert(db.repGoals["Cenarion Circle"].net==0)
+tap("Clear");assert(not db.repGoals["Cenarion Circle"] and db.repGoals["Timbermaw Hold"]==target)
+""")
+restored84=boot('MRFCharacter={meter={saved={},paceFaction="Test faction",repGoals={["Test faction"]={target=500,net=300}}}}')
+restored84.execute(ui7+"""cmd("rep goal");assert(MRFPanelFarmPace:IsShown() and MRFCharacter.meter.repGoals["Test faction"].net==300)""")
+print("0.84.0 faction goal validation, recorded net progress, ETA, editing and reload passed.")

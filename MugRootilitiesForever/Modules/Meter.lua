@@ -261,6 +261,8 @@ M.file("meter",function()
     local change=n*sign
     add(current.factions,faction,change)
     current.rep=current.rep+change
+    local target=db.repGoals and db.repGoals[faction]
+    if target then target.net=(target.net or 0)+change end
     local area=zone()
     if area~="Unknown area" then
       local areas=current.zoneBreakdown.areas
