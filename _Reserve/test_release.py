@@ -4234,3 +4234,66 @@ cmd("transit pinned");tap("No pinned departure")
 assert(MRFPanelTransit:IsShown())
 """)
 print("0.80.0 persisted transit pin, route modifiers, HUD priority and nearby fallback passed.")
+
+
+dock81=boot("""
+time81=55
+function GetServerTime() return time81 end
+C_Map={GetBestMapForUnit=function() return 1411 end}
+MRFCharacter={itinerary={active=1,trips={{{map=1411,x=.508,y=.135,name="Dock to Undercity",zone="Orgrimmar",icon=4},
+  {map=1411,x=.7,y=.2,zone="Orgrimmar",name="Ordinary stop"}},{},{}},hud={mode=3,peaceful=true}}}
+""")
+dock81.execute(ui7+"""
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return value end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local trip=M.itineraryCurrent()
+local old=trip[1]
+local stop=M.transitForStop(old)
+assert(stop and stop.key=="1411:Undercity")
+assert(not M.transitForStop({icon=4,map=1411,x=.7,y=.2,name=old.name}))
+assert(not M.transitForStop({transitKey=stop.key,map=1}))
+fire("PLAYER_ENTERING_WORLD")
+assert(shown(MRFTripHUD,"Leaves"))
+cmd("itinerary")
+local panel=MRFPanelItinerary
+local before=shown(panel,"Leaves")
+assert(before and shown(panel,"Ordinary stop"))
+time81=56;panel.scripts.OnUpdate(panel,1)
+assert(shown(panel,"Leaves")~=before)
+local alt=true
+function IsAltKeyDown() return alt end
+tap("Dock to Undercity")
+assert(MRFCharacter.transit.pinned==stop.key and shown(MRFTransitStrip,"Pinned departure"))
+cmd("transit");tap("Undercity");alt=false
+assert(#trip==2 and trip[1]==old and old.transitKey==stop.key)
+local atlas
+for _,point in ipairs(M.worldPoints()) do if point.transitKey==stop.key then atlas=point end end
+assert(atlas and M.itinerarySave(atlas) and trip[3].transitKey==stop.key)
+MRFPanelTransit:Hide()
+local active,blocked,index=false,false,1
+ShortestPathForever={API={
+  JourneyState=function() return {owner="MRF Itinerary",busy=active,blocked=blocked} end,
+  Journey=function() return {owner="MRF Itinerary",secondsLeft=42} end,
+  NavigateRoute=function() active=true; return true end,
+  CurrentStop=function() return index end,
+}}
+assert(M.launchItinerary())
+assert(shown(MRFTripHUD,"~0:42 to stop") and shown(MRFTripHUD,"Leaves"))
+index=2;fire("PLAYER_ENTERING_WORLD")
+assert(shown(MRFTripHUD,"Ordinary stop") and not shown(MRFTripHUD,"Leaves"))
+index=1;blocked=true;fire("PLAYER_ENTERING_WORLD")
+assert(shown(MRFTripHUD,"Route blocked") and not shown(MRFTripHUD,"Leaves"))
+""")
+noTransit81=boot('MRFCharacter={enabled={transit=false}}')
+noTransit81.execute(ui7+"""assert(not M.transitForStop);cmd("itinerary");assert(MRFPanelItinerary:IsShown())""")
+print("0.81.0 legacy dock matching, live estimates, itinerary pin and active route ETA passed.")

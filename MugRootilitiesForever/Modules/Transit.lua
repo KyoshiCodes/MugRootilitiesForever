@@ -2,7 +2,7 @@ local _,M=...
 M.file("transit",function()
   local db=MRFCharacter.transit or {}
   MRFCharacter.transit=db
-  local stops,view,pinned={},nil,nil
+  local stops,byKey,view,pinned={},{},nil,nil
   local strip=M.strip("MRFTransitStrip",db,338,65,0,198)
   local one=M.flat(strip,10,9,318,"GameFontNormal")
   local two=M.flat(strip,10,29,318,"GameFontHighlightSmall")
@@ -16,6 +16,7 @@ M.file("transit",function()
           local info=M.read(C_Map and C_Map.GetMapInfo,e[1])
           local stop={key=key,kind=kind,name=e[i],zone=info and info.name or "Map "..e[1],map=e[1],x=e[2],y=e[3]}
           stops[#stops+1]=stop
+          byKey[key]=stop
           if db.pinned==key then pinned=stop end
         end
       end
@@ -36,10 +37,29 @@ M.file("transit",function()
     return best
   end
   local function clock(v) return ("%d:%02d"):format(math.floor(v/60),math.floor(v%60)) end
-  local function times(s,t)
+  local function times(s,t,short)
+    if not t then return "Waiting for server clock" end
     local d=M.depart(s.key,t)
-    return (d.wait==0 and "|cff95e070Docked|r" or "Arrives "..clock(d.wait)).."    Leaves "..clock(d.leave).."    ±"..d.error.."s"
+    local departure="Leaves "..clock(d.leave).." ±"..d.error.."s"
+    if short then return departure end
+    return (d.wait==0 and "|cff95e070Docked|r" or "Arrives "..clock(d.wait)).."    "..departure
   end
+
+  function M.transitForStop(p)
+    if not p then return end
+    if p.transitKey then
+      local s=byKey[p.transitKey]
+      if s and p.map==s.map then return s end
+      return
+    end
+    if (p.icon or p.kind)~=4 or type(p.x)~="number" or type(p.y)~="number" then return end
+    for _,s in ipairs(stops) do
+      if p.map==s.map and (p.name=="To "..s.name or p.name=="Dock to "..s.name)
+        and math.abs(p.x-s.x/100)+math.abs(p.y-s.y/100)<.001 then return s end
+    end
+  end
+
+  M.transitTimes=times
   local function map() return M.read(C_Map and C_Map.GetBestMapForUnit,"player") end
   M.transitStops=stops
   local function updateHUD()
@@ -48,7 +68,7 @@ M.file("transit",function()
     if pinned then
       one:SetText(M.icon(icons[pinned.kind]).."Pinned departure    •    "..pinned.zone)
       two:SetText("To "..pinned.name)
-      three:SetText(t and times(pinned,t) or "Waiting for server clock")
+      three:SetText(times(pinned,t))
       M.hudShow(strip,true)
       return
     end
@@ -77,6 +97,11 @@ M.file("transit",function()
     updateHUD()
   end
 
+  function M.pinTransitStop(stop)
+    setPin(stop)
+    if view and view.frame:IsVisible() then view.refresh() end
+  end
+
   local function build(v)
     local rows={}
     local here,t=map(),M.read(GetServerTime)
@@ -86,7 +111,7 @@ M.file("transit",function()
         local function selectStop(mouse)
           if mouse=="RightButton" then db[s.key]=not db[s.key]; return end
           if M.itinerarySave and M.read(IsAltKeyDown) then
-            M.itinerarySave({map=s.map,x=s.x/100,y=s.y/100,zone=s.zone,name="Dock to "..s.name,kind=4})
+            M.itinerarySave({map=s.map,x=s.x/100,y=s.y/100,zone=s.zone,name="Dock to "..s.name,kind=4,transitKey=s.key})
             return
           end
           if M.read(IsShiftKeyDown) then
@@ -98,7 +123,7 @@ M.file("transit",function()
           end
         end
         rows[#rows+1]={M.icon(icons[s.kind])..(pinned==s and "|cff95e070Pinned|r  " or "")..(db[s.key] and "|cffffdd73* |r" or "")..s.zone.."  >  "..s.name,
-          t and times(s,t) or "Waiting for server clock",selectStop,
+          times(s,t),selectStop,
           ("%s   •   %.1f, %.1f\n%s"):format(s.kind,s.x,s.y,t and times(s,t) or "")}
       end
     end

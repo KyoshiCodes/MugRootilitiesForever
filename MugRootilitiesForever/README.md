@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.80.0 · WoW Forever · interface 16001**
+**0.81.0 · WoW Forever · interface 16001**
+
+### New in 0.81.0
+
+Saved docks in **/mrf itinerary** show live timetable estimates. Alt-click a dock in the Trip tab to pin it to the Departures HUD. The Itinerary HUD also shows the departure estimate for its next dock, alongside the travel ETA when Shortest Path supplies one. Matching older dock stops are recognized by their saved map, coordinates, and destination name.
 
 ### New in 0.80.0
 

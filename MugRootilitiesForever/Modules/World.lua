@@ -32,11 +32,11 @@ end
 function M.worldPoints()
   local db=settings()
   local list={}
-  local function add(k,m,x,y,n,detail)
+  local function add(k,m,x,y,n,detail,transitKey)
     if db.off[k] or not valid(m,x,y) then return end
     local info=R(C_Map and C_Map.GetMapInfo,m)
     local zone=info and info.name or "Map "..m
-    list[#list+1]={kind=k,layer=glyph[k],map=m,x=x,y=y,name=n,zone=zone,tint=tint[k],
+    list[#list+1]={kind=k,layer=glyph[k],map=m,x=x,y=y,name=n,zone=zone,tint=tint[k],transitKey=transitKey,
       detail=detail.."    •    "..zone..(" %.1f, %.1f"):format(x*100,y*100)}
   end
   if M.active.meter and not db.off[1] then
@@ -70,7 +70,7 @@ function M.worldPoints()
     local t=R(GetServerTime)
     for _,s in ipairs(M.transitStops) do
       local d=t and M.depart(s.key,t)
-      add(4,s.map,s.x/100,s.y/100,"To "..s.name,s.kind..(d and ("    •    Leaves in ~%ds"):format(d.leave) or ""))
+      add(4,s.map,s.x/100,s.y/100,"To "..s.name,s.kind..(d and ("    •    Leaves in ~%ds"):format(d.leave) or ""),s.key)
     end
   end
   return list

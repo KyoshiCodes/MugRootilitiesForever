@@ -37,12 +37,14 @@ M.file("travel",function()
           old.shopping=merged
         elseif p.shopping then old.shopping=p.shopping end
         if p.questID then old.questID=p.questID; old.questComplete=nil end
-        return false,true
+        local linked=p.transitKey and old.transitKey~=p.transitKey
+        if linked then old.transitKey=p.transitKey end
+        return false,true,linked
       end
     end
     if #stops>=limit then return false end
     stops[#stops+1]={map=p.map,x=p.x,y=p.y,name=p.name,zone=p.zone or ("Map "..p.map),
-      icon=p.kind,detail=p.detail,shopping=p.shopping,questID=p.questID}
+      icon=p.kind,detail=p.detail,shopping=p.shopping,questID=p.questID,transitKey=p.transitKey}
     return true
   end
 
@@ -95,8 +97,9 @@ M.file("travel",function()
   end
 
   function M.itinerarySave(p)
-    if save(trip(),p) then
-      M.say("Added "..p.name.." to itinerary "..db.active..".")
+    local added,_,linked=save(trip(),p)
+    if added or linked then
+      M.say(added and ("Added "..p.name.." to itinerary "..db.active..".") or ("Refreshed transit link for "..p.name.."."))
       if view and view.frame:IsVisible() then view.refresh() end
       if refreshHUD then refreshHUD() end
       shoppingChanged()
@@ -258,7 +261,10 @@ M.file("travel",function()
       if type(current)=="table" and current.owner==owner then info=current end
       local index=R(api().CurrentStop,owner)
       local destination=running and index and running.submitted[index]
-      if destination then label=destination.title
+      pending=nil
+      if destination then
+        label=destination.title
+        pending=running.original[index][1]
       else
         local title=info and type(info.goal)=="table" and info.goal.title
         label=type(title)=="string" and title or "MRF route active"
@@ -281,6 +287,11 @@ M.file("travel",function()
     end
     if own and not running then
       return label,eta or (state.."    •    Route from an earlier login"),0
+    end
+    local transit=M.transitForStop and M.transitForStop(pending)
+    if transit and (not own or not (s.blocked or s.failure or s.pending)) then
+      local times=M.transitTimes(transit,R(GetServerTime),true)
+      note=(eta or ("Trip "..slot.."    •    "..visited.."/"..n.." visited")).."    •    "..times
     end
     return label,note,n>0 and visited/n or 0
   end
@@ -390,6 +401,7 @@ M.file("travel",function()
 
   local function build(v)
     local rows={}
+    v.liveTransit=false
     local naming=v.tab==6
     v.nameEntry:SetShown(naming)
     v.rename:SetShown(naming)
@@ -405,16 +417,22 @@ M.file("travel",function()
           refreshHUD()
           shoppingChanged()
         end}
+      local now=R(GetServerTime)
       for i,p in ipairs(stops) do
+        local transit=M.transitForStop and M.transitForStop(p)
+        if transit then v.liveTransit=true end
         local marker=p.visited and "|cff98d97bVisited|r    •    " or i==(first or 1) and "Start here    •    " or ""
-        rows[#rows+1]={M.icon(icons[p.icon] or 134269)..marker..p.name,stopNote(p),function(mouse)
+        rows[#rows+1]={M.icon(icons[p.icon] or 134269)..marker..p.name,transit and M.transitTimes(transit,now) or stopNote(p),function(mouse)
           if mouse=="RightButton" then
             table.remove(stops,i); first=1; shoppingChanged()
+          elseif transit and R(IsAltKeyDown) then
+            M.pinTransitStop(transit)
+            M.say("Pinned departure for "..p.name..".")
           elseif R(IsShiftKeyDown) and i>1 then
             stops[i],stops[i-1]=stops[i-1],stops[i]; first=1
           else first=i end
           refreshHUD()
-        end,p.detail}
+        end,transit and (stopNote(p).."\nAlt-click to pin this departure.") or p.detail}
       end
       if #stops==0 then rows[2]={"Add destinations","Open Sources or alt-click a World atlas location.",function() v.select(2) end} end
     elseif v.tab==2 then
@@ -549,6 +567,12 @@ M.file("travel",function()
   function M.itineraryOpen(tab)
     if not view then
       view=M.sheet("Itinerary","MRF   /   Itinerary",{"Trip","Sources","Add stops","Progress","HUD","Names"},build)
+      local elapsed=0
+      view.frame:SetScript("OnUpdate",function(_,dt)
+        if not view.liveTransit then elapsed=0; return end
+        elapsed=elapsed+dt
+        if elapsed>=1 then elapsed=0; view.refresh() end
+      end)
       view.launch=M.btn(view.frame,276,489,101,"Launch",function()
         local _,message=M.launchItinerary()
         M.say(message); view.refresh()

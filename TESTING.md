@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.80.0 development package
+### 0.81.0 development package
+
+1. Alt-click a route in Transit Board and add a second dock from Itinerary Sources or World Atlas. Open /mrf itinerary and check that both countdowns refresh. Verify a dock saved in an older version and a regular stop.
+2. Alt-click a saved dock and check the Departures HUD. Use the Itinerary HUD in Saved trip mode, then launch a route with Shortest Path. Check that the countdown follows the current dock and leaves ordinary travel and blocked-route messages readable.
+3. Mark a dock visited, switch trips, and reload. Verify countdowns follow the next pending stop and normal reorder, removal, and directions still work. Check both themes.
+
+### 0.80.0 live package
 
 1. Open /mrf transit, choose All routes, and Shift-click a boat or zeppelin while away from its dock. Verify the HUD identifies the route and updates arrival and departure estimates. Enter and leave combat, then /reload and check pin persistence.
 2. Right-click the HUD or use /mrf transit pinned. Confirm the route opens directions, then select Clear pinned departure. With Nearby enabled, check that the original dock countdown resumes when in range. Repeat with Nearby disabled.
 3. Confirm that right-click still favorites, Alt-click still saves a stop, and pinning a different route replaces the prior pin. Check both themes and the Departures visibility and position in the HUD editor.
 
-### 0.79.0 live package
+### 0.79.0 regression checks
 
 1. Save two items with dungeon sources. Pick up copies of both, including an item received somewhere other than its Wishlist dungeon. Run /mrf dungeon pickups and check that the actual location and saved source are distinct and the tooltip preserves the original item link.
 2. Right-click a pickup to isolate its item. Check the number of records and total quantity, open Loot Review and return to the same filter. Use All pickups to clear the filter and verify filtering by an item ID or pasted link.

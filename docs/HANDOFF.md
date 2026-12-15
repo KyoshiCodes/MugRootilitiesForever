@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.79.0 is live with a verified 0.78.0 backup. Keep 0.80.0 separate until requested.
+0.80.0 is live with a verified 0.79.0 backup. Keep 0.81.0 separate until requested.
+
+0.81.0 saves timetable keys when adding dock stops from Transit Board or World Atlas. Older dock stops resolve by their saved kind, destination name, map and coordinates. The Trip tab updates estimates while open and Alt-click pins the selected departure. The Itinerary HUD shows the next or currently routed dock estimate alongside the Shortest Path ETA when available. Verify live routing and both themes with TESTING.md.
 
 0.80.0 adds one per-character Transit pin. Shift-click a route to pin it. The estimate uses the existing timetable and overrides the nearby view until cleared. Right-click the HUD or run /mrf transit pinned to open the Pinned tab. Clearing it restores the Nearby setting. Verify route labels, estimate timing and the HUD editor in both themes using TESTING.md.
 
