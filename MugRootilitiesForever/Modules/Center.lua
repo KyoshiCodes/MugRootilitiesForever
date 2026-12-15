@@ -57,11 +57,10 @@ M.file("home",function()
     return containers,first
   end
 
-  function M.liveBankCount(id)
+  function M.liveBankItems()
     if not bankOpen or R(InCombatLockdown) then return end
     local containers=bankContainers()
-    local items=R(M.scanContainers,containers)
-    return items and (items[id] or 0)
+    return R(M.scanContainers,containers)
   end
 
   function M.captureBank()

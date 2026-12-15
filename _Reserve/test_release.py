@@ -4681,3 +4681,52 @@ tap("Cloth 808");assert(shown(panel,"All saved characters") and shown(panel,"clo
 tap("Cloth 808");tap("Your carried bags");assert(tab==6 and query=="808")
 """)
 print("0.88.0 item locations, live zero counts, snapshot separation and locator handoffs passed.")
+
+
+where89=boot()
+where89.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+C_Container={
+  GetContainerNumSlots=function(id) return (id==0 or id==-1) and 1 or 0 end,
+  GetContainerItemInfo=function(id)
+    if id==0 then return {itemID=801,stackCount=2,hyperlink="item:801"} end
+  end
+}
+local names={[801]="Linen Cloth",[802]="Runecloth",[803]="Wool Cloth"}
+C_Item.GetItemInfo=function(id) return names[id],names[id] and "item:"..id end
+M.altKey=function() return "Main-Realm" end
+local roster=MRFAccount.roster
+roster["Main-Realm"]={items={[801]=88,[803]=70},bank={[801]=5},bankTime="Saved bank date"}
+roster["Alt-Realm"]={bank={[802]=12,[810]=3},bankTime="Alt bank date"}
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+cmd("where cloth")
+local panel=MRFPanelHub
+assert(shown(panel,"Linen Cloth") and shown(panel,"Runecloth") and not shown(panel,"Wool Cloth"))
+assert(shown(panel,"2 matching items") and shown(panel,"1 name unavailable"))
+assert(shown(panel,"Bags 2    •    Bank 5") and shown(panel,"Bags 0    •    Bank 12"))
+tap("Runecloth");assert(shown(panel,"Alt-Realm") and shown(panel,"Bank 12"))
+tap("Runecloth");assert(shown(panel,"2 matching items"))
+fire("BANKFRAME_OPENED");tap("Refresh")
+assert(shown(panel,"Bags 2    •    Bank 0") and not shown(panel,"Bank 5"))
+tap("Trades");tap("All saved characters");tap("Bags");assert(shown(panel,"2 matching items"))
+cmd("where");assert(shown(panel,"Find an item"))
+local box
+for _,f in ipairs(frames) do if f.parent==panel and f.kind=="EditBox" then box=f end end
+assert(box and box:IsVisible())
+box:SetText("|Hitem:802:0|h[Runecloth]|h");box.scripts.OnEnterPressed(box)
+assert(shown(panel,"Item locations") and shown(panel,"Bank 12"))
+box:SetText("missing");box.scripts.OnEnterPressed(box)
+assert(shown(panel,"No matching item names"))
+""")
+print("0.89.0 item name totals, bank-only matches, live precedence, search form and view switching passed.")

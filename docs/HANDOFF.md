@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.87.0 is live with a verified 0.86.0 backup. Keep 0.88.0 separate until requested.
+0.88.0 is live with a verified 0.87.0 backup. Keep 0.89.0 separate until requested.
+
+0.89.0 adds a search form to /mrf where that accepts a partial name, ID or item link. Name results aggregate live and saved bags and bank contents without counting a current-character snapshot where a live source is available. Bank-only matches open the existing location detail. Refresh rescans name results. Trades now tolerates older snapshots without skill tables. Verify item name caching, live bank and both themes using TESTING.md.
 
 0.88.0 adds /mrf where ITEM and links saved bag search rows to an item location panel. The panel shows live carried bags and the open current bank, recorded counts with dates when live counts are unavailable, and saved alt bag and bank counts. Clicking current-character rows opens the existing slot locators. Verify client bank events and both themes using TESTING.md.
 

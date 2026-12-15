@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.88.0 · WoW Forever · interface 16001**
+**0.89.0 · WoW Forever · interface 16001**
+
+### New in 0.89.0
+
+Open **/mrf where** and search by part of an item name, an item ID, or a pasted link. Name results include live bags, your open bank, and saved bag and bank snapshots. Live data takes precedence over the corresponding current-character snapshot. Click a result to see the individual character counts and snapshot dates.
 
 ### New in 0.88.0
 

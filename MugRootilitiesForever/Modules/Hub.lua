@@ -6,7 +6,7 @@ M.file("home",function()
   local roster=MRFAccount.roster
   c.hub=c.hub or {wishes={},nodes={}}
   local db=c.hub
-  local view,filter,confirm,enemy,query,locationItem,locationRefresh
+  local view,filter,confirm,enemy,query,locationItem,locationRefresh,locationSearch
   local function go(fn,...)
     local args={...}
     return function() view.frame:Hide(); fn(unpack(args)) end
@@ -90,7 +90,10 @@ M.file("home",function()
             roster[k]=nil; confirm=nil
             if filter==k then filter=nil end
             if key()==k then db.logout=false end
-          else confirm=nil; filter=k; v.select(2) end
+          else
+            if locationSearch or locationItem then query,locationSearch,locationItem=nil,nil,nil end
+            confirm=nil; filter=k; v.select(2)
+          end
         end,nil,s.money,progress=s.xp and s.cap and s.cap>0 and s.xp/s.cap}
     end
     table.sort(rows,function(a,b) return a[5]>b[5] end)
@@ -113,19 +116,35 @@ M.file("home",function()
     return "No readable count or snapshot"
   end
 
+  local function currentStock()
+    local player=M.altKey()
+    local saved=player and roster[player]
+    if R(InCombatLockdown) then return player,saved end
+    return player,saved,R(containers,{0,1,2,3,4}),R(M.liveBankItems)
+  end
+
+  local function itemLocationInput(text)
+    local clean=text:match("^%s*(.-)%s*$")
+    local id=M.itemInputID(clean)
+    if id and id>=1 and id<=99999999 then return "",id end
+    if id or clean:find("|",1,true) then
+      M.say("Enter an item name, valid item ID, or WoW item link.")
+      return "",nil
+    end
+    return clean:gsub("[%c]",""):sub(1,60):lower()
+  end
+
   local function itemLocations(v)
     local id=locationItem
     local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
     name=name or ("Item #"..id)
-    local player=M.altKey()
-    local saved=player and roster[player]
-    local bags=not R(InCombatLockdown) and R(containers,{0,1,2,3,4})
-    local bagCount=bags and (bags[id] or 0) or nil
-    local bankCount=R(M.liveBankCount,id)
+    local player,saved,bags,bank=currentStock()
+    local bagCount=bags and (bags[id] or 0)
+    local bankCount=bank and (bank[id] or 0)
     local savedBags=saved and saved.items and (saved.items[id] or 0)
     local savedBank=saved and saved.bank and (saved.bank[id] or 0)
     local rows={
-      {M.icon(icon)..name.."    •    #"..id,"Back to saved bag search",function() locationItem=nil; v.select(2) end,link=link},
+      {M.icon(icon)..name.."    •    #"..id,locationSearch and "Back to item search" or "Back to saved bag search",function() locationItem=nil; v.select(2) end,link=link},
       {"Your carried bags",countNote(bagCount,savedBags,saved and saved.bagTime),
         M.active.pack and go(M.packOpen,6,tostring(id)) or nil,"Click to find stacks in Bag Desk."},
       {"Your bank",countNote(bankCount,savedBank,saved and saved.bankTime),
@@ -149,13 +168,56 @@ M.file("home",function()
     return rows,"Item locations    •    Bags and bank","Refresh to rescan. Hover for snapshot dates. Check binding and realm before transferring."
   end
 
+  local function searchLocations(v)
+    if not query or query=="" then
+      return {{"Find an item","Enter part of its name, an item ID, or an item link."}},"Search bags and bank"
+    end
+    local player,saved,bags,bank=currentStock()
+    local stock={}
+    local function add(items,field)
+      for id,n in pairs(items or {}) do
+        if type(id)=="number" and type(n)=="number" and n>0 then
+          local row=stock[id] or {bags=0,bank=0}
+          row[field]=row[field]+n
+          stock[id]=row
+        end
+      end
+    end
+    add(bags or (saved and saved.items),"bags")
+    add(bank or (saved and saved.bank),"bank")
+    for character,snapshot in pairs(roster) do
+      if character~=player then
+        add(snapshot.items,"bags")
+        add(snapshot.bank,"bank")
+      end
+    end
+    local rows,uncached={},0
+    for id,count in pairs(stock) do
+      local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+      if not name then uncached=uncached+1
+      elseif name:lower():find(query,1,true) then
+        rows[#rows+1]={M.icon(icon)..name.."    •    #"..id,
+          ("Bags %d    •    Bank %d"):format(count.bags,count.bank),function()
+            locationItem=id; v.select(2)
+          end,"Totals include recorded sources. Click for live counts and snapshot dates.",link=link,name=name,id=id}
+      end
+    end
+    table.sort(rows,function(a,b) if a.name==b.name then return a.id<b.id end return a.name<b.name end)
+    local top=#rows==1 and "1 matching item" or (#rows.." matching items")
+    if uncached>0 then top=top.."    •    "..uncached..(uncached==1 and " name unavailable" or " names unavailable") end
+    if #rows==0 then rows[1]={"No matching item names","Try a shorter name or enter the exact item ID or link."} end
+    return rows,top,"Totals use readable or saved counts. Use Refresh to rescan and load item names."
+  end
+
   local function inventory(v)
     if v.tab==2 and locationItem then return itemLocations(v) end
+    if v.tab==2 and locationSearch then return searchLocations(v) end
     local trades=v.tab==3
     local grouped,rows={},{}
     for k,s in pairs(roster) do
       if not filter or filter==k then
-        for id,n in pairs((trades and s.skills or s.items) or {}) do
+        local records=trades and (s.skills or {}) or s.items
+        for id,n in pairs(records or {}) do
           local r=grouped[id] or {total=0,owners={},best=0}
           grouped[id]=r
           if trades then
@@ -179,7 +241,11 @@ M.file("home",function()
     end
     table.sort(rows,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end)
     table.insert(rows,1,{(filter or "All saved characters")..(not trades and query and "    •    "..query or ""),"Click to clear. Right-click to pick a character. Search with /mrf find name or ID.",function(mouse)
-      if mouse=="RightButton" then v.select(1) else filter=nil; query=nil end
+      if mouse=="RightButton" then v.select(1)
+      else
+        filter=nil
+        if not locationSearch then query=nil end
+      end
     end})
     if #rows==1 then rows[2]={"No matching records","Open your bags or skills and save a snapshot on the Alts tab."} end
     return rows,trades and "Profession coverage" or "Saved carried bags",
@@ -310,6 +376,11 @@ M.file("home",function()
     local t=v.tab
     v.wishFilter:Hide()
     v.refreshButton:Show()
+    local searching=t==2 and locationSearch==true
+    v.fieldDesk:SetShown(not searching)
+    v.center:SetShown(not searching)
+    v.locationInput:SetShown(searching)
+    v.locationGo:SetShown(searching)
     if t==4 and not M.active.pvp or t==5 and not M.active.plan or t==7 and not M.active.meter then
       return {{"Enable "..(t==4 and "PvP" or t==5 and "Class Planner" or "Meter"),"Open Modules to enable this view.",go(M.toggle)}},"Optional module"
     end
@@ -326,11 +397,20 @@ M.file("home",function()
     end)
   end
 
-  function M.hubOpen(i,search,item)
+  function M.hubOpen(i,search,item,searching)
     if not view then
       view=M.sheet("Hub","MRF   /   Adventure hub",{"Alts","Bags","Trades","Timeline","Wishlist","Harvest","Yields"},build)
-      M.btn(view.frame,276,489,101,"Field desk",go(M.deskOpen))
-      M.btn(view.frame,383,489,101,"Center",go(M.centerOpen))
+      view.fieldDesk=M.btn(view.frame,276,489,101,"Field desk",go(M.deskOpen))
+      view.center=M.btn(view.frame,383,489,101,"Center",go(M.centerOpen))
+      view.locationInput=M.entry(view.frame,280,489,141,512)
+      local function find()
+        query,locationItem=itemLocationInput(view.locationInput:GetText())
+        view.locationInput:SetText(locationItem and tostring(locationItem) or query)
+        view.locationInput:ClearFocus()
+        view.select(2)
+      end
+      view.locationInput:SetScript("OnEnterPressed",find)
+      view.locationGo=M.btn(view.frame,427,489,57,"Find",find)
       view.refreshButton=M.btn(view.frame,490,489,101,"Refresh",view.refresh)
       view.wishFilter=M.btn(view.frame,490,489,101,wishFilters[1],function()
         wishFilter=wishFilter%#wishFilters+1; view.select(5)
@@ -342,8 +422,14 @@ M.file("home",function()
         if view.frame:IsVisible() and view.tab==5 and mode==1 and (event~="GET_ITEM_INFO_RECEIVED" or db.wishes[id]) then view.refresh() end
       end)
     end
-    filter,confirm,enemy,query,locationItem=nil,nil,nil,search,item
+    filter,confirm,enemy,query,locationItem,locationSearch=nil,nil,nil,search,item,searching
+    if locationSearch then view.locationInput:SetText(item and tostring(item) or search) end
     mode,wishFilter=1,1
     view.open(i or 1)
+  end
+
+  function M.itemLocationSearch(text)
+    local search,id=itemLocationInput(text)
+    M.hubOpen(2,search,id,true)
   end
 end)

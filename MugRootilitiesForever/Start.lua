@@ -13,13 +13,8 @@ function M.recording() return MRFCharacter.fieldbook.record==true end
 local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
-  local where=arg:match("^where%s+(.+)$")
-  if where and M.active.home then
-    local id=M.itemInputID(where)
-    if id and id>=1 and id<=99999999 then M.hubOpen(2,tostring(id),id)
-    else M.say("Enter one item ID or paste a WoW item link.") end
-    return
-  end
+  local where=arg=="where" and "" or arg:match("^where%s+(.+)$")
+  if where and M.active.home then M.itemLocationSearch(where); return end
   local query=arg:match("^find%s+(.+)$")
   if query and M.active.home then M.hubOpen(2,query:gsub("[|%c]",""):sub(1,60)); return end
   local wish=arg:match("^wish%s+(.+)$")

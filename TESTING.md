@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.88.0 development package
+### 0.89.0 development package
+
+1. Use /mrf where with part of an item name, including an item stored only in an alt bank. Check the bag and bank totals and click a result for details. Return to the same search, try an exact item link, and try a name that has no matches.
+2. Check a stale current-character bank snapshot against an open bank with fewer items or zero items. Refresh the name search and verify live data replaces the corresponding saved count while other characters keep their recorded counts.
+3. Switch to Trades, Alts and back to Bags. Verify the legacy /mrf find search, the item detail view and both themes.
+
+### 0.88.0 live package
 
 1. Save bank and bag snapshots on two characters, then search for a shared item using /mrf where with an ID and a pasted item link. Compare live bags, bank, and recorded quantities and dates. Check that a missing snapshot shows an unknown count.
 2. Open your bank, move or remove a stack, and then close the bank. Check live counts, including zero, and verify the view returns to the saved estimate when closed. Click the bank and bag rows to verify each slot locator.
 3. Use /mrf find with a name, click a result, and return to the same search. Check both themes and verify that the saved character and trades views still open.
 
-### 0.87.0 live package
+### 0.87.0 regression checks
 
 1. Watch a quest with an objective waypoint and a ready quest in another zone. Keep one mapped quest unwatched. Open /mrf quest map and verify that only watched quests with usable coordinates appear, with current-map entries first.
 2. Click a watched quest for directions, right-click for its zone map, and Alt-click to save its location. Verify the map contains only watched pins for that zone. Check that normal World Atlas still shows its other enabled layers.
