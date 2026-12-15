@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.90.0 · WoW Forever · interface 16001**
+**0.91.0 · WoW Forever · interface 16001**
+
+### New in 0.91.0
+
+Choose **Plan shortage** in Item Locations or run **/mrf supply item** with an item ID or link. Supply Run opens directly to that item's sources and shows what remains after potential transfers, alongside available merchant and farming estimates. The planner uses your live bank count when the bank is open and a saved estimate otherwise. Use **Item locations** to return when you opened the plan from an item page.
 
 ### New in 0.90.0
 

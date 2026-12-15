@@ -4,7 +4,7 @@ M.file("pack",function()
   local char=MRFCharacter
   char.supplyRun=char.supplyRun or {catalog={}}
   local catalog=char.supplyRun.catalog
-  local view,selected,merchantOpen,confirmedDelete
+  local view,selected,merchantOpen,confirmedDelete,returnToItem
   local maxOffers,maxVendors=200,24
   local marker,markedButton,markedPage,markerUntil
   local defaultPageSize=10
@@ -179,11 +179,11 @@ M.file("pack",function()
     return true
   end
 
-  function M.supplyPlan(short,offers)
+  function M.supplyPlan(short,offers,liveBank)
     local plan,residual={},{}
     for id,n in pairs(short) do plan[id]={id=id,want=n,left=n,lines={}} end
     if M.active.home and M.transferPlan then
-      for _,row in ipairs(M.transferPlan(short)) do plan[row.id]=row end
+      for _,row in ipairs(M.transferPlan(short,liveBank)) do plan[row.id]=row end
     end
     for id,row in pairs(plan) do if row.left>0 then residual[id]=row.left end end
     local rates=M.active.home and M.active.meter and M.materialRates and M.materialRates(residual) or {}
@@ -244,6 +244,7 @@ M.file("pack",function()
     local short,unknown=M.packShortages()
     local current=v.tab<=3 and currentOffers() or {}
     local rows={}
+    v.back:SetText(v.tab==2 and returnToItem and "Item locations" or "Bag Desk")
     if v.tab==1 then
       for _,row in ipairs(M.supplyPlan(short,current)) do
         local title,link=item(row.id)
@@ -260,13 +261,17 @@ M.file("pack",function()
       return rows,"Supply Run    •    "..unknown.." targets with unknown counts","Saved stock may be stale. Open a merchant for current coin quotes."
     elseif v.tab==2 then
       if not selected then return {{"Choose a shortage","Open Checklist and click an item.",function() v.select(1) end}},"Item sources" end
-      local _,plans=M.supplyPlan(short,current)
-      local row=plans[selected]
       local title,link=item(selected)
-      if not row then return {{title,"No confirmed shortage now.",nil,nil,link=link}},"Item sources" end
-      rows[1]={title,"Short "..row.want.."    •    After saved stock "..row.left,nil,nil,link=link}
+      if not short[selected] then
+        return {{title,"No confirmed shortage now.",nil,nil,link=link}},"Item sources"
+      end
+      local liveBank=R(M.liveBankItems)
+      local _,plans=M.supplyPlan({[selected]=short[selected]},current,liveBank)
+      local row=plans[selected]
+      rows[1]={title,"Short "..row.want.."    •    Need "..row.left.." after transfers",nil,nil,link=link}
       if #row.lines>0 then
-        rows[#rows+1]={"Saved stock    •    "..(row.want-row.left).." items",row.lines[1],nil,table.concat(row.lines,"\n")}
+        rows[#rows+1]={(liveBank and "Transfer options" or "Saved stock").."    •    "..(row.want-row.left).." items",
+          row.lines[1],nil,table.concat(row.lines,"\n")}
       end
       if row.vendor then
         rows[#rows+1]={"Current merchant    •    "..money(row.vendor.cost),"Buy "..row.vendor.qty.." items in full bundles.",function() v.select(3) end}
@@ -280,7 +285,7 @@ M.file("pack",function()
         end
       end
       catalogOfferRows(rows,selected,row.left)
-      return rows,"Item sources","Hover saved stock for owners and dates. Saved merchants are historical."
+      return rows,"Item sources","Hover for sources. Alt stock and saved merchant quotes are snapshots."
     elseif v.tab==3 then
       for _,offer in ipairs(current) do
         local cost,qty=quote(offer,short[offer.id] or 0)
@@ -308,15 +313,28 @@ M.file("pack",function()
     end
   end
 
-  function M.supplyRunOpen(tab)
+  function M.supplyRunOpen(tab,id,onReturn)
+    if id then selected=id end
+    returnToItem=onReturn
     if not view then
       view=M.sheet("SupplyRun","MRF   /   Supply Run",{"Checklist","Item sources","Merchant","Catalog"},build)
-      M.btn(view.frame,277,489,100,"Bag Desk",go(M.packOpen))
+      view.back=M.btn(view.frame,277,489,100,"Bag Desk",function()
+        view.frame:Hide()
+        if view.tab==2 and returnToItem then
+          local back=returnToItem
+          returnToItem=nil
+          back()
+        else M.packOpen() end
+      end)
       M.btn(view.frame,386,489,100,"Save shop",record)
       M.btn(view.frame,493,489,100,"Refresh",view.refresh)
     end
     confirmedDelete=nil
     view.open(tab or 1)
+  end
+
+  function M.refreshSupplySources()
+    if view and view.tab==2 and selected and view.frame:IsVisible() then view.refresh() end
   end
 
   local events=CreateFrame("Frame")

@@ -134,9 +134,8 @@ M.file("home",function()
     return clean:gsub("[%c]",""):sub(1,60):lower()
   end
 
-  local function supplyTargetRow(v,id)
+  local function supplyTargetRow(v,id,target)
     local manual=M.packManualTarget(id)
-    local target=M.packTargets()[id]
     local note=manual and ("Manual target "..manual) or "No manual target"
     if target then
       local remaining=M.packGoalRemaining(id,target)
@@ -158,10 +157,11 @@ M.file("home",function()
     local id=locationItem
     local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
     name=name or ("Item #"..id)
+    local target=M.active.pack and M.packTargets()[id]
     if targetEdit and M.active.pack then
       return {
         {M.icon(icon)..name,"Back to item locations",function() targetEdit=nil; v.select(2) end,link=link},
-        supplyTargetRow(v,id),
+        supplyTargetRow(v,id,target),
         {"Manual supply target","Enter a quantity from 0 to 100,000. Use 0 to clear it."}
       },"Edit supply target","Provider targets still contribute to the effective Bag Desk goal."
     end
@@ -177,7 +177,12 @@ M.file("home",function()
       {"Your bank",countNote(bankCount,savedBank,saved and saved.bankTime),
         M.bankLocations and go(M.bankLocations,id),"Click for live slots while your bank is open."}
     }
-    if M.active.pack then rows[#rows+1]=supplyTargetRow(v,id) end
+    if M.active.pack then rows[#rows+1]=supplyTargetRow(v,id,target) end
+    local need=target and M.packGoalRemaining(id,target)
+    if need and need>0 then
+      rows[#rows+1]={"Plan shortage","Review stock, vendor prices and farm estimates for "..need.." remaining.",
+        go(M.supplyRunOpen,2,id,v.resume)}
+    end
     local owners={}
     for character,snapshot in pairs(roster) do
       if character~=player then

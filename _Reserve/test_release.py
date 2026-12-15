@@ -4783,3 +4783,53 @@ assert(targets[900]==25 and M.packManualTarget(900)==25)
 noPack90=boot('MRFCharacter={enabled={pack=false}}')
 noPack90.execute(ui7+"""cmd("where 900");assert(MRFPanelHub:IsShown() and not M.setPackTarget)""")
 print("0.90.0 item location goal editing, priority, provider fallback and Bag Desk interoperability passed.")
+
+
+source91=boot()
+source91.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+local carried,bank=2,1
+C_Container={
+  GetContainerNumSlots=function(bag) return (bag==0 or bag==-1) and 1 or 0 end,
+  GetContainerItemInfo=function(bag)
+    local n=bag==0 and carried or bank
+    if n>0 then return {itemID=910,stackCount=n,hyperlink="item:910"} end
+  end
+}
+C_Item.GetItemInfo=function(id) return "Stock "..id,"item:"..id end
+C_Item.GetItemCount=function(id) return id==910 and carried or 0 end
+M.altKey=function() return "Main-Realm" end
+local roster=MRFAccount.roster
+roster["Main-Realm"]={bank={[910]=5},bankTime="Saved bank date"}
+roster["Alt-Realm"]={items={[910]=2},bagTime="Saved alt date",when="Earlier"}
+roster["Alt-Other"]={items={[910]=40},bagTime="Other date",when="Earlier"}
+MRFCharacter.pack.targets[910]=10
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+cmd("where 910");tap("Plan shortage")
+local panel=MRFPanelSupplyRun
+assert(shown(panel,"Stock 910") and shown(panel,"Need 1 after transfers"))
+fire("BANKFRAME_OPENED")
+assert(shown(panel,"Need 5 after transfers") and shown(panel,"Live count"))
+bank=0;fire("PLAYERBANKSLOTS_CHANGED")
+assert(shown(panel,"Need 6 after transfers") and shown(panel,"Alt-Realm"))
+tap("Item locations")
+assert(shown(MRFPanelHub,"Stock 910") and shown(MRFPanelHub,"0 live"))
+MRFPanelHub:Hide()
+cmd("supply item |Hitem:910:0|h[Stock]|h")
+assert(shown(panel,"Need 6 after transfers"))
+fire("BANKFRAME_CLOSED");assert(shown(panel,"Need 1 after transfers"))
+carried=10;fire("BAG_UPDATE_DELAYED");assert(shown(panel,"No confirmed shortage now."))
+cmd("supply item 911");assert(shown(panel,"Stock 911") and shown(panel,"No confirmed shortage now."))
+""")
+print("0.91.0 shortage plan handoff, live bank precedence, realm scope and source refresh passed.")

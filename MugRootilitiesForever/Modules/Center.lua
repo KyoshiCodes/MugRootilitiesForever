@@ -37,6 +37,7 @@ M.file("home",function()
     if event=="BANKFRAME_OPENED" or event=="BANKFRAME_CLOSED" then bankOpen=event=="BANKFRAME_OPENED" end
     if bankMarker then bankMarker:Hide() end
     if M.refreshItemLocations then M.refreshItemLocations() end
+    if M.refreshSupplySources then M.refreshSupplySources() end
     if view and view.frame:IsVisible() and (view.tab==4 and transferMode=="priority" or view.tab==2 and (bankItem or bankPick)) then
       view.refresh()
     end
@@ -303,7 +304,7 @@ M.file("home",function()
     end
     return rows,"Equipped item levels    •    "..#list.." saved characters","Click to wishlist A's item. Item level alone does not predict a stat upgrade."
   end
-  function M.transferPlan(short)
+  function M.transferPlan(short,liveBank)
     local result={}
     local me=M.altKey()
     if not me then return result end
@@ -320,7 +321,8 @@ M.file("home",function()
           left=left-n
         end
       end
-      if roster[me] then allocate(me,roster[me].bank,roster[me].bankTime,"Bank") end
+      if liveBank then allocate(me,liveBank,"Live count","Bank")
+      elseif roster[me] then allocate(me,roster[me].bank,roster[me].bankTime,"Bank") end
       for _,k in ipairs(owners) do
         if k~=me and k:match("^[^-]+%-(.+)$")==realm then
           local s=roster[k]

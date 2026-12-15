@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.90.0 development package
+### 0.91.0 development package
+
+1. Search for an item with a supply shortage and choose Plan shortage. Check that Supply Run opens the correct item, then return to the same item page. Try the /mrf supply item command with a link.
+2. Compare the plan with the bank closed and open. If the open bank contains fewer items than the snapshot, verify the remaining shortage increases. Remove the last stack and verify live zero replaces the old snapshot.
+3. Check an item with no confirmed shortage and an item with saved alt stock. Verify shopping and farming estimates use the post-transfer amount when available. Check both themes.
+
+### 0.90.0 live package
 
 1. Find an item in /mrf where, open Supply target, and save a quantity. Check the shortage and verify the same target appears in Bag Desk Supplies and downstream stock checks.
 2. Right-click Supply target to toggle priority. Edit the quantity, use 0 to clear it, and try an invalid input. Check that clearing the manual quantity preserves any existing recipe or provider goal.
 3. Open an item from name search, edit a target, and return to the same search. Try with Bag Desk disabled and check both themes.
 
-### 0.89.0 live package
+### 0.89.0 regression checks
 
 1. Use /mrf where with part of an item name, including an item stored only in an alt bank. Check the bag and bank totals and click a result for details. Return to the same search, try an exact item link, and try a name that has no matches.
 2. Check a stale current-character bank snapshot against an open bank with fewer items or zero items. Refresh the name search and verify live data replaces the corresponding saved count while other characters keep their recorded counts.

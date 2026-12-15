@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.89.0 is live with a verified 0.88.0 backup. Keep 0.90.0 separate until requested.
+0.90.0 is live with a verified 0.89.0 backup. Keep 0.91.0 separate until requested.
+
+0.91.0 adds Plan shortage in Item Locations and /mrf supply item ID or link. Supply Run opens on the selected item and can return to the originating item view. Its source breakdown uses the open bank when readable and the existing current-character snapshot otherwise. Check bank, bag, shop update events and source estimates in both themes using TESTING.md.
 
 0.90.0 adds a Supply target row to /mrf where item details when Bag Desk is active. Click to edit the manual quantity or right-click to change shopping priority. Both panels use the same target setter. The item view shows the effective shortage and keeps imported goals when the user clears their manual target. Verify the editor, availability and both themes using TESTING.md.
 
