@@ -4165,3 +4165,72 @@ assert(MRFPanelDungeonTargets:IsShown() and shown("3 received in 2 records"))
 cmd("dungeon pickups 999");assert(shown("No retained pickups for this item"))
 """)
 print("0.79.0 dungeon pickup filters, exact link, source snapshot and receipt handoff passed.")
+
+
+transit80=boot("""
+MRFCharacter={transit={pinned="1411:Undercity"}}
+map80,combat80,time80=1411,false,55
+function GetServerTime() return time80 end
+function InCombatLockdown() return combat80 end
+C_Map={GetBestMapForUnit=function() return map80 end,
+  GetPlayerMapPosition=function() return {GetXY=function() return .508,.135 end} end}
+ticks80={}
+C_Timer.NewTicker=function(_,fn) ticks80[#ticks80+1]=fn;return {Cancel=function() end} end
+""")
+transit80.execute(ui7+"""
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local function tick()
+  for _,fn in ipairs(ticks80) do fn() end
+end
+local db=MRFCharacter.transit
+local hud=MRFTransitStrip
+local shift,alt=false,false
+function IsShiftKeyDown() return shift end
+function IsAltKeyDown() return alt end
+tick()
+assert(hud:IsShown() and shown(hud,"Undercity") and shown(hud,"Docked"))
+hud.scripts.OnMouseUp(hud,"RightButton")
+local panel=MRFPanelTransit
+assert(shown(panel,"Clear pinned departure"))
+local routed,saved=0,0
+M.route=function(id,x,y,name) assert(id==1411 and x==.508 and y==.135);routed=routed+1;return true end
+M.itinerarySave=function(stop) assert(stop.map==1411);saved=saved+1 end
+tap("Undercity")
+alt=true;tap("Undercity");alt=false
+tap("Undercity","RightButton")
+assert(routed==1 and saved==1 and db["1411:Undercity"])
+tap("Clear pinned departure")
+assert(not db.pinned and not hud:IsShown())
+tap("Nearby off");assert(hud:IsShown() and not shown(hud,"Pinned departure"))
+tap("Current map")
+shift=true;tap("Undercity")
+assert(db.pinned=="1411:Undercity")
+tap("Grom'gol");shift=false
+assert(db.pinned=="1411:Grom'gol, Stranglethorn Vale" and shown(hud,"Grom'gol"))
+map80=0
+tick();assert(hud:IsShown())
+combat80=true;tick();assert(not hud:IsShown())
+combat80=false;time80=nil;tick();assert(shown(hud,"Waiting for server clock"))
+time80=56
+cmd("transit pinned")
+tap("Clear pinned departure");assert(not hud:IsShown() and not db.pinned)
+map80=1411;tick();assert(hud:IsShown() and shown(hud,"Departures"))
+""")
+stale80=boot('MRFCharacter={transit={pinned="unknown",auto=false,["1411:Undercity"]=true}}')
+stale80.execute(ui7+"""
+assert(not MRFCharacter.transit.pinned and MRFCharacter.transit["1411:Undercity"])
+cmd("transit pinned");tap("No pinned departure")
+assert(MRFPanelTransit:IsShown())
+""")
+print("0.80.0 persisted transit pin, route modifiers, HUD priority and nearby fallback passed.")

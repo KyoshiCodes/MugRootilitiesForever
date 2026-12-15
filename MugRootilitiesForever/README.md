@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.79.0 · WoW Forever · interface 16001**
+**0.80.0 · WoW Forever · interface 16001**
+
+### New in 0.80.0
+
+Open **/mrf transit** and Shift-click a route to pin its arrival and departure estimates to the HUD, even away from the dock. The single pin is saved per character and takes priority over nearby departures. Right-click the HUD or run **/mrf transit pinned** to reopen the pinned route, get dock directions, or clear it. Estimates use the existing timetable and display its uncertainty. The HUD hides during combat.
 
 ### New in 0.79.0
 

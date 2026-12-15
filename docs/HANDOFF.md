@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.78.0 is live with a verified 0.77.0 backup. Keep 0.79.0 separate until requested.
+0.79.0 is live with a verified 0.78.0 backup. Keep 0.80.0 separate until requested.
+
+0.80.0 adds one per-character Transit pin. Shift-click a route to pin it. The estimate uses the existing timetable and overrides the nearby view until cleared. Right-click the HUD or run /mrf transit pinned to open the Pinned tab. Clearing it restores the Nearby setting. Verify route labels, estimate timing and the HUD editor in both themes using TESTING.md.
 
 0.79.0 filters dungeon pickup history by item ID or link and adds a shortcut from tracked records in Loot Receipt. Receipts keep the actual item link and a snapshot of the Wishlist source detail next to the separate received location. Older rows still render without the new fields. The existing 50-record cap covers all targets together. Verify personal loot chat parsing and both themes in the live client using TESTING.md.
 

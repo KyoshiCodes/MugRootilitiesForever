@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.79.0 development package
+### 0.80.0 development package
+
+1. Open /mrf transit, choose All routes, and Shift-click a boat or zeppelin while away from its dock. Verify the HUD identifies the route and updates arrival and departure estimates. Enter and leave combat, then /reload and check pin persistence.
+2. Right-click the HUD or use /mrf transit pinned. Confirm the route opens directions, then select Clear pinned departure. With Nearby enabled, check that the original dock countdown resumes when in range. Repeat with Nearby disabled.
+3. Confirm that right-click still favorites, Alt-click still saves a stop, and pinning a different route replaces the prior pin. Check both themes and the Departures visibility and position in the HUD editor.
+
+### 0.79.0 live package
 
 1. Save two items with dungeon sources. Pick up copies of both, including an item received somewhere other than its Wishlist dungeon. Run /mrf dungeon pickups and check that the actual location and saved source are distinct and the tooltip preserves the original item link.
 2. Right-click a pickup to isolate its item. Check the number of records and total quantity, open Loot Review and return to the same filter. Use All pickups to clear the filter and verify filtering by an item ID or pasted link.
 3. Open /mrf receipt and right-click the tracked item. Verify it opens the same filtered history, including after marking the item complete or removing it from Wishlist. Reload and check that old pickup records still appear.
 
-### 0.78.0 live package
+### 0.78.0 regression checks
 
 1. Save two items from the same boss, one from another boss, and one from a quest or trash source. Open /mrf dungeon sources and verify they group by dungeon and saved source. Check that a different dungeon with the same source label stays separate and the current dungeon appears first.
 2. Open a group with needed, owned, and completed items. Shift-click a target to toggle completion and verify group counts. Equip or move a target between bank and bags and check the visible group updates.
