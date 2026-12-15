@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.91.0 · WoW Forever · interface 16001**
+**0.92.0 · WoW Forever · interface 16001**
+
+### New in 0.92.0
+
+Run **/mrf hud watch** to toggle a watched-quest preview beneath the compact Field Dock. It shows up to three available quests with the pinned quest and ready turn-ins first. Click a quest to toggle its dock pin, or right-click to open the full watchlist. Fold the dock to hide the preview.
 
 ### New in 0.91.0
 

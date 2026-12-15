@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.90.0 is live with a verified 0.89.0 backup. Keep 0.91.0 separate until requested.
+0.91.0 is live with a verified 0.90.0 backup. Keep 0.92.0 separate until requested.
+
+0.92.0 adds /mrf hud watch, an opt-in preview of three currently readable watched quests below the compact Field Dock. The active dock pin and ready turn-ins sort first. Left-click toggles a quest pin and right-click opens the watchlist. The extension follows the existing expanded and combat visibility rules. Verify quest updates and layout in both themes using TESTING.md.
 
 0.91.0 adds Plan shortage in Item Locations and /mrf supply item ID or link. Supply Run opens on the selected item and can return to the originating item view. Its source breakdown uses the open bank when readable and the existing current-character snapshot otherwise. Check bank, bag, shop update events and source estimates in both themes using TESTING.md.
 

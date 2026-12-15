@@ -4833,3 +4833,56 @@ carried=10;fire("BAG_UPDATE_DELAYED");assert(shown(panel,"No confirmed shortage 
 cmd("supply item 911");assert(shown(panel,"Stock 911") and shown(panel,"No confirmed shortage now."))
 """)
 print("0.91.0 shortage plan handoff, live bank precedence, realm scope and source refresh passed.")
+
+
+dock92=boot("""
+MRFCharacter={questWatch={[921]="Bounty contract",[922]="Ready supplies",[923]="Scout patrol",[924]="Hidden objective",[925]="Far route"}}
+watch92={{921,"Bounty contract",0},{922,"Ready supplies",1},{923,"Scout patrol",0},{925,"Far route",0}}
+function GetNumQuestLogEntries() return #watch92 end
+function GetQuestLogTitle(i)
+  local r=watch92[i]
+  return r[2],20,nil,false,nil,r[3],nil,r[1]
+end
+C_QuestLog={GetQuestObjectives=function(id) return {{text="Test objective",finished=id==922}} end}
+combat92=false
+function InCombatLockdown() return combat92 end
+""")
+dock92.execute(ui7+"""
+fire("PLAYER_LOGIN")
+local dock=MRFFieldDock
+local function shown(text)
+  for i,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==dock then return i,f end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+cmd("hud compact")
+assert(dock.height==186 and not shown("Watched quests"))
+cmd("hud watch")
+assert(dock.height==284 and shown("Watched quests"))
+assert(shown("Ready supplies")<shown("Bounty contract") and shown("Far route") and not shown("Scout patrol"))
+assert(not shown("Hidden objective"))
+local _,bounty=shown("Bounty contract")
+bounty.parent.scripts.OnClick(bounty.parent,"LeftButton")
+assert(MRFCharacter.questPin==921 and shown("Bounty contract")<shown("Ready supplies"))
+bounty.parent.scripts.OnClick(bounty.parent,"RightButton")
+assert(MRFPanelQuests:IsShown())
+MRFPanelQuests:Hide()
+table.remove(watch92,1);fire("QUEST_TURNED_IN",921)
+assert(not MRFCharacter.questPin and not MRFCharacter.questWatch[921])
+combat92=true;fire("PLAYER_REGEN_DISABLED")
+assert(dock.height==32 and not shown("Watched quests"))
+combat92=false;fire("PLAYER_REGEN_ENABLED")
+assert(dock.height==284 and shown("Scout patrol") and not shown("Bounty contract"))
+cmd("hud watch");assert(dock.height==186 and not shown("Watched quests"))
+cmd("hud full");assert(dock.height==339)
+""")
+noQuest92=boot('MRFCharacter={enabled={quests=false},dock={watchQuests=true,open=true,compact=true}}')
+noQuest92.execute(ui7+"""fire("PLAYER_LOGIN");cmd("hud compact");assert(MRFFieldDock.height==186)""")
+print("0.92.0 compact watch preview, pin priority, combat folding and optional modules passed.")

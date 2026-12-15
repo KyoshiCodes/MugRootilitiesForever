@@ -85,20 +85,49 @@ M.file("quests",function()
     end
     return list
   end
-  local function lookup(id)
+  local function lookup(id,scanned)
     if not id then return end
     local i=read(q.GetLogIndexForQuestID or GetQuestLogIndexByID,id)
     local r=i and i>0 and entry(i)
     if r and r.id==id then return r end
-    for j=1,size() do
-      r=entry(j)
-      if r and r.id==id then return r end
+    if not scanned then
+      for j=1,size() do
+        r=entry(j)
+        if r and r.id==id then return r end
+      end
     end
     if read(q.IsOnQuest,id) then
       return {id=id,title=read(q.GetTitleForQuestID,id) or ("Quest #"..id),ready=read(q.IsComplete,id)}
     end
   end
   M.questLogEntry=lookup
+
+  function M.questWatchSnapshot()
+    local rows,seen={},{}
+    if not next(watch) then return rows end
+    local function add(r)
+      if not r or not watch[r.id] or seen[r.id] then return end
+      seen[r.id]=true
+      rows[#rows+1]=describe(r)
+    end
+    for i=1,size() do add(entry(i)) end
+    for id in pairs(watch) do
+      if not seen[id] then add(lookup(id,true)) end
+    end
+    table.sort(rows,function(a,b)
+      local function rank(r)
+        if r.id==db.questPin then return 0 end
+        if r.ready then return 1 end
+        if r.failed then return 3 end
+        return 2
+      end
+      local x,y=rank(a),rank(b)
+      if x~=y then return x<y end
+      if a.title~=b.title then return a.title<b.title end
+      return a.id<b.id
+    end)
+    return rows
+  end
 
   -- Only ready quests with a visible, non-start map pin can enter the turn-in route.
   local function turnInStop(row,zone,cache,planned)
@@ -264,6 +293,11 @@ M.file("quests",function()
     if id then page=1; M.dock("show") elseif M.updateDock then M.updateDock() end
     refresh()
   end
+  function M.pinWatchedQuest(id)
+    if blocked() or not watch[id] or not lookup(id) then return end
+    if db.questPin==id then pin(nil) else pin(id) end
+  end
+
   local function route(row)
     if blocked() or not row.data or not M.route then return end
     local r=lookup(row.data.id)

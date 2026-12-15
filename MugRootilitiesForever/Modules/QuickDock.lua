@@ -34,7 +34,34 @@ function M.compactDock(parent,db)
     return 1
   end
   local function tool(p,i) return tools[db.slots[p][i] or defaults[p][i]] end
-  local auto
+  local auto,watchHeader
+  local watchRows={}
+  local function drawWatch()
+    local height=154
+    local watched=db.watchQuests and M.active.quests and M.questWatchSnapshot()
+    watchHeader:SetShown(not not watched)
+    if watched then
+      height=height+26
+      watchHeader:SetText(("Watched quests    •    %d"):format(#watched))
+    end
+    for i,row in ipairs(watchRows) do
+      local quest=watched and watched[i]
+      row.quest=quest
+      row.button:SetShown(quest~=nil)
+      if quest then
+        local label=quest.ready and "|cff90d470Turn in|r" or quest.failed and "Failed"
+          or (quest.objectiveCount>0 and ("%d/%d"):format(quest.objectivesDone,quest.objectiveCount) or "Open")
+        local color=MRFCharacter.questPin==quest.id and "|cff39dcff"
+        row.title:SetText((color or "")..quest.title..(color and "|r" or ""))
+        row.status:SetText(label)
+        height=height+24
+      end
+    end
+    panel:SetHeight(height)
+    if panel:IsVisible() then parent:SetHeight(32+height) end
+    return height
+  end
+
   local function draw()
     auto:SetText(db.page and "Auto" or "|cffb5ed78Auto|r")
     local p=context()
@@ -54,6 +81,7 @@ function M.compactDock(parent,db)
       b:SetText(M.icon(M.byID[t[2]].icon,13)..t[1])
       b:SetEnabled(not not M.active[t[2]])
     end
+    return drawWatch()
   end
   for i,title in ipairs(profiles) do
     tabs[i]=M.btn(panel,8+(i-1)*99,30,96,title,function() db.page=i; draw() end)
@@ -70,6 +98,35 @@ function M.compactDock(parent,db)
   auto=M.btn(panel,8,119,96,"Auto",function() db.page=nil; draw() end)
   M.btn(panel,107,119,96,"Full dock",function() M.dock("full") end)
   M.btn(panel,206,119,96,"Configure",function() M.dockSettings() end)
+  watchHeader=M.btn(panel,8,150,294,"Watched quests",function()
+    if not R(InCombatLockdown) then M.actions.quests("Watched") end
+  end)
+  watchHeader:Hide()
+  for i=1,3 do
+    local button=M.control(panel)
+    button:SetPoint("TOPLEFT",8,-(176+(i-1)*24))
+    button:SetSize(294,22)
+    button:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    local row={button=button,title=M.flat(button,7,5,222,"GameFontHighlightSmall"),
+      status=M.flat(button,234,5,54,"GameFontHighlightSmall")}
+    row.status:SetJustifyH("RIGHT")
+    watchRows[i]=row
+    button:Hide()
+    button:SetScript("OnClick",function(_,mouse)
+      if R(InCombatLockdown) or not row.quest then return end
+      if mouse=="RightButton" then M.actions.quests("Watched")
+      else M.pinWatchedQuest(row.quest.id); drawWatch() end
+    end)
+    button:SetScript("OnEnter",function()
+      if not row.quest then return end
+      GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+      GameTooltip:SetText(row.quest.title)
+      GameTooltip:AddLine(row.quest.next,1,1,1,true)
+      GameTooltip:AddLine("Click to toggle the dock pin. Right-click for the watchlist.",.7,.9,1,true)
+      GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  end
   local elapsed=0
   panel:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt
@@ -85,6 +142,13 @@ function M.compactDock(parent,db)
         db.slots[p][i]=(n-1+(mouse=="RightButton" and -1 or 1))%#tools+1
         draw()
       end}
+    end
+    if M.active.quests then
+      rows[8]={db.watchQuests and "Watched quests on dock    •    On" or "Watched quests on dock    •    Off",
+        "Show up to three watched quests below the compact shortcuts.",function()
+          db.watchQuests=not db.watchQuests or nil
+          draw()
+        end}
     end
     rows[7]={db.collapse and "Fold after launching a tool" or "Keep dock open after launching","Click to change this for all three pages.",function() db.collapse=not db.collapse end}
     return rows,"Compact dock    •    "..profiles[p].."    •    Six shortcuts","Click to cycle forward, right-click to go back. Auto follows battlegrounds, then active farms."

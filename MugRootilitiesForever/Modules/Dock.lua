@@ -133,14 +133,17 @@ M.file("hud",function()
     local small=db.compact~=false
     body:SetShown(not not open and not small)
     compact:SetShown(not not open and small)
-    if open and small then paintCompact() end
-    f:SetHeight(open and (small and 186 or 339) or 32)
+    local compactHeight=open and small and paintCompact()
+    f:SetHeight(open and (small and 32+compactHeight or 339) or 32)
     fold:SetText(open and "MRF -" or "MRF +")
     refresh()
   end
   function M.dock(arg)
     if arg=="compact" then db.compact=true; db.open=true; db.hidden=false
     elseif arg=="full" then db.compact=false; db.open=true; db.hidden=false
+    elseif arg=="watch" and M.active.quests then
+      db.watchQuests=not db.watchQuests or nil
+      if db.watchQuests then db.compact,db.open,db.hidden=true,true,false end
     elseif arg=="reset" then db.x,db.y,db.hidden,db.open=nil,nil,nil,false; place()
     elseif arg=="hide" then db.hidden=true
     elseif arg=="show" then db.hidden=false
@@ -163,7 +166,8 @@ M.file("hud",function()
   end)
   head:RegisterForClicks("LeftButtonUp","RightButtonUp")
   head:SetScript("OnClick",function(_,button)
-    if button=="RightButton" and M.active.quests and not combat() then M.action("quests")
+    if button=="RightButton" and M.active.quests and not combat() then
+      if M.read(IsShiftKeyDown) then M.actions.quests("Watched") else M.action("quests") end
     else M.actions.hud() end
   end)
   head:SetScript("OnEnter",function(self)
@@ -175,7 +179,7 @@ M.file("hud",function()
     end
     if M.active.quests then
       GameTooltip:AddLine(M.questStats(),.3,.9,1,true)
-      GameTooltip:AddLine("Right-click for Quest Desk.",1,1,1)
+      GameTooltip:AddLine("Right-click for Quest Desk. Shift-right-click for watched quests.",1,1,1,true)
     end
     GameTooltip:AddLine("Level progress  •  Free general slots  •  Lowest durability",1,1,1)
     GameTooltip:AddLine("Click to fold or expand. Shift-drag to move.",.7,.9,1)

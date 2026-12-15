@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.91.0 development package
+### 0.92.0 development package
+
+1. Watch at least four quests, including a ready turn-in, then run /mrf hud watch. Verify that only three available quests appear, with the current pin and ready quests first. Check objective updates and open the full watchlist.
+2. Click a row to pin or unpin it. Turn it in and confirm the preview refreshes. Fold, enter combat, leave combat, and reopen the dock. Check that the compact height follows the row count.
+3. Toggle the preview off, verify the original compact shortcuts and Full dock still work, and reload with the preview enabled. Check both themes.
+
+### 0.91.0 live package
 
 1. Search for an item with a supply shortage and choose Plan shortage. Check that Supply Run opens the correct item, then return to the same item page. Try the /mrf supply item command with a link.
 2. Compare the plan with the bank closed and open. If the open bank contains fewer items than the snapshot, verify the remaining shortage increases. Remove the last stack and verify live zero replaces the old snapshot.
 3. Check an item with no confirmed shortage and an item with saved alt stock. Verify shopping and farming estimates use the post-transfer amount when available. Check both themes.
 
-### 0.90.0 live package
+### 0.90.0 regression checks
 
 1. Find an item in /mrf where, open Supply target, and save a quantity. Check the shortage and verify the same target appears in Bag Desk Supplies and downstream stock checks.
 2. Right-click Supply target to toggle priority. Edit the quantity, use 0 to clear it, and try an invalid input. Check that clearing the manual quantity preserves any existing recipe or provider goal.
