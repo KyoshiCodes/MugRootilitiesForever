@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.72.0 · WoW Forever · interface 16001**
+**0.73.0 · WoW Forever · interface 16001**
+
+### New in 0.73.0
+
+Open **/mrf bank pick** while your bank is open. The live pick list matches all confirmed priority shortages to bank stacks in one scan. It shows how many to take from each slot, stops allocating once an item’s goal is covered, and labels locked stacks separately. Carried counts and bank changes refresh the list.
+
+Click a stack to highlight it, or **Shift-click** to keep the list open while it highlights. The current character’s bank source in Priority transfers also links to this list.
 
 ### New in 0.72.0
 

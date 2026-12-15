@@ -7,7 +7,7 @@ M.file("home",function()
   db.cards=db.cards or {}
   local view,bankOpen,who,compare
   local transferMode,transferSource,transferReturn
-  local bankItem,bankReturn,bankMarker
+  local bankItem,bankPick,bankReturn,bankMarker
   local function go(fn,...)
     local args={...}
     return function() view.frame:Hide(); fn(unpack(args)) end
@@ -36,7 +36,7 @@ M.file("home",function()
   events:SetScript("OnEvent",function(_,event)
     if event=="BANKFRAME_OPENED" or event=="BANKFRAME_CLOSED" then bankOpen=event=="BANKFRAME_OPENED" end
     if bankMarker then bankMarker:Hide() end
-    if view and view.frame:IsVisible() and (view.tab==4 and transferMode=="priority" or view.tab==2 and bankItem) then
+    if view and view.frame:IsVisible() and (view.tab==4 and transferMode=="priority" or view.tab==2 and (bankItem or bankPick)) then
       view.refresh()
     end
   end)
@@ -106,7 +106,7 @@ M.file("home",function()
     end
   end
 
-  local function markBankSlot(id,loc,label,main)
+  local function markBankSlot(id,loc,label,main,keepOpen)
     if not bankOpen or R(InCombatLockdown) then M.say("Open your bank outside combat to locate the item."); return end
     if bankMarker then bankMarker:Hide() end
     local found,_,link=R(M.containerSlotInfo,C_Container or {},loc.bag,loc.slot)
@@ -130,23 +130,31 @@ M.file("home",function()
       end
     end)
     bankMarker:Show()
-    view.frame:Hide()
+    if not keepOpen then view.frame:Hide() end
     M.say(label..".")
   end
 
   local function openBankItem(id,from)
-    bankItem,bankReturn=id,from
+    bankItem,bankPick,bankReturn=id,nil,from
     view.select(2)
+  end
+
+  local function openBankPick(from)
+    bankItem,bankPick,bankReturn=nil,true,from
+    view.select(2)
+  end
+
+  local function bankBack(v,label)
+    return {bankReturn==4 and "Back to priority transfers" or "Back to bank snapshot",label,function()
+      local tab=bankReturn or 2
+      bankItem,bankPick,bankReturn=nil,nil,nil
+      v.select(tab)
+    end}
   end
 
   local function bankLocations(v)
     local id=bankItem
-    local rows={{bankReturn==4 and "Back to priority transfers" or "Back to bank snapshot",
-      item(id),function()
-        local tab=bankReturn or 2
-        bankItem,bankReturn=nil,nil
-        v.select(tab)
-      end}}
+    local rows={bankBack(v,item(id))}
     local title="Live bank locations    •    "..item(id)
     if not bankOpen or R(InCombatLockdown) then
       rows[2]={"Open your bank outside combat","Live slots are available only while your bank is open."}
@@ -167,7 +175,75 @@ M.file("home",function()
     return rows,title.."    •    "..(totals[id] or 0).." found","Click a stack to highlight its bank slot."
   end
 
+  local function priorityShortages()
+    local short,unknown={},0
+    if M.active.pack then
+      local targets=M.packTargets()
+      for id in pairs(M.shoppingPriorities()) do
+        local target=targets[id]
+        if target then
+          local need=M.packGoalRemaining(id,target)
+          if need==nil then unknown=unknown+1
+          elseif need>0 then short[id]=need end
+        end
+      end
+    end
+    return short,unknown
+  end
+
+  local function bankPickRows(v)
+    local title="Live bank pick list"
+    local rows={bankBack(v,"Pick up priority supplies from this character's bank.")}
+    if not M.active.pack then
+      rows[2]={"Enable Bag Desk","Bag Desk provides carried counts and supply targets."}
+      return rows,title
+    end
+    if not bankOpen or R(InCombatLockdown) then
+      rows[2]={"Open your bank outside combat","The pick list uses current bank slots."}
+      return rows,title
+    end
+    local needed,unknown=priorityShortages()
+    local counts=unknown>0 and ("    •    "..unknown.." bag counts to check") or ""
+    if not next(needed) then
+      rows[2]={"No confirmed priority shortages","Set supply goals and mark priority items in Bag Desk."}
+      return rows,title..counts
+    end
+    local containers,first=bankContainers()
+    local totals,locations=R(M.scanContainers,containers,needed)
+    if not totals or not locations then
+      rows[2]={"Bank data unavailable","Wait for the bank to finish loading, then refresh."}
+      return rows,title..counts
+    end
+
+    local locked={}
+    for _,loc in ipairs(locations) do
+      if loc.locked then locked[#locked+1]=loc
+      else
+        local take=math.min(needed[loc.id],loc.count)
+        if take>0 then
+          needed[loc.id]=needed[loc.id]-take
+          local label=slotLabel(loc,containers,first)
+          rows[#rows+1]={M.icon(loc.icon)..item(loc.id).."    •    Take "..take,label.."    •    Stack of "..loc.count,
+            function() markBankSlot(loc.id,loc,label,containers[1],R(IsShiftKeyDown)) end,
+            "Click to highlight the slot. Shift-click keeps this list open.",link=loc.link}
+        end
+      end
+    end
+    for _,loc in ipairs(locked) do
+      if needed[loc.id]>0 then
+        rows[#rows+1]={M.icon(loc.icon)..item(loc.id).."    •    Locked",
+          slotLabel(loc,containers,first).."    •    Stack of "..loc.count,link=loc.link}
+      end
+    end
+    local stillShort=0
+    for _,left in pairs(needed) do if left>0 then stillShort=stillShort+1 end end
+    if #rows==1 then rows[2]={"No matching bank stacks","Check the saved transfer list for other sources."} end
+    return rows,title.."    •    "..stillShort.." still short after bank"..counts,
+      "Pick quantities are capped at the shortage. Shift-click to outline with the list open."
+  end
+
   local function bank(v)
+    if bankPick then return bankPickRows(v) end
     if bankItem then return bankLocations(v) end
     local list=keys("bank")
     if not who or not roster[who] or not roster[who].bank then who=list[1] end
@@ -188,6 +264,9 @@ M.file("home",function()
           action,action and "Click to see current bank locations."}
       end
       if #ids==0 then rows[3]={"No items recorded","Check the bank pane and scan again if necessary."} end
+    end
+    if bankOpen and M.active.pack then
+      table.insert(rows,2,{"Live bank pick list","See bank slots for all priority shortages.",function() openBankPick() end})
     end
     return rows,"Character bank    •    "..#list.." saved","Manual snapshot only. Forget the character under Alts to clear its stored data."
   end
@@ -263,16 +342,7 @@ M.file("home",function()
       rows[2]={"Enable Bag Desk","Read carried counts and supply goals to build a pick list."}
       return rows,title
     end
-    local short,unknown={},0
-    local targets=M.packTargets()
-    for id in pairs(M.shoppingPriorities()) do
-      local target=targets[id]
-      if target then
-        local need=M.packGoalRemaining(id,target)
-        if need==nil then unknown=unknown+1
-        elseif need>0 then short[id]=need end
-      end
-    end
+    local short,unknown=priorityShortages()
     local groups,uncovered={},{}
     for _,plan in ipairs(M.transferPlan(short)) do
       for _,source in ipairs(plan.sources or {}) do
@@ -300,6 +370,10 @@ M.file("home",function()
         or isUncovered and "Uncovered priority supplies" or "Saved source no longer needed"
       rows[1]={"Back to transfer sources",label,function() transferSource=nil; v.page=1 end}
       local live=group and group.kind=="Bank" and group.name==M.altKey()
+      if live and bankOpen then
+        rows[#rows+1]={"Live bank pick list","Find all priority shortages in the open bank.",function() openBankPick(4) end}
+      end
+      local firstItem=#rows+1
       for _,line in ipairs(lines or {}) do
         local note=group and ("Pick up "..line.qty.."    •    Saved "..group.stamp) or ("Still need "..line.qty)
         local action=isUncovered and M.active.meter and M.routesOpen and go(M.routesOpen,{[line.id]=line.qty}) or nil
@@ -309,7 +383,9 @@ M.file("home",function()
         end
         rows[#rows+1]={item(line.id),note,action,nil,link="item:"..line.id}
       end
-      if #rows==1 then rows[2]={"No remaining items here","Return to the sources to review updated quantities."} end
+      if #rows<firstItem then
+        rows[#rows+1]={"No remaining items here","Return to the sources to review updated quantities."}
+      end
       return rows,title,isUncovered and "Click an uncovered item for saved farm options when Session Meter is enabled."
         or "Verify the saved stock on that character before moving items."
     end
@@ -389,7 +465,7 @@ M.file("home",function()
   end
   function M.centerOpen(i,mode,onReturn)
     transferMode,transferSource,transferReturn=mode,nil,onReturn
-    bankItem,bankReturn=nil,nil
+    bankItem,bankPick,bankReturn=nil,nil,nil
     if not view then
       view=M.sheet("Center","MRF   /   Operations center",titles,build)
       view.layout=M.btn(view.frame,16,52,112,"Edit cards",function()
@@ -404,6 +480,11 @@ M.file("home",function()
       M.btn(view.frame,490,489,101,"Refresh",view.refresh)
     end
     view.open(i or 1)
+  end
+
+  function M.bankPriorityPick()
+    M.centerOpen(2)
+    openBankPick()
   end
 
   function M.bankLocations(id)

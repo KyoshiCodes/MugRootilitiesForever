@@ -3788,3 +3788,52 @@ combat=true;fire("PLAYER_REGEN_DISABLED")
 assert(shown("Open your bank outside combat") and not shown("2 found") and pickups==0)
 """)
 print("0.72.0 bank slot coordinates, native and ElvUI highlights and stale slot checks passed.")
+
+bankPick=boot('MRFCharacter={tripShoppingHUD={priorities={[80]=true,[81]=true,[82]=true}}}')
+bankPick.execute(ui7+"""
+local function shown(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+local shift,reads=false,0
+function IsShiftKeyDown() return shift end
+function GetNumBankSlots() return 1 end
+BANK_CONTAINER=-1
+local carried={[80]=2,[81]=0,[83]=0}
+C_Item.GetItemCount=function(id) return carried[id] end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+MRFCharacter.pack.targets={[80]=7,[81]=2,[82]=1,[83]=9}
+local main={{itemID=80,stackCount=2,hyperlink="item:80"},{itemID=81,stackCount=2,hyperlink="item:81",isLocked=true}}
+local bag={{itemID=80,stackCount=7,hyperlink="item:80"},{itemID=83,stackCount=9,hyperlink="item:83"}}
+C_Container.GetContainerNumSlots=function(id) return (id==-1 or id==5) and 2 or 0 end
+C_Container.GetContainerItemInfo=function(id,slot)
+  reads=reads+1
+  return id==-1 and main[slot] or id==5 and bag[slot] or nil
+end
+C_Container.PickupContainerItem=function() error("Pick list must not move items") end
+cmd("bank pick");assert(shown("Open your bank outside combat") and reads==0)
+fire("BANKFRAME_OPENED")
+assert(reads==4 and shown("Item 80    •    Take 2") and shown("Item 80    •    Take 3"))
+assert(shown("Item 81    •    Locked") and shown("1 still short after bank") and shown("1 bag counts to check"))
+assert(not shown("Item 83"))
+BankFrame=CreateFrame("Frame","BankFrame",UIParent)
+BankFrameItem1=CreateFrame("Button","BankFrameItem1",BankFrame)
+BankFrameItem1.GetID=function() return 1 end
+shift=true;tap("Item 80    •    Take 2");shift=false
+assert(MRFBankItemMarker:IsShown() and MRFPanelCenter:IsVisible())
+main[1]=nil;carried[80]=4
+fire("PLAYERBANKSLOTS_CHANGED")
+assert(not MRFBankItemMarker:IsShown() and not shown("Take 2") and shown("Take 3"))
+carried[80]=7; main[2].isLocked=false
+fire("BAG_UPDATE_DELAYED")
+assert(not shown("Item 80") and shown("Item 81    •    Take 2") and shown("0 still short after bank"))
+local roster=MRFAccount.roster
+M.altKey=function() return "Main-Realm" end
+roster["Main-Realm"]={when="Saved",bankTime="Earlier",bank={[81]=2}}
+cmd("priority transfers");tap("Main-Realm");tap("Live bank pick list")
+assert(shown("Live bank pick list") and shown("Item 81    •    Take 2"))
+tap("Back to priority transfers");assert(shown("Pick up 2") and shown("Back to transfer sources"))
+""")
+print("0.73.0 live batch bank lookup, quantity caps, locked stacks and kept-open highlights passed.")

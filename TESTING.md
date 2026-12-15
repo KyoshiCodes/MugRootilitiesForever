@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.72.0 development package
+### 0.73.0 development package
+
+1. Set priority shortages for several items across the main bank and bank bags. Open /mrf bank pick and confirm suggested quantities are capped at each shortage, including when an item spans two stacks. Check a locked stack and an unreadable carried count.
+2. Highlight a stack with Shift-click, then pick up the suggested quantity manually. Verify both the marker and quantities update correctly. Try the default bank and ElvUI.
+3. Open the list from your current bank source in Priority transfers and return to the same source. Check behavior with the bank closed, Dashboard or Bag Desk disabled, and both themes.
+
+### 0.72.0 live package
 
 1. Put stacks of an item in the main bank and a bank bag. With the default bank UI, open /mrf bank find ITEM_ID, verify both counts and coordinates, and click a visible stack. Repeat with ElvUI.
 2. Click a stack on a hidden bank bag or tab, then open the bag and try again. Move or replace a stack while the outline is showing, and test bank close and combat. Verify the highlight clears and no item moves on click.
 3. Open the lookup from your current character’s Priority transfers bank pick list and return to the same source. Verify an alt bank entry stays a saved estimate, and check both themes.
 
-### 0.71.0 live package
+### 0.71.0 regression checks
 
 1. Record stock in your current bank and the bags and bank of a same-realm alt. Mark a shortage that spans those sources. From Bag Desk Priorities, open Priority transfers. Check each source, its saved timestamp, the requested quantities and the uncovered amount.
 2. Move part of the stock to your bags manually. Verify the pick list updates and stops asking for covered quantities. Try Refresh bank snapshot while the bank is open and check that the source details update.

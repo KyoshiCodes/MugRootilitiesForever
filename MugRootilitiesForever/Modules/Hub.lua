@@ -20,10 +20,11 @@ M.file("home",function()
     if name and realm and realm~="" then return name.."-"..realm end
   end
   M.altKey=key
-  local function containers(ids,onlyID)
+  local function containers(ids,selection)
     local api=C_Container or {}
     if not (api.GetContainerItemInfo or GetContainerItemInfo) then return end
-    local items,locations={},onlyID and {} or nil
+    local wanted=type(selection)=="table" and selection or selection and {[selection]=true}
+    local items,locations={},wanted and {} or nil
     for i,bag in ipairs(ids) do
       local slots=R(api.GetContainerNumSlots or GetContainerNumSlots,bag)
       if not slots or (i==1 and slots==0) then return end
@@ -34,8 +35,8 @@ M.file("home",function()
         if id then
           if type(id)~="number" or type(n)~="number" then return end
           items[id]=(items[id] or 0)+n
-          if id==onlyID then
-            locations[#locations+1]={bag=bag,slot=slot,count=n,link=link,icon=icon,locked=locked}
+          if wanted and wanted[id] then
+            locations[#locations+1]={id=id,bag=bag,slot=slot,count=n,link=link,icon=icon,locked=locked}
           end
         end
       end
