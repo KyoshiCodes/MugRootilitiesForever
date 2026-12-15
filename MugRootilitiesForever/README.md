@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.70.0 · WoW Forever · interface 16001**
+**0.71.0 · WoW Forever · interface 16001**
+
+### New in 0.71.0
+
+Open **Priority transfers** from Bag Desk’s **Priorities** tab or run **/mrf priority transfers**. The pick list groups confirmed shortages by the bank or alt bags where stock was recorded. Open a source to see item quantities and the snapshot timestamp. The list updates as your carried counts change.
+
+**Uncovered priority supplies** shows the remaining quantities after saved stock. If your bank is open, use **Refresh bank snapshot** to update that character’s counts before making a transfer.
 
 ### New in 0.70.0
 

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.70.0 development package
+### 0.71.0 development package
+
+1. Record stock in your current bank and the bags and bank of a same-realm alt. Mark a shortage that spans those sources. From Bag Desk Priorities, open Priority transfers. Check each source, its saved timestamp, the requested quantities and the uncovered amount.
+2. Move part of the stock to your bags manually. Verify the pick list updates and stops asking for covered quantities. Try Refresh bank snapshot while the bank is open and check that the source details update.
+3. Open the view with Session Meter disabled, check that unreadable counts are reported, and verify Back to Bag Desk and both themes.
+
+### 0.70.0 live package
 
 1. Shift-click goals from Bag Desk Materials and Supplies, including an item tracked in Fieldbook and with a larger shopping target. In /mrf bag priorities, verify its current shortage uses the largest target. Test a filled goal, an unreadable bag count and a marked item without a target.
 2. With saved bank or alt stock, verify the estimate and its tooltip before opening Priority errands. Check that vendor suggestions and Trip Shopping use the same priorities. Click for bag locations and right-click an uncovered shortage for saved farm suggestions.
 3. Disable Dashboard while keeping Bag Desk enabled. Check that priorities can still be edited. Reload to verify persistence and try the layout in both themes.
 
-### 0.69.0 live package
+### 0.69.0 regression checks
 
 1. On the active trip, save a nearby quest, a distant priority vendor, and a vendor with a priority goal whose count is unknown. Open /mrf trip priority. Check the confirmed shortage, the goal that needs checking, and the priority-only map.
 2. Cycle Route order to Priority first. Compare the map and the Shortest Path launch order, including a quest sharing the priority vendor's coordinates. Verify that Include checks governs uncertain-only destinations.

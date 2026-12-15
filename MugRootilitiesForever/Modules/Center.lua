@@ -6,6 +6,7 @@ M.file("home",function()
   local db=c.hub
   db.cards=db.cards or {}
   local view,bankOpen,who,compare
+  local transferMode,transferSource,transferReturn
   local function go(fn,...)
     local args={...}
     return function() view.frame:Hide(); fn(unpack(args)) end
@@ -26,7 +27,11 @@ M.file("home",function()
   local events=CreateFrame("Frame")
   events:RegisterEvent("BANKFRAME_OPENED")
   events:RegisterEvent("BANKFRAME_CLOSED")
-  events:SetScript("OnEvent",function(_,event) bankOpen=event=="BANKFRAME_OPENED" end)
+  events:RegisterEvent("BAG_UPDATE_DELAYED")
+  events:SetScript("OnEvent",function(_,event)
+    if event~="BAG_UPDATE_DELAYED" then bankOpen=event=="BANKFRAME_OPENED" end
+    if view and view.frame:IsVisible() and view.tab==4 and transferMode=="priority" then view.refresh() end
+  end)
   function M.captureBank()
     if not bankOpen or R(InCombatLockdown) then return end
     local main=BANK_CONTAINER or (Enum and Enum.BagIndex and Enum.BagIndex.Characterbanktab) or -1
@@ -114,11 +119,12 @@ M.file("home",function()
     local owners=keys("when")
     for id,want in pairs(short) do
       local left=want
-      local lines={}
+      local lines,sources={},{}
       local function allocate(k,counts,stamp,kind)
         local n=math.min(left,counts and counts[id] or 0)
         if n>0 then
           lines[#lines+1]=k.."   "..kind.." ×"..n.."   "..(stamp or "?")
+          sources[#sources+1]={owner=k,kind=kind,qty=n,stamp=stamp or "Unknown date"}
           left=left-n
         end
       end
@@ -130,14 +136,105 @@ M.file("home",function()
           allocate(k,s.bank,s.bankTime,"Bank")
         end
       end
-      result[#result+1]={id=id,want=want,left=left,lines=lines}
+      result[#result+1]={id=id,want=want,left=left,lines=lines,sources=sources}
     end
     table.sort(result,function(a,b) return a.id<b.id end)
     return result
   end
+  local function transferSwitch(v)
+    local mode=transferMode=="priority" and "Priority supplies" or "Crafting supplies"
+    return {"Transfer plan    •    "..mode,"Click to switch between crafting and priority supply shortages.",function()
+      transferMode=transferMode~="priority" and "priority" or nil
+      transferSource=nil
+      v.page=1
+    end}
+  end
+
+  local function priorityTransfers(v)
+    local rows={transferSwitch(v)}
+    local title="Priority transfers"
+    if not M.active.pack then
+      rows[2]={"Enable Bag Desk","Read carried counts and supply goals to build a pick list."}
+      return rows,title
+    end
+    local short,unknown={},0
+    local targets=M.packTargets()
+    for id in pairs(M.shoppingPriorities()) do
+      local target=targets[id]
+      if target then
+        local need=M.packGoalRemaining(id,target)
+        if need==nil then unknown=unknown+1
+        elseif need>0 then short[id]=need end
+      end
+    end
+    local groups,uncovered={},{}
+    for _,plan in ipairs(M.transferPlan(short)) do
+      for _,source in ipairs(plan.sources or {}) do
+        local key=source.owner.."|"..source.kind
+        local group=groups[key]
+        if not group then
+          group={name=source.owner,kind=source.kind,stamp=source.stamp,lines={},total=0}
+          groups[key]=group
+        end
+        group.lines[#group.lines+1]={id=plan.id,qty=source.qty}
+        group.total=group.total+source.qty
+      end
+      short[plan.id]=plan.left
+    end
+    for id,qty in pairs(short) do
+      if qty>0 then uncovered[#uncovered+1]={id=id,qty=qty} end
+    end
+    table.sort(uncovered,function(a,b) return a.id<b.id end)
+
+    if transferSource then
+      local group=groups[transferSource]
+      local isUncovered=transferSource=="uncovered"
+      local lines=isUncovered and uncovered or group and group.lines
+      local label=group and (group.name.."    •    "..group.kind)
+        or isUncovered and "Uncovered priority supplies" or "Saved source no longer needed"
+      rows[1]={"Back to transfer sources",label,function() transferSource=nil; v.page=1 end}
+      for _,line in ipairs(lines or {}) do
+        local note=group and ("Pick up "..line.qty.."    •    Saved "..group.stamp) or ("Still need "..line.qty)
+        local action=isUncovered and M.active.meter and M.routesOpen and go(M.routesOpen,{[line.id]=line.qty}) or nil
+        rows[#rows+1]={item(line.id),note,action,nil,link="item:"..line.id}
+      end
+      if #rows==1 then rows[2]={"No remaining items here","Return to the sources to review updated quantities."} end
+      return rows,title,isUncovered and "Click an uncovered item for saved farm options when Session Meter is enabled."
+        or "Verify the saved stock on that character before moving items."
+    end
+
+    local current=M.altKey()
+    local keys={}
+    for key in pairs(groups) do keys[#keys+1]=key end
+    table.sort(keys,function(a,b)
+      local x,y=groups[a],groups[b]
+      if (x.name==current)~=(y.name==current) then return x.name==current end
+      if x.name~=y.name then return x.name<y.name end
+      return x.kind<y.kind
+    end)
+    for _,key in ipairs(keys) do
+      local group=groups[key]
+      rows[#rows+1]={group.name.."    •    "..group.kind,
+        ("%d item types    •    %d units    •    Saved %s"):format(#group.lines,group.total,group.stamp),
+        function() transferSource=key; v.page=1 end}
+    end
+    if #uncovered>0 then
+      rows[#rows+1]={"Uncovered priority supplies",#uncovered.." item types with units left to source.",
+        function() transferSource="uncovered"; v.page=1 end}
+    end
+    if #keys==0 and #uncovered==0 then rows[#rows+1]={"No confirmed priority shortages","Use Bag Desk to review your priority goals."} end
+    if bankOpen then
+      rows[#rows+1]={"Refresh bank snapshot","Read this character's open bank and bags.",function()
+        if not M.captureBank() then M.say("Open the bank outside combat and wait for items to load.") end
+      end}
+    end
+    if transferReturn then rows[#rows+1]={"Back to Bag Desk","Review all priority goals.",go(transferReturn)} end
+    return rows,title.."    •    "..unknown.." bag counts to check","Saved stock is a snapshot. Check the source before moving items."
+  end
+
   local function transfers(v)
     local _,short,_,_,unknown,skipped=M.deskStock(db.base)
-    local rows={{db.base and "Base ingredients" or "Direct ingredients","Click to switch. Right-click for shopping targets.",function(mouse)
+    local rows={transferSwitch(v),{db.base and "Base ingredients" or "Direct ingredients","Click to switch. Right-click for shopping targets.",function(mouse)
       if mouse=="RightButton" then go(M.craftOpen,4)() else db.base=not db.base; v.page=1 end
     end}}
     for _,r in ipairs(M.transferPlan(short)) do
@@ -146,7 +243,7 @@ M.file("home",function()
           if r.left>0 then go(M.routesOpen,{[r.id]=r.left})() else go(M.hubOpen,2)() end
         end,table.concat(r.lines,"\n").."\nCheck stock dates, faction and binding before moving items.",progress=1-r.left/r.want}
     end
-    if #rows==1 then rows[2]={"No confirmed shortages","Check /mrf stock for missing data and quantities."} end
+    if #rows==2 then rows[3]={"No confirmed shortages","Check /mrf stock for missing data and quantities."} end
     return rows,"Same realm    •    "..unknown.." unknown counts or prices    •    "..skipped.." skipped plans",
       "Hover for the pick list. Saved stock can be stale. Nothing moves automatically."
   end
@@ -170,12 +267,17 @@ M.file("home",function()
     v.edit=false
     if t==2 then return bank(v) end
     if t==3 then return gear(v) end
-    local dep=({[4]="meter",[5]="pvp",[7]="plan"})[t]
+    if t==4 and transferMode=="priority" then return priorityTransfers(v) end
+    if t==4 and not M.active.meter then
+      return {transferSwitch(v),{"Enable Session Meter","Open Modules to enable crafting transfers.",go(M.toggle)}},"Transfers"
+    end
+    local dep=({[5]="pvp",[7]="plan"})[t]
     if dep and not M.active[dep] then return {{"Enable "..M.byID[dep].title,"Open Modules.",go(M.toggle)}},"Optional module" end
     if t==4 then return transfers(v) end
     return M.reportRows(v,go)
   end
-  function M.centerOpen(i)
+  function M.centerOpen(i,mode,onReturn)
+    transferMode,transferSource,transferReturn=mode,nil,onReturn
     if not view then
       view=M.sheet("Center","MRF   /   Operations center",titles,build)
       view.layout=M.btn(view.frame,16,52,112,"Edit cards",function()

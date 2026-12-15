@@ -268,6 +268,12 @@ M.file("pack",function()
     if #rows==0 then
       rows[1]={"No matching priorities","Shift-click a Materials or Supplies goal to prioritize it."}
     end
+    if M.active.home and M.centerOpen then
+      rows[#rows+1]={"Priority transfers","Group recorded bank and alt stock into a pick list.",function()
+        view.frame:Hide()
+        M.centerOpen(4,"priority",function() reload(); view.resume() end)
+      end}
+    end
     local title=("%d short    •    %d to check    •    %d ready    •    %d without a target"):format(
       short,check,ready,untracked)
     return rows,title,"Bank and alt counts are saved snapshots. Shift-click an item to remove its priority."

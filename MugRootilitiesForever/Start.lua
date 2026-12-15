@@ -22,6 +22,7 @@ local function command(msg)
   if reviewTabs[arg] and M.active.home then M.reviewOpen(reviewTabs[arg]); return end
   local centerTabs={center=1,bank=2,loadouts=3,transfers=4,recap=5,heat=6,hunts=7}
   if centerTabs[arg] and M.active.home then M.centerOpen(centerTabs[arg]); return end
+  if arg=="priority transfers" and M.active.home then M.centerOpen(4,"priority"); return end
   local hubTabs={hub=1,alts=1,inventory=2,trades=3,timeline=4,wishlist=5,harvest=6,yields=7}
   if hubTabs[arg] and M.active.home then M.hubOpen(hubTabs[arg]); return end
   local deskTabs={today=1,upgrades=2,war=3,circuit=4,stock=5,market=6}

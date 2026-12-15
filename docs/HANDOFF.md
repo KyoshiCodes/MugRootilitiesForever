@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.69.0 is live with a verified 0.68.0 backup. Keep 0.70.0 separate until requested.
+0.70.0 is live with a verified 0.69.0 backup. Keep 0.71.0 separate until requested.
+
+0.71.0 adds /mrf priority transfers and a Bag Desk link to Operations Center Transfers. It uses typed allocations from the existing same-realm transfer planner while preserving its tooltip lines for older callers. Priority transfer rows group confirmed shortages by character and saved storage, with source drill-down, timestamps and an uncovered list. An open current bank can be rescanned on demand. Bag events refresh carried shortages. Verify real bank snapshots, manual withdrawals, and both themes with TESTING.md.
 
 0.70.0 adds Bag Desk Priorities and /mrf bag priorities. It reads the shared item priorities from the existing per-character SavedVariables, independent of Dashboard state. It uses the largest tracked target, carried-bag counts, and optional saved transfer estimates. Materials and Supplies use Shift-click to toggle priority. Priority errands opens Errands with the priority filter enabled. Validate live bag and saved-stock behavior and both themes with TESTING.md.
 

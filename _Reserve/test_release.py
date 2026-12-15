@@ -3676,3 +3676,59 @@ cmd("bag priorities");tap("Item 80")
 assert(not M.shoppingPriority(80) and MRFPanelPack:IsShown())
 """)
 print("0.70.0 shared Bag Desk priorities, carried counts, transfer estimates and Errands handoff passed.")
+
+priorityTransfers=boot('MRFCharacter={tripShoppingHUD={priorities={[80]=true,[81]=true,[82]=true}}}')
+priorityTransfers.execute(ui7+"""
+local function shown(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+local counts={[80]=2,[81]=0,[83]=0}
+C_Item.GetItemCount=function(id) return counts[id] end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+M.altKey=function() return "Main-Realm" end
+M.scanPack=function() return {items={},used=0,slots=20,uncached=0} end
+MRFCharacter.pack.targets={[80]=12,[81]=3,[82]=5,[83]=2}
+local roster=MRFAccount.roster
+roster["Main-Realm"]={when="Today",bankTime="Main scan",bank={[80]=3,[81]=3}}
+roster["Alt-Realm"]={when="Yesterday",bagTime="Alt bag scan",bankTime="Alt bank scan",items={[80]=2},bank={[80]=1}}
+roster["Other-Elsewhere"]={when="Yesterday",bankTime="Remote scan",bank={[80]=100}}
+local allocations=M.transferPlan({[80]=10})
+assert(#allocations==1 and allocations[1].left==4 and #allocations[1].sources==3)
+assert(allocations[1].sources[1].owner=="Main-Realm" and allocations[1].sources[2].kind=="Bags")
+cmd("bag priorities");tap("Priority transfers")
+assert(shown("Priority transfers") and shown("1 bag counts to check"))
+assert(shown("Main-Realm")<shown("Alt-Realm"))
+assert(not shown("Other-Elsewhere") and shown("Uncovered priority supplies"))
+tap("Main-Realm")
+assert(shown("Pick up 3") and shown("Main scan") and shown("Item 81") and not shown("Item 83"))
+counts[81]=3;fire("BAG_UPDATE_DELAYED")
+assert(shown("Item 80") and not shown("Item 81"))
+tap("Back to transfer sources");tap("Alt-Realm    •    Bags")
+assert(shown("Pick up 2") and shown("Alt bag scan"))
+local farm
+M.routesOpen=function(shortage) farm=shortage end
+tap("Back to transfer sources");tap("Uncovered priority supplies")
+assert(shown("Still need 4"))
+tap("Item 80");assert(farm[80]==4)
+cmd("bag priorities");tap("Priority transfers")
+fire("BANKFRAME_OPENED")
+local refreshed=false
+M.captureBank=function() refreshed=true;roster["Main-Realm"].bankTime="New scan";return "Main-Realm" end
+tap("Refresh bank snapshot");assert(refreshed and shown("New scan"))
+tap("Back to Bag Desk");assert(MRFPanelPack:IsShown() and shown("Short 10 of 12"))
+cmd("priority transfers")
+tap("Transfer plan");assert(shown("Crafting supplies"))
+tap("Transfer plan");assert(shown("Priority supplies"))
+""")
+noMeterTransfers=boot('MRFCharacter={enabled={meter=false},tripShoppingHUD={priorities={[80]=true}}}')
+noMeterTransfers.execute(ui7+"""
+C_Item.GetItemCount=function() return 0 end
+MRFCharacter.pack.targets[80]=5
+M.altKey=function() return nil end
+cmd("priority transfers");tap("Uncovered priority supplies");tap("Back to transfer sources")
+assert(MRFPanelCenter:IsVisible())
+""")
+print("0.71.0 priority transfer pick lists, same-realm snapshots, live quantities and return navigation passed.")
