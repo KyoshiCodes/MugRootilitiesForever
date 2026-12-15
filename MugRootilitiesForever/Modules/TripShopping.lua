@@ -142,6 +142,21 @@ M.file("home",function()
     M.say("This item has no matching live quote to locate.")
   end
 
+  function M.shoppingPriority(id) return priorities[id] end
+
+  function M.shoppingPriorityCount(shopping)
+    local count=0
+    for id in pairs(shopping or {}) do
+      if priorities[id] then count=count+1 end
+    end
+    return count
+  end
+
+  function M.toggleShoppingPriority(id)
+    priorities[id]=not priorities[id] or nil
+    M.refreshTripShopping()
+  end
+
   local function shoppingTitle(row,compact)
     local mark=compact and "|cffffd477*|r  " or "|cffffd477[Priority]|r    "
     return (priorities[row.id] and mark or "")..row.title
@@ -150,8 +165,7 @@ M.file("home",function()
   local function shoppingClick(stop,row)
     return function(mouse)
       if mouse=="RightButton" then
-        priorities[row.id]=not priorities[row.id] or nil
-        M.refreshTripShopping()
+        M.toggleShoppingPriority(row.id)
       elseif row.index then locate(stop,row.id) end
     end
   end
@@ -473,7 +487,10 @@ M.file("home",function()
       if stop.shopping then
         local count,cost=totals(stop.shopping)
         total=total+cost
-        rows[#rows+1]={M.icon(133784)..stop.name,("%d %s    •    %s saved    •    %s"):format(count,count==1 and "item" or "items",coin(cost),stop.zone),
+        local priority=M.shoppingPriorityCount(stop.shopping)
+        local note=("%d %s    •    %s saved    •    %s"):format(count,count==1 and "item" or "items",coin(cost),stop.zone)
+        if priority>0 then note=priority.." priority    •    "..note end
+        rows[#rows+1]={M.icon(133784)..stop.name,note,
           function() selected=stop; v.select(2) end}
       end
     end

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.67.0 development package
+### 0.68.0 development package
+
+1. In Errands → Supplies, Shift-click an item to set priority. Switch to Priority only, then Stage priority. Verify that ordinary items at the same vendor stay unstaged. Switch back to All supplies and confirm the merchant preview and Trip Shopping list show the priority count.
+2. Stage a quest and a priority vendor with one itinerary slot left. Toggle Order in Route. Check that the vendor is first on both the list and map, then add the trip and confirm the quest stays staged. Verify the order of existing stops.
+3. Test Shift-click with no saved quote, priority changes at a planned merchant, and the layout in both themes.
+
+### 0.67.0 live package
 
 1. Open a saved merchant checklist before visiting. Right-click a higher-cost item to prioritize it. Open Budget at the merchant and use a cap that fits that item or several cheaper items. Verify the priority receives first consideration and can be removed with another right-click.
 2. Mark a goal that is out of stock or over budget. Confirm it stays visible, consumes no coin, and other goals can still fit. Check that a priority carries to another merchant and persists after reload.
 3. Enable Merchant HUD and Budget preview. Compare the compact rows with Budget, then click the header, fold the HUD, and switch Budget preview off. Verify the result in both themes.
 
-### 0.66.0 live package
+### 0.66.0 regression checks
 
 1. At a planned vendor, open /mrf trip shopping budget with three goals at different prices, including a multi-unit bundle. Set a cap below the quoted total. Verify the preview uses complete bundles, fits the cheapest goals first, and shows the right subtotal and remainder.
 2. Set the cap above carried coin, then spend money or buy one planned item manually. Confirm the preview updates as money and bag counts change. Check a zero cap, invalid input, Clear cap, and persistence after reload.

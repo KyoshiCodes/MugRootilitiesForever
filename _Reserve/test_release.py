@@ -3517,3 +3517,52 @@ cmd("trip shopping hud");tap("Budget preview")
 assert(not shown("2 fit",hud) and shown("4 left",hud))
 """)
 print("0.67.0 persistent shopping priorities, unaffordable fallbacks and shared merchant HUD budget passed.")
+
+priorityErrands=boot()
+priorityErrands.execute(ui7+"""
+local function shown(text)
+  for i,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+GetCoinTextureString=nil
+local shift=false
+function IsShiftKeyDown() return shift end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+local point={name="Turn-in",map=1,x=.1,y=.2,zone="City",questID=23}
+local vendor={name="Priority vendor",map=1,x=.5,y=.5,zone="City",offers={
+  {id=80,name="Item 80",price=10,bundle=1,left=-1},{id=81,name="Item 81",price=20,bundle=1,left=-1}}}
+M.readyQuestTurnIns=function() return {{id=23,title=point.name,stop=point,near=true}} end
+M.packShortages=function() return {},0 end
+M.supplyPlan=function() return {{id=80,left=2},{id=81,left=2},{id=82,left=1}} end
+M.supplyMerchants=function() return {vendor} end
+for i=1,11 do assert(M.itinerarySave({name="Existing "..i,map=1,x=.2,y=.3})) end
+cmd("errands");tap("Supplies")
+shift=true;tap("Item 80");tap("Item 82");shift=false
+assert(M.shoppingPriority(80) and M.shoppingPriority(82) and not next(MRFCharacter.errandDraft.stops))
+tap("All supplies")
+assert(shown("Item 80") and shown("Item 82") and not shown("Item 81"))
+tap("Stage priority")
+local key="vendor:1:Priority vendor:0.50000:0.50000"
+local draft=MRFCharacter.errandDraft
+assert(draft.stops[key].items[80] and not draft.stops[key].items[81])
+tap("Item 80");assert(not draft.stops[key])
+tap("Item 80");assert(draft.stops[key].items[80] and not draft.stops[key].items[81])
+tap("Turn-ins");tap("Turn-in");tap("Route")
+assert(shown("1. Turn-in") and shown("2. Priority vendor"))
+assert(shown("1 priority vendor") and shown("Staged supply estimate: 20c"))
+tap("Order")
+assert(shown("1. Priority vendor") and shown("2. Turn-in"))
+local pins
+M.drawMap=function(data) pins=data;return true end
+tap("Map staged")
+assert(pins[1].r.name=="Priority vendor" and pins[2].r.name=="Turn-in")
+cmd("errands route");tap("Add to trip")
+local list=M.itineraryCurrent()
+assert(#list==12 and list[1].name=="Existing 1" and list[12].shopping[80] and not list[12].shopping[81])
+assert(draft.priorityFirst and draft.stops["quest:23"] and not draft.stops[key])
+cmd("trip shopping")
+assert(shown("1 priority") and shown("Priority vendor"))
+""")
+print("0.68.0 priority toggles, scoped staging and route order across map and itinerary passed.")

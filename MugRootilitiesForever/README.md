@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.67.0 · WoW Forever · interface 16001**
+**0.68.0 · WoW Forever · interface 16001**
+
+### New in 0.68.0
+
+In **Errands → Supplies**, Shift-click a shortage to toggle the same priority used by the merchant budget. Switch to **Priority only** and click **Stage priority** to stage just the quoted priority items, even when a merchant sells other supplies. **Errands → Route** and **Trip Shopping → Trip list** label the stops that cover priority items.
+
+Use **Order** in the staged Route to put priority vendors first. The preview, map and itinerary save use that order when you have limited space. Saved stops keep their existing order.
 
 ### New in 0.67.0
 

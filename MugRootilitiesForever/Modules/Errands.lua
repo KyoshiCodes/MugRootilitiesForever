@@ -95,7 +95,7 @@ M.file("home",function()
   end
 
   local function selected(data)
-    local points,matched,unavailable={},{},{}
+    local points,ordinary,matched,unavailable={},{},{},{}
     for _,entry in ipairs(data.points) do
       local record=staged[entry.key]
       local ready=record and entry
@@ -107,10 +107,13 @@ M.file("home",function()
         if ready.count==0 then ready=nil end
       end
       if ready then
-        points[#points+1]=ready
+        ready.priorityCount=M.shoppingPriorityCount(ready.point.shopping)
+        local bucket=draft.priorityFirst and ready.priorityCount==0 and ordinary or points
+        bucket[#bucket+1]=ready
         matched[entry.key]=true
       end
     end
+    for _,entry in ipairs(ordinary) do points[#points+1]=entry end
     for key,record in pairs(staged) do
       if not matched[key] then unavailable[#unavailable+1]={key=key,record=record} end
     end
@@ -222,17 +225,27 @@ M.file("home",function()
     return filter==1 or filter==2 and entry.near or filter==3 and entry.pick
   end
 
+  local function supplyClick(row,handler)
+    return function(mouse)
+      if mouse~="RightButton" and R(IsShiftKeyDown) then M.toggleShoppingPriority(row.id)
+      elseif handler then handler(mouse) end
+    end
+  end
+
   local function stageCandidates(data,tab,filter)
     local candidates={}
     if tab==2 then
       for _,entry in ipairs(data.quests) do
         local stop=data.questStops[entry.id]
-        if stop and not staged[stop.key] and visibleQuest(entry,filter) then candidates[#candidates+1]=stop end
+        if stop and not staged[stop.key] and visibleQuest(entry,filter) then candidates[#candidates+1]={stop=stop} end
       end
     elseif tab==3 then
       for _,stop in pairs(data.vendors) do
         for id in pairs(stop.point.shopping) do
-          if not isStaged(stop,id) then candidates[#candidates+1]=stop; break end
+          if not isStaged(stop,id) and (not draft.priorityOnly or M.shoppingPriority(id)) then
+            candidates[#candidates+1]={stop=stop,id=draft.priorityOnly and id or nil}
+            if not draft.priorityOnly then break end
+          end
         end
       end
     end
@@ -245,7 +258,8 @@ M.file("home",function()
     for i,entry in ipairs(chosen) do
       local point=entry.point
       pins[i]={r={map=point.map,x=point.x,y=point.y,zone=point.zone,name=point.name,
-        layer=point.shopping and "S" or "Q",detail=entry.note.."    •    "..directions(point)}}
+        layer=point.shopping and "S" or "Q",detail=entry.note.."    •    "..directions(point)..
+          (entry.priorityCount>0 and ("    •    "..entry.priorityCount.." priority") or "")}}
     end
     if #pins>0 and M.drawMap(pins) then view.frame:Hide() end
   end
@@ -277,8 +291,12 @@ M.file("home",function()
     local travel=M.active.travel and M.itineraryPreview
     v.questFilter:SetText(questFilters[filter])
     v.questFilter:SetShown(v.tab==2 and not not M.active.quests)
+    v.supplyFilter:SetShown(v.tab==3)
+    v.supplyFilter:SetText(draft.priorityOnly and "Priority only" or "All supplies")
+    v.order:SetShown(route)
+    v.order:SetText(draft.priorityFirst and "Priority" or "Order")
     v.stage:SetShown(v.tab==2 or v.tab==3)
-    v.stage:SetText(v.tab==2 and "Stage filtered" or "Stage vendors")
+    v.stage:SetText(v.tab==2 and "Stage filtered" or draft.priorityOnly and "Stage priority" or "Stage vendors")
     v.stage:SetEnabled(#stageCandidates(data,v.tab,filter)>0)
     v.queue:SetShown(route and not not travel)
     v.trip:SetShown(route and not not travel)
@@ -327,42 +345,57 @@ M.file("home",function()
       footer="Click a mapped turn-in to stage it. Right-click for directions."
     elseif v.tab==3 then
       for _,row in ipairs(data.supplies) do
-        local rec=row.errand
-        local n,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,row.id)
-        local offer=rec and rec.offer
-        local label=mark(rec and isStaged(rec.stop,row.id))..M.icon(icon or (offer and offer.icon))..
-          (n or (offer and offer.name) or ("Item #"..row.id))
-        local note,handler,tip
-        if rec then
-          note=("Need %d after transfers    •    %s    •    %s for %d"):format(row.left,rec.stop.point.name,coin(rec.cost),rec.qty)
-          handler=function(mouse)
-            if mouse=="RightButton" then M.navigateStop(rec.stop.point)
-            elseif isStaged(rec.stop,row.id) then act(rec.stop,mouse)
-            else stage(rec.stop) end
+        local priority=M.shoppingPriority(row.id)
+        if not draft.priorityOnly or priority then
+          local rec=row.errand
+          local n,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,row.id)
+          local offer=rec and rec.offer
+          local label=mark(rec and isStaged(rec.stop,row.id))..M.icon(icon or (offer and offer.icon))..
+            (priority and "|cffffd477[Priority]|r    " or "")..(n or (offer and offer.name) or ("Item #"..row.id))
+          local note,handler,tip
+          if rec then
+            note=("Need %d after transfers    •    %s    •    %s for %d"):format(row.left,rec.stop.point.name,coin(rec.cost),rec.qty)
+            handler=function(mouse)
+              if mouse=="RightButton" then M.navigateStop(rec.stop.point)
+              elseif draft.priorityOnly then
+                if isStaged(rec.stop,row.id) then
+                  local record=staged[rec.stop.key]
+                  if not record.items then stage(rec.stop) end
+                  record.items[row.id]=nil
+                  if not next(record.items) then staged[rec.stop.key]=nil end
+                else stage(rec.stop,row.id) end
+              elseif isStaged(rec.stop,row.id) then act(rec.stop,mouse)
+              else stage(rec.stop) end
+            end
+            tip="Saved vendor estimate. Verify price and availability when you arrive. Click to stage. Right-click for directions."
+          elseif row.left==0 then
+            note="Covered by recorded bank or alt stock    •    "..row.want.." to move"
+          elseif M.active.meter and M.routesOpen then
+            note="Need "..row.left.." after transfers    •    "..(row.farm and ("Recorded farm ~"..row.farm.minutes.." min") or "No qualifying saved merchant")
+            handler=open(M.routesOpen,{[row.id]=row.left})
+          else
+            note="Need "..row.left.." after transfers    •    No qualifying saved merchant"
           end
-          tip="Saved vendor estimate. Verify price and availability when you arrive. Click to stage. Right-click for directions."
-        elseif row.left==0 then
-          note="Covered by recorded bank or alt stock    •    "..row.want.." to move"
-        elseif M.active.meter and M.routesOpen then
-          note="Need "..row.left.." after transfers    •    "..(row.farm and ("Recorded farm ~"..row.farm.minutes.." min") or "No qualifying saved merchant")
-          handler=open(M.routesOpen,{[row.id]=row.left})
-        else
-          note="Need "..row.left.." after transfers    •    No qualifying saved merchant"
+          rows[#rows+1]={label,note,supplyClick(row,handler),(tip or note).."\nShift-click to toggle shopping priority.",link=link}
         end
-        rows[#rows+1]={label,note,handler,tip,link=link}
+      end
+      if #rows==0 and draft.priorityOnly then
+        rows[1]={"No priority shortages","Switch to All supplies and Shift-click an item to prioritize it."}
       end
       if M.active.pack and M.supplyRunOpen then
         rows[#rows+1]={"Supply Run","Record visited merchants and review transfer options.",open(M.supplyRunOpen)}
       end
-      footer="Vendor estimates use saved stock and prices. Offers on this map take priority."
+      footer="Shift-click to prioritize an item. Vendor quotes use saved stock and prices."
     elseif v.tab==5 then
       rows=tripRows(v,chosen)
       footer="Choose where to save staged errands. The active trip stays selected for navigation."
     else
-      local cost,vendors=0,0
+      local cost,vendors,priorityStops=0,0,0
       for _,entry in ipairs(chosen) do
         if entry.cost then cost=cost+entry.cost; vendors=vendors+1 end
+        if entry.priorityCount>0 then priorityStops=priorityStops+1 end
       end
+      if priorityStops>0 then top=top.."    •    "..priorityStops..(priorityStops==1 and " priority vendor" or " priority vendors") end
       local plan=travel and M.itineraryPreview(routePoints(chosen),draft.destination)
       v.queue:SetEnabled(not not (plan and plan.added+plan.existing>0))
       if plan or #chosen>0 then
@@ -379,6 +412,7 @@ M.file("home",function()
       end
       for i,entry in ipairs(chosen) do
         local note=entry.note or "Quest turn-in"
+        if entry.priorityCount>0 then note=entry.priorityCount.." priority    •    "..note end
         local missing=0
         for id in pairs(staged[entry.key].items or {}) do
           if not entry.point.shopping[id] then missing=missing+1 end
@@ -428,14 +462,29 @@ M.file("home",function()
         view.page=1
         view.refresh()
       end)
-      view.stage=M.btn(view.frame,382,489,102,"Stage filtered",function()
-        for _,entry in ipairs(stageCandidates(snapshot(),view.tab,questFilter())) do stage(entry) end
+      view.stage=M.btn(view.frame,382,489,100,"Stage filtered",function()
+        for _,entry in ipairs(stageCandidates(snapshot(),view.tab,questFilter())) do stage(entry.stop,entry.id) end
         view.refresh()
       end)
-      view.queue=M.btn(view.frame,276,489,76,"Add to trip",queue)
-      view.trip=M.btn(view.frame,355,489,76,"Choose trip",function() view.select(5) end)
-      view.map=M.btn(view.frame,434,489,76,"Map staged",mapStaged)
-      M.btn(view.frame,513,489,77,"Refresh",view.refresh)
+      view.queue=M.btn(view.frame,276,489,67,"Add to trip",queue)
+      view.trip=M.btn(view.frame,346,489,68,"Choose trip",function() view.select(5) end)
+      view.map=M.btn(view.frame,417,489,66,"Map staged",mapStaged)
+      view.supplyFilter=M.btn(view.frame,276,489,102,"All supplies",function()
+        draft.priorityOnly=not draft.priorityOnly or nil
+        view.select(3)
+      end)
+      view.order=M.btn(view.frame,542,489,48,"Order",function()
+        draft.priorityFirst=not draft.priorityFirst or nil
+        view.select(4)
+      end)
+      view.order:SetScript("OnEnter",function(button)
+        GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+        GameTooltip:SetText(draft.priorityFirst and "Priority vendors first" or "Default stop order")
+        GameTooltip:AddLine("Click to change the order of staged stops before adding them to the itinerary.",1,1,1,true)
+        GameTooltip:Show()
+      end)
+      view.order:SetScript("OnLeave",function() GameTooltip:Hide() end)
+      M.btn(view.frame,486,489,53,"Refresh",view.refresh)
     end
     view.open(tab)
   end

@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.66.0 is live with a verified 0.65.0 backup. Keep 0.67.0 separate until requested.
+0.67.0 is live with a verified 0.66.0 backup. Keep 0.68.0 separate until requested.
+
+0.68.0 connects Errands to the shopping priority table. Shift-click a supply shortage to change its priority, and Priority only restricts Stage priority to matching quoted item IDs. Route and Trip Shopping label priority vendors. Errands Order optionally puts priority vendor stops first in the staged preview, map and itinerary save without reordering existing stops. Verify merchant-group staging, capacity and both themes with TESTING.md.
 
 0.67.0 adds per-character item priorities to Trip Shopping. Right-click item rows in Merchant, Quote review or Budget to toggle priority. Budget uses a shared plan for the full panel and optional Merchant HUD Budget preview, checking priority items first and ordering within each group by full bundle quote. Unavailable or unaffordable goals stay visible and consume no budget. The HUD opens Budget when the preview option is enabled. Verify persistence, merchant HUD behavior and both themes with TESTING.md.
 
