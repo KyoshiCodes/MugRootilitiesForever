@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.72.0 is live with a verified 0.71.0 backup. Keep 0.73.0 separate until requested.
+0.73.0 is live with a verified 0.72.0 backup. Keep 0.74.0 separate until requested.
+
+0.74.0 adds sampled targeting duration and observed casts or channels in PvP Watch. Casting attackers are listed first when enabled. The HUD shows one cast line and keeps level/class details, the pressure threshold and aura warnings. The radar also shows current cast context. Casts only indicate what a player targeting you is casting, with no inference about the spell destination. Bank lookup accepts item links. The [December 15 update review](ADDON-REVIEW-0.74.md) covers 16 families, including 214 OneForAll recipe rows that need in-game comparison before refreshing the existing catalog.
 
 0.73.0 adds /mrf bank pick and links from the Bank panel and current-character transfer source. The lookup uses a single multi-item bank scan for confirmed priority shortages and allocates in slot order. Locked stacks do not reduce the suggested quantities. Shift-click highlights while keeping the panel open. Verify bag/slot changes, current bank display and both themes with TESTING.md.
 

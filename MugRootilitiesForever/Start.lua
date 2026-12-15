@@ -24,8 +24,12 @@ local function command(msg)
   if centerTabs[arg] and M.active.home then M.centerOpen(centerTabs[arg]); return end
   if arg=="priority transfers" and M.active.home then M.centerOpen(4,"priority"); return end
   if arg=="bank pick" and M.active.home then M.bankPriorityPick(); return end
-  local bankID=arg:match("^bank find%s+(%d+)$")
-  if bankID and M.active.home then M.bankLocations(tonumber(bankID)); return end
+  local bankQuery=arg:match("^bank find%s+(.+)$")
+  if bankQuery and M.active.home then
+    local bankID=bankQuery:match("^(%d+)$") or bankQuery:match("^item:(%d+)[%d:%-]*$")
+      or bankQuery:match("|hitem:(%d+)[:|]")
+    M.bankLocations(tonumber(bankID)); return
+  end
   local hubTabs={hub=1,alts=1,inventory=2,trades=3,timeline=4,wishlist=5,harvest=6,yields=7}
   if hubTabs[arg] and M.active.home then M.hubOpen(hubTabs[arg]); return end
   local deskTabs={today=1,upgrades=2,war=3,circuit=4,stock=5,market=6}

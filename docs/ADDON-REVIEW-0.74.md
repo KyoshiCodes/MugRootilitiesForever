@@ -1,0 +1,26 @@
+# December 15 addon update and consolidation review
+
+The live scan matched 16 package families in the 8:34 a.m. ET install batch. They occupy 35 folders because OpenXP includes navigation and locale folders and DBM includes several modules. All 188 manifest-bearing folders from the previous inventory were still present. None of the updated folders reported a missing third-party required dependency. The comparison uses local manifests, modification times, release notes and source. Runtime behavior and which addons are enabled still require a client check.
+
+| Package | Previous → installed | MRF effect and reuse |
+| --- | --- | --- |
+| BigWigs Forever | v12.1.6 → v12.1.7 | Changes Onyxia timers. MRF Dungeon Prep is independent. Keep encounter timers with BigWigs and check for duplicate Onyxia alerts if also using DBM. |
+| DBM family | Core 12.1.29 → 12.1.30 | Changes compound-token filtering and Forever trash-alert defaults. MRF PvP Watch reads client units directly. Compare alert overlap in dungeons; do not duplicate the timer engine. The batch also touched the Brawlers and VPVEM folders. |
+| ForeverCore | 1.18.10 → 1.18.11 | Published local notes describe simulator improvements. MRF has no direct ForeverCore calls. Verify the Shortest Path integration in game. |
+| Forever Dungeon Journal | 3.0.9 → 3.0.10 | GetItemSource, OpenItemSource, LocalizeDungeonName and the /dj handler are present. Retest a boss drop and its saved Wishlist source. Continue using the installed journal for sources. |
+| HunterGod | 1.11.6 → 1.12.0 | No MRF runtime integration. Compare its current hunter reminders against MRF Hunter on the same character before borrowing a new reminder. |
+| Leatrix Maps | 1.60.42 → 1.60.43 | Local notes document new dungeon/zone map entries and POI draw order. No required MRF hooks. Retest MRF pins around quest icons. The separate POI visibility control is a candidate for the MRF overlay. |
+| Leatrix Plus | 1.60.42 → 1.60.43 | Local notes document gathering skill requirements in tooltips and expanded junk exclusions. No MRF runtime calls. Gathering requirements could be useful in the farming planner. Keep sale automation outside MRF's read-only vendor review. |
+| LFG Forever | 3.8.0 → 3.9.0 | Adds defeated-boss markers/filters and recent raid allies. Dungeon Prep still calls the LFG shortcut. Reuse the stock window for group selection and lockout-aware filters. |
+| OneForAll | 6.15.0 → 6.16.1 | OpenTab remains present. Six profession files contain material changes affecting MRF's pinned catalog. Review the data differences below before refreshing the bundle. Transport landmarks still match the workspace copy on non-comment lines. |
+| OpenXP family | 2.1.0 → 2.1.1 | The saved guide schema and OPENXP slash handler remain present. The old MRF GetStep probe still has no matching exported waypoint function in the inspected source. Check saved progress and use OpenXP's navigation for guide waypoints. |
+| Overlord | 2.8.6 → 2.9.0 | Local source includes war-horn shortcuts and combat-reload handling. MRF does not import or transmit Overlord events. Reload continuity is a useful idea for local fight records; keep faction and guild data with Overlord. |
+| QuestieDB | 1.1.14 → 1.1.15 | Item API declarations for GetAllIds and npcDrops remain, and packaged Forever quest XP and source corrections can flow through existing lookups. Rebuild the Drop Explorer index and verify a known NPC, then check Hunter Forever spawn notes. |
+| RareScanner | 1.60.1.21 → 1.60.1.22 | Separate discovery and rare alerts. No required MRF integration. Keep notifications in the provider unless a distinct farming requirement emerges. |
+| Sentinel Hunter Tools | 1.7.79 → 1.7.80 | The local changelog fixes Lone Wolf pet warnings and Improved Tracking reminders. MRF Hunter already checks Lone Wolf for pet care. Test both talent states side by side before adding another reminder. |
+| Shortest Path Forever | 1.59.3 → 1.59.4 | Adjusts the flight-detour decision. Navigate, NavigateRoute, JourneyState, ObserveStops, CurrentStop and Cancel still exist. Check a nearby walk and an owner-scoped multi-stop route in game. |
+| TradeSkillMaster | v4.15.12 → v4.15.13 | Changes shopping, bidding display, and Forever commodity purchases. MRF price estimates continue to use their existing providers, including Auctionator, and need no TSM integration. |
+
+**Recipe data difference.** The installed OneForAll and MRF's declarative source copy each contain 2,191 recipe IDs. A comparison of names, yields, and sorted reagent ID/quantity pairs found 214 changed records: Tailoring 101, Leatherworking 35, Blacksmithing 32, Alchemy 26, Enchanting 17, and Engineering 3. For example, the checked-in Major Mana Potion record has three Dreamfoil while the updated source lists two, and the updated Runecloth Bag omits two older reagents. The changes are reusable under the existing attribution after verifying representative recipes in the Forever profession UI and updating the pinned generator input. Until then, Fieldbook goals and Workshop estimates that derive from these rows can differ from the newer catalog. The 0.74.0 package retains its current recipe data. No Hunter Forever source fingerprints changed.
+
+No third-party addon files, activation flags, or Companion inventory baselines changed during this review.

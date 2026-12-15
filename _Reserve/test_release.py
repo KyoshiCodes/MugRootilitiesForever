@@ -3837,3 +3837,56 @@ assert(shown("Live bank pick list") and shown("Item 81    •    Take 2"))
 tap("Back to priority transfers");assert(shown("Pick up 2") and shown("Back to transfer sources"))
 """)
 print("0.73.0 live batch bank lookup, quantity caps, locked stacks and kept-open highlights passed.")
+
+attackerCasts=boot()
+attackerCasts.execute(ui7+"""
+local function has(parent,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f.parent==parent and f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+local now=100
+function GetTime() return now end
+local ids={target="Player-1",nameplate1="Player-1",nameplate2="Player-2",nameplate3="Player-3"}
+local names={["Player-1"]="Alpha",["Player-2"]="Zulu",["Player-3"]="Observer"}
+local targets={nameplate1target=true,nameplate2target=true}
+function UnitGUID(u) return ids[u] end
+function UnitIsPlayer(u) return ids[u]~=nil end
+function UnitCanAttack() return true end
+function UnitIsUnit(u) return targets[u] end
+function UnitName(u) return names[ids[u]] end
+function UnitClass() return "Mage","MAGE" end
+function UnitLevel() return 48 end
+local cast,channel
+function UnitCastingInfo(u)
+  if u=="nameplate2" and cast then return "Frostbolt","",23,100000,cast end
+  if u=="nameplate3" then return "Ignored spell","",24,100000,110000 end
+end
+function UnitChannelInfo(u)
+  if u=="nameplate1" and channel then return "Blizzard","",25,100000,channel end
+end
+local db,prefs=MRFCharacter.pvp,MRFCharacter.hudAlerts
+db.alerts=true;prefs.attackerRows=1
+local strip=MRFPvPWarning
+M.refreshPvP()
+assert(has(strip,"2 visible") and has(strip,"Alpha") and not has(strip,"Zulu"))
+cast=104000;fire("UNIT_SPELLCAST_START","nameplate2")
+assert(has(strip,"Casting Frostbolt") and has(strip,"Zulu") and not has(strip,"Ignored spell"))
+assert(#db.threatLog==2 and not db.threatLog[1].cast and not db.threatLog[1].since)
+now=102;M.refreshPvP();assert(has(strip,"2s") and has(strip,"2.0s"))
+channel=103000;fire("UNIT_SPELLCAST_CHANNEL_START","nameplate1")
+assert(has(strip,"Channeling Blizzard") and has(strip,"Alpha"))
+channel=nil;fire("UNIT_SPELLCAST_CHANNEL_STOP","nameplate1")
+assert(has(strip,"Casting Frostbolt") and not has(strip,"Channeling Blizzard"))
+targets.nameplate2target=nil
+M.refreshPvP();assert(not has(strip,"Frostbolt") and has(strip,"1 visible"))
+now=103;targets.nameplate2target=true
+M.refreshPvP();assert(has(strip,"0s") and has(strip,"1.0s"))
+prefs.attackerCasts=false;prefs.attackerAge=false
+M.refreshPvP()
+assert(not has(strip,"Frostbolt") and has(strip,"Alpha") and has(strip,"Lv 48") and not has(strip,"3s"))
+cmd("bank find |cff1eff00|Hitem:80:0:0:0|h[Thread]|h|r")
+assert(MRFPanelCenter:IsVisible())
+""")
+print("0.74.0 attacker timing, cast and channel order, scope guards and bank item links passed.")

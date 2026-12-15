@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.73.0 · WoW Forever · interface 16001**
+**0.74.0 · WoW Forever · interface 16001**
+
+### New in 0.74.0
+
+**PvP Watch** shows how long a visible enemy has been observed targeting you. When a targeting enemy starts a readable cast or channel, it moves up the attacker list and the strip shows its spell icon, name, and remaining cast time. The spell destination is unknown. Toggle both details separately under **HUD Alerts → PvP**. Threat Radar shows the same live cast and targeting context.
+
+**/mrf bank find** now accepts a pasted WoW item link as well as an item ID.
 
 ### New in 0.73.0
 

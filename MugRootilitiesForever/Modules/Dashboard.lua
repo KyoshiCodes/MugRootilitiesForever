@@ -4,6 +4,8 @@ M.file("alerts",function()
   local db=MRFCharacter.hudAlerts or {bags=3,repair=25,ammo=200,pressure=1,marked=true,effects=true,quiet=true}
   MRFCharacter.hudAlerts=db
   db.attackerRows=db.attackerRows or 2
+  if db.attackerAge==nil then db.attackerAge=true end
+  if db.attackerCasts==nil then db.attackerCasts=true end
   local strip=M.strip("MRFSupplyWarning",db,350,32,0,264)
   local label=M.flat(strip,9,9,332,"GameFontNormal")
   local snooze,preview=0,0
@@ -68,6 +70,8 @@ M.file("alerts",function()
       cycle("attackerRows","Attacker detail rows",{0,1,2,3},"")
       toggle(db,"marked","Nemesis priority","A marked opponent targeting you can bypass the count threshold.")
       toggle(db,"effects","Harmful effect warning","Show harmful effects during PvP even below the count threshold.")
+      toggle(db,"attackerAge","Observed target time","Show sampled seconds for each visible player targeting you.")
+      toggle(db,"attackerCasts","Casting opponents first","Show casts or channels from players targeting you. The spell destination is unknown.")
     else rows[1]={"PvP Watch disabled","Enable PvP Watch in Modules and reload."} end
     return rows,"Character settings    •    "..(v.tab==1 and "Supplies" or "PvP Watch"),"Shift-drag each strip to move it. Use Appearance to change the MRF theme."
   end

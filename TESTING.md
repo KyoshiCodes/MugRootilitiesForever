@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.73.0 development package
+### 0.74.0 development package
+
+1. With enemy nameplates visible, ask two hostile players to target you, then have one cast and the other channel. Check level, class, observed target time, and the active spell line. Check that changing targets or interrupting the cast clears the line.
+2. Compare the PvP Watch strip and Threat Radar. Toggle cast and age details, raise the pressure threshold, and verify that a configured nemesis bypass and harmful-effect alerts still work. Check crowded PvP and both themes.
+3. Paste a full item link into /mrf bank find. Verify the bank location list opens for the linked item. After the addon updates, exercise Shortest Path itinerary launch/cancel, Dungeon Journal loot source lookup, QuestieDB drops, OpenXP guide progress and LFG shortcuts. Spot-check the changed OneForAll ingredients against the native profession panel.
+
+### 0.73.0 live package
 
 1. Set priority shortages for several items across the main bank and bank bags. Open /mrf bank pick and confirm suggested quantities are capped at each shortage, including when an item spans two stacks. Check a locked stack and an unreadable carried count.
 2. Highlight a stack with Shift-click, then pick up the suggested quantity manually. Verify both the marker and quantities update correctly. Try the default bank and ElvUI.
 3. Open the list from your current bank source in Priority transfers and return to the same source. Check behavior with the bank closed, Dashboard or Bag Desk disabled, and both themes.
 
-### 0.72.0 live package
+### 0.72.0 regression checks
 
 1. Put stacks of an item in the main bank and a bank bag. With the default bank UI, open /mrf bank find ITEM_ID, verify both counts and coordinates, and click a visible stack. Repeat with ElvUI.
 2. Click a stack on a hidden bank bag or tab, then open the bag and try again. Move or replace a stack while the outline is showing, and test bank close and combat. Verify the highlight clears and no item moves on click.

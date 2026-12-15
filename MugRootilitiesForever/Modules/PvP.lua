@@ -19,6 +19,7 @@ M.file("pvp",function()
   local warning=M.strip("MRFPvPWarning",db,354,50,0,136)
   local who=M.flat(warning,9,8,336,"GameFontNormal")
   local effect=M.flat(warning,9,28,336,"GameFontHighlightSmall")
+  local casting=M.flat(warning,9,28,336,"GameFontHighlightSmall")
   local attackRows={}
   for i=1,3 do
     attackRows[i]={name=M.flat(warning,9,25+(i-1)*19,180),
@@ -30,8 +31,26 @@ M.file("pvp",function()
     return "Lv "..(type(level)=="number" and level>0 and level or "?")
   end
 
-  local function threatDetails(a)
-    return levelBadge(a.level).."    •    "..(a.className or a.class or "Unknown class")
+  local function threatDetails(a,age)
+    local text=levelBadge(a.level).."    •    "..(a.className or a.class or "Unknown class")
+    if age and a.since then text=text..("    •    %ds"):format(math.max(0,math.floor(GetTime()-a.since))) end
+    return text
+  end
+
+  local function readCast(unit,now)
+    local name,_,icon,_,ends=R(UnitCastingInfo,unit)
+    local kind="Casting"
+    if not name then name,_,icon,_,ends=R(UnitChannelInfo,unit); kind="Channeling" end
+    if type(name)=="string" and name~="" and type(ends)=="number" and ends>now*1000 then
+      return {name=name,icon=icon,kind=kind,ends=ends/1000}
+    end
+  end
+
+  local function castText(a)
+    local cast=a.cast
+    if cast and cast.ends>GetTime() then
+      return M.icon(cast.icon,14)..cast.kind.." "..cast.name..("    %.1fs"):format(cast.ends-GetTime())
+    end
   end
   local function area()
     local _,kind=R(IsInInstance)
@@ -216,9 +235,11 @@ M.file("pvp",function()
   end
   local radar,visible,previous=nil,{},{}
   local watched={{"target","targettarget"},{"focus","focustarget"}}
+  local watchTargets={target="targettarget",focus="focustarget"}
   for i=1,40 do
     local unit="nameplate"..i
     watched[#watched+1]={unit,unit.."target"}
+    watchTargets[unit]=unit.."target"
   end
   db.threatLog=db.threatLog or {}
   local function radarRows(v)
@@ -226,11 +247,12 @@ M.file("pvp",function()
     for _,a in ipairs(v.tab==1 and visible or db.threatLog) do
       local p=db.rivals[a.id]
       rows[#rows+1]={(a.star and "|cffffc577* |r" or "")..M.classBadge(a.class,a.name).."    •    "..(a.focus and "Targeting you" or "Observed"),
-        threatDetails(a).."    •    "..a.zone,function()
+        threatDetails(a,true).."    •    "..(castText(a) or a.zone),function()
           local record=p or save(a.id,{name=a.name,class=a.class,level=a.level})
           if record and not p then record.zone=a.zone; record.last=a.when end
           if record then v.frame:Hide(); M.rivalOpen(record) end
-        end,a.when.."    •    "..a.zone.."    •    "..a.unit}
+        end,a.when.."    •    "..a.zone.."    •    "..a.unit..
+          (a.cast and "\nCast observed while this player was targeting you." or "")}
     end
     if #rows==0 then rows[1]={db.alerts and "No observations" or "Sampling off","Enable PvP alerts to sample visible hostile target, focus and nameplate units."} end
     v.toggle:SetText(db.alerts and "Alerts on" or "Alerts off")
@@ -273,15 +295,30 @@ M.file("pvp",function()
       if a then
         local marker=prefs.marked~=false and a.star and "|cffffc577* |r" or ""
         textIfChanged(row.name,marker..(a.class and M.classBadge(a.class,a.name) or M.icon(134400,18)..a.name))
-        textIfChanged(row.detail,threatDetails(a))
+        textIfChanged(row.detail,threatDetails(a,prefs.attackerAge~=false))
       end
+    end
+    local spell
+    if pressure and count>0 and prefs.attackerCasts~=false then
+      for i=1,count do
+        local a=visible[i]
+        local text=castText(a)
+        if text then spell=text.."    •    "..a.name; break end
+      end
+    end
+    local y=26+19*count
+    casting:SetShown(not not spell)
+    if spell then
+      casting:SetPoint("TOPLEFT",warning,"TOPLEFT",9,-y)
+      textIfChanged(casting,spell)
+      y=y+19
     end
     effect:SetShown(not not debuff)
     if debuff then
-      effect:SetPoint("TOPLEFT",warning,"TOPLEFT",9,-(26+19*count))
+      effect:SetPoint("TOPLEFT",warning,"TOPLEFT",9,-y)
       textIfChanged(effect,debuff)
     end
-    local height=math.max(27,24+19*count+(debuff and 21 or 0))
+    local height=math.max(27,24+19*count+(spell and 19 or 0)+(debuff and 21 or 0))
     if warning:GetHeight()~=height then warning:SetHeight(height) end
     M.hudShow(warning,true)
   end
@@ -314,13 +351,23 @@ M.file("pvp",function()
 
     local n,star,sighted=0,nil,nil
     if #visible>0 then
-      local when,zone=stamp(),R(GetZoneText) or "?"
+      local when,zone,now=stamp(),R(GetZoneText) or "?",GetTime()
       for _,a in ipairs(visible) do
         a.name=a.name or "Unknown"
         a.when,a.zone=when,zone
+        if a.focus then
+          local old=previous[a.id]
+          a.since=old and old.since and now-old.sampled<=3 and old.since or now
+          a.sampled=now
+          a.cast=readCast(a.unit,now)
+        end
       end
       table.sort(visible,function(a,b)
         if a.focus~=b.focus then return not not a.focus end
+        if a.focus and prefs.attackerCasts~=false then
+          if (a.cast~=nil)~=(b.cast~=nil) then return a.cast~=nil end
+          if a.cast and a.cast.ends~=b.cast.ends then return a.cast.ends<b.cast.ends end
+        end
         if useMarked and (not a.star)~=(not b.star) then return not not a.star end
         if a.name~=b.name then return a.name<b.name end
         return a.id<b.id
@@ -328,7 +375,10 @@ M.file("pvp",function()
     end
     for _,a in ipairs(visible) do
       local old=previous[a.id]
-      if (a.focus and not (old and old.focus)) or (a.star and not (old and old.star)) then push(db.threatLog,a) end
+      if (a.focus and not (old and old.focus)) or (a.star and not (old and old.star)) then
+        push(db.threatLog,{id=a.id,name=a.name,star=a.star,focus=a.focus,unit=a.unit,
+          class=a.class,className=a.className,level=a.level,when=a.when,zone=a.zone})
+      end
       if useMarked and a.star then
         if a.focus and not star then star=a.name end
         if db.warnSight and not sighted then sighted=a end
@@ -547,8 +597,10 @@ M.file("pvp",function()
       captureMatch()
       if M.updateKD then M.updateKD(true) end
     elseif ev=="PLAYER_ENTERING_WORLD" then
+      visible,previous={},{}
       captured=nil
       finish("Zone changed")
+      if db.alerts then check() end
       if M.kdWorld then M.kdWorld() end
     elseif ev=="PLAYER_REGEN_DISABLED" then
       fight={controls={},recent={},report={events={},cc=0,used=0,casts=0,area=R(GetZoneText) or "Unknown"},focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target"); M.sampleControls()
@@ -569,6 +621,22 @@ M.file("pvp",function()
         end
       end
     else finish() end
+  end)
+  local castEvents=CreateFrame("Frame")
+  for _,ev in ipairs({"UNIT_SPELLCAST_START","UNIT_SPELLCAST_STOP","UNIT_SPELLCAST_INTERRUPTED",
+    "UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_CHANNEL_START","UNIT_SPELLCAST_CHANNEL_STOP"}) do
+    pcall(castEvents.RegisterEvent,castEvents,ev)
+  end
+  castEvents:SetScript("OnEvent",function(_,_,unit)
+    if not db.alerts or issecretvalue and issecretvalue(unit) then return end
+    local target=watchTargets[unit]
+    if not target then return end
+    local guid=R(UnitGUID,unit)
+    local old=guid and previous[guid]
+    if old and old.focus or R(UnitIsUnit,target,"player") and hostile(unit) then
+      check()
+      if radar and radar.frame:IsShown() then radar.refresh() end
+    end
   end)
   C_Timer.NewTicker(1,function()
     if db.alerts then check() end
