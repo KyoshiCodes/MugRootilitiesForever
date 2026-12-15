@@ -5,7 +5,8 @@ M.file("home",function()
   local draft=MRFCharacter.errandDraft or {stops={}}
   MRFCharacter.errandDraft=draft
   local staged=draft.stops
-  local questFilters={"All ready","This map","Reward plans"}
+  local questFilters={"All ready","This map","Reward plans","Watched ready"}
+  local watchFilter=4
 
   local function directions(p)
     return (p.zone or ("Map "..p.map))..("    •    %.1f, %.1f"):format(p.x*100,p.y*100)
@@ -217,12 +218,12 @@ M.file("home",function()
 
   local function questFilter()
     local filter=MRFCharacter.errandQuestFilter
-    if filter==2 or filter==3 and M.active.plan then return filter end
+    if filter==2 or filter==watchFilter or filter==3 and M.active.plan then return filter end
     return 1
   end
 
   local function visibleQuest(entry,filter)
-    return filter==1 or filter==2 and entry.near or filter==3 and entry.pick
+    return filter==1 or filter==2 and entry.near or filter==3 and entry.pick or filter==watchFilter and entry.watched
   end
 
   local function supplyClick(row,handler)
@@ -322,10 +323,12 @@ M.file("home",function()
       end
       footer="Stage the errands you want, then add them to the active itinerary."
     elseif v.tab==2 then
+      local mapped=0
       for _,entry in ipairs(data.quests) do
         if visibleQuest(entry,filter) then
           local key="quest:"..entry.id
           local point=data.questStops[entry.id]
+          if point then mapped=mapped+1 end
           local note=entry.pick and entry.pick.itemName or "Ready to turn in"
           rows[#rows+1]={mark(staged[key])..M.icon(134939)..entry.title,
             note.."    •    "..(point and directions(entry.stop) or "No visible turn-in pin"),
@@ -335,12 +338,18 @@ M.file("home",function()
             link=entry.pick and entry.pick.item and ("item:"..entry.pick.item)}
         end
       end
+      if filter==watchFilter and M.active.quests then
+        top=("%d watched ready    •    %d mapped    •    %d staged total"):format(#rows,mapped,stagedCount)
+      end
       if #rows==0 then
         rows[1]={not M.active.quests and "Quest Desk is disabled" or "No matching turn-ins",
           not M.active.quests and "Enable Quest Desk in Modules." or "Check the current filter or finish a quest."}
       end
       if M.active.plan and M.rewardOpen then
         rows[#rows+1]={"Quest rewards","Review or save reward plans.",open(M.rewardOpen,4)}
+      end
+      if filter==watchFilter and M.active.quests then
+        rows[#rows+1]={"Quest watchlist","Review watched quests and their objectives.",open(M.actions.quests,"Watched")}
       end
       footer="Click a mapped turn-in to stage it. Right-click for directions."
     elseif v.tab==3 then
@@ -452,14 +461,16 @@ M.file("home",function()
     return rows,top,footer
   end
 
-  function M.errandsOpen(tab,priorityOnly)
+  function M.errandsOpen(tab,priorityOnly,watchedOnly)
     if priorityOnly then draft.priorityOnly=true end
+    if watchedOnly then MRFCharacter.errandQuestFilter=watchFilter end
     if not view then
       if not tab and next(staged) then tab=4 end
       view=M.sheet("Errands","Errand planner",{"Overview","Turn-ins","Supplies","Route","Trips"},rowsFor)
       view.questFilter=M.btn(view.frame,276,489,102,questFilters[1],function()
-        local count=M.active.plan and #questFilters or 2
-        MRFCharacter.errandQuestFilter=(questFilter()%count)+1
+        local nextFilter=(questFilter()%#questFilters)+1
+        if nextFilter==3 and not M.active.plan then nextFilter=watchFilter end
+        MRFCharacter.errandQuestFilter=nextFilter
         view.page=1
         view.refresh()
       end)
@@ -495,7 +506,7 @@ M.file("home",function()
     events:RegisterEvent(event)
   end
   events:SetScript("OnEvent",function(_,event,id)
-    if event=="QUEST_TURNED_IN" and type(id)=="number" then staged["quest:"..id]=nil end
+    if event=="QUEST_TURNED_IN" and type(id)=="number" and not (issecretvalue and issecretvalue(id)) then staged["quest:"..id]=nil end
     if not view or not view.frame:IsVisible() or refreshPending or event=="QUEST_LOG_UPDATE" and view.tab==3 then return end
     if not (C_Timer and C_Timer.After) then view.refresh(); return end
     refreshPending=true

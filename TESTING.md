@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.85.0 development package
+### 0.86.0 development package
+
+1. Watch a mapped ready quest, a ready quest without a visible turn-in pin, and an unfinished quest. Leave another ready quest unwatched. Open /mrf quest watch → Watched errands. Check that both watched ready quests appear and only the mapped quest is eligible to stage.
+2. Click Stage filtered, review Route, and add the stop to an itinerary. Confirm the draft preserves any separately staged errands. Turn in a staged watched quest and verify it clears from both Watchlist and the draft.
+3. Cycle the turn-in filters with and without Class Planner enabled. Use /mrf errands watched and the Quest watchlist shortcut. Check both themes and the existing route and reward shortcuts.
+
+### 0.85.0 live package
 
 1. Watch two quests in Quest Desk and pin one to the Field Dock. Open Watched or /mrf quest watch. Check that both quests appear and only the pinned quest appears on the dock.
 2. Complete an objective and verify the completed-objective count and next objective refresh. Turn one in and verify it leaves the watchlist. Check search and try routing a watched quest with a valid quest map point.
 3. Reload and verify the remaining watchlist. Abandon a watched quest and confirm it shows as unavailable and can be removed with Unwatch. Check row text and button spacing in both themes.
 
-### 0.84.0 live package
+### 0.84.0 regression checks
 
 1. Pin a faction in /mrf pace, open Rep goal, and enter a target. While Session Meter records, earn and lose reputation. Verify the progress bar, goal reached indicator, and return to an open goal if a loss takes progress below the target.
 2. Pause and gain reputation. Verify paused gains do not count and the goal shows remaining reputation without an ETA. Save a run, start a new run, and /reload to check the goal and progress carry forward.

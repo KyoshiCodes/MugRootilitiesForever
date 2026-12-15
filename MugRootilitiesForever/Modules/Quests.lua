@@ -116,7 +116,8 @@ M.file("quests",function()
         if pick or not plannedOnly then
           seen[row.id]=true
           local stop=turnInStop(row,zone,cache,pick)
-          list[#list+1]={id=row.id,title=row.title,pick=pick,stop=stop,near=stop~=nil and stop.map==zone}
+          list[#list+1]={id=row.id,title=row.title,pick=pick,stop=stop,near=stop~=nil and stop.map==zone,
+            watched=watch[row.id]~=nil}
         end
       end
     end
@@ -173,7 +174,7 @@ M.file("quests",function()
       clock(elapsed),turns,gained,rate>0 and math.floor(rate) or "--",eta)
   end
 
-  local panel,search,summary,stats,prev,nextPage,pages,clear
+  local panel,search,summary,stats,prev,nextPage,pages,clear,errands
   local rows,filters={},{}
   local page,filter,query=1,"All",""
   local function blocked() return InCombatLockdown and InCombatLockdown() end
@@ -238,6 +239,7 @@ M.file("quests",function()
         ("%d visible   •   %d in zone   •   %d ready   •   %d matched"):format(total,localCount,ready,#items))
     end
     for k,b in pairs(filters) do b:SetEnabled(k~=filter) end
+    if errands then errands:SetText(filter=="Watched" and "Watched errands" or "Quest errands") end
     for i,row in ipairs(rows) do
       local r=items[(page-1)*#rows+i]
       row.data=r
@@ -334,7 +336,10 @@ M.file("quests",function()
       M.btn(panel,494,456,100,"Refresh",refresh)
       line(panel,21,505,190,"GameFontNormal"):SetText("This session")
       if M.active.home and M.errandsOpen then
-        M.btn(panel,227,494,115,"Quest errands",function() panel:Hide(); M.errandsOpen(2) end)
+        errands=M.btn(panel,227,494,115,"Quest errands",function()
+          panel:Hide()
+          M.errandsOpen(2,nil,filter=="Watched")
+        end)
       end
       if M.active.plan and M.rewardOpen then
         M.btn(panel,351,494,115,"Reward turn-ins",function() panel:Hide(); M.rewardOpen(4) end)

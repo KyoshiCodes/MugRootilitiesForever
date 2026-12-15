@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.85.0 · WoW Forever · interface 16001**
+**0.86.0 · WoW Forever · interface 16001**
+
+### New in 0.86.0
+
+Run **/mrf errands watched**, or choose **Watched errands** from Quest Desk’s Watched view. Errand Planner shows watched quests that are ready to turn in and identifies those with a usable turn-in pin. **Stage filtered** adds only mapped quests from that view to the draft. Review the Route tab and add the staged stops to an itinerary when ready.
 
 ### New in 0.85.0
 

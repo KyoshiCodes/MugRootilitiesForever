@@ -3166,7 +3166,8 @@ assert(#trip==1 and trip[1].questID==61)
 cmd("errands turnins")
 assert(shown("No matching turn-ins") and shown("Reward plans"))
 tap("Reward plans")
-assert(shown("Nearby ready"))
+assert(shown("Watched ready") and not shown("Nearby ready"))
+tap("Watched ready");assert(shown("Nearby ready"))
 """)
 without_plan=boot('MRFCharacter={enabled={plan=false},errandQuestFilter=3}; C_QuestLog={}')
 without_plan.execute(ui7+"""
@@ -3174,7 +3175,7 @@ function GetNumQuestLogEntries() return 1 end
 function GetQuestLogTitle() return "Quest Desk only",20,nil,false,false,1,nil,61 end
 cmd("errands turnins")
 assert(MRFPanelErrands:IsShown() and #M.readyQuestTurnIns()==1)
-tap("All ready");tap("This map");tap("All ready")
+tap("All ready");tap("This map");tap("Watched ready");tap("All ready")
 """)
 print("0.60.0 quest errands, map and plan filters, live turn-in updates and itinerary staging passed.")
 
@@ -4521,3 +4522,53 @@ assert(not db.questWatch[502] and frameText("Watch quests from"))
 restored85=boot('MRFCharacter={questWatch={[550]="Saved quest"}}')
 restored85.execute(ui7+"""cmd("quest watch");assert(MRFPanelQuests:IsShown() and MRFCharacter.questWatch[550]=="Saved quest");tap("Unwatch");assert(not MRFCharacter.questWatch[550])""")
 print("0.85.0 watched quests, objective status, dock pin isolation, turn-in and reload passed.")
+
+
+errand86=boot("""
+MRFCharacter={questWatch={[601]="Watched have pin",[602]="Watched no pin",[603]="Watched unfinished"}}
+quests86={{601,"Watched have pin",1},{602,"Watched no pin",1},{603,"Watched unfinished",0},{604,"Ready elsewhere",1}}
+function GetNumQuestLogEntries() return #quests86 end
+function GetQuestLogTitle(i)
+  local r=quests86[i]
+  return r[2],20,nil,false,nil,r[3],nil,r[1]
+end
+function GetQuestUiMapID() return 1 end
+C_QuestLog={GetQuestsOnMap=function() return {
+  {questID=601,x=.4,y=.3},{questID=602,x=.4,y=.3,isQuestStart=true},
+  {questID=603,x=.5,y=.3},{questID=604,x=.6,y=.3}}
+end}
+C_Map={GetBestMapForUnit=function() return 1 end}
+""")
+errand86.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return f end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+cmd("errands turnins");tap("Ready elsewhere")
+cmd("quest watch");tap("Watched errands")
+local panel=MRFPanelErrands
+assert(shown(panel,"2 watched ready") and shown(panel,"1 mapped"))
+assert(shown(panel,"Watched have pin") and shown(panel,"Watched no pin") and shown(panel,"No visible turn-in pin"))
+assert(not shown(panel,"Watched unfinished") and not shown(panel,"Ready elsewhere"))
+tap("Stage filtered")
+local draft=MRFCharacter.errandDraft.stops
+assert(draft["quest:601"] and not draft["quest:602"] and not draft["quest:603"] and draft["quest:604"])
+tap("Quest watchlist");assert(MRFPanelQuests:IsShown() and shown(MRFPanelQuests,"3 watched"))
+table.remove(quests86,1);fire("QUEST_TURNED_IN",601)
+assert(not draft["quest:601"] and not MRFCharacter.questWatch[601] and draft["quest:604"])
+MRFPanelQuests:Hide();cmd("errands watched")
+assert(shown(panel,"1 watched ready") and shown(panel,"0 mapped") and not shown(panel,"Stage filtered").enabled)
+tap("Route");tap("Add to trip")
+local trip=M.itineraryCurrent()
+assert(#trip==1 and trip[1].questID==604)
+""")
+print("0.86.0 watched errands, mapped staging, filter handoff and turn-in cleanup passed.")

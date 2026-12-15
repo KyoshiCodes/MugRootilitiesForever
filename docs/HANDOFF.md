@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.84.0 is live with a verified 0.83.0 backup. Keep 0.85.0 separate until requested.
+0.85.0 is live with a verified 0.84.0 backup. Keep 0.86.0 separate until requested.
+
+0.86.0 adds /mrf errands watched and a Watched ready turn-in filter. Quest Desk's Watched view opens this filter through Watched errands. Mapped ready quests are eligible for Stage filtered. Ready quests without a map pin remain visible for review. Already staged errands stay in the draft when the filter changes. Verify the handoff, real map pins and both themes using TESTING.md.
 
 0.85.0 adds /mrf quest watch and a Watched filter in Quest Desk. The per-character list holds up to 30 quests alongside the existing single Field Dock pin. Watched rows show objective counts, and a confirmed turn-in clears that entry. Temporarily unavailable or abandoned entries can be removed manually. Verify client quest events, routes and both themes with TESTING.md.
 
