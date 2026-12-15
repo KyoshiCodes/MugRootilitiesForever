@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.89.0 development package
+### 0.90.0 development package
+
+1. Find an item in /mrf where, open Supply target, and save a quantity. Check the shortage and verify the same target appears in Bag Desk Supplies and downstream stock checks.
+2. Right-click Supply target to toggle priority. Edit the quantity, use 0 to clear it, and try an invalid input. Check that clearing the manual quantity preserves any existing recipe or provider goal.
+3. Open an item from name search, edit a target, and return to the same search. Try with Bag Desk disabled and check both themes.
+
+### 0.89.0 live package
 
 1. Use /mrf where with part of an item name, including an item stored only in an alt bank. Check the bag and bank totals and click a result for details. Return to the same search, try an exact item link, and try a name that has no matches.
 2. Check a stale current-character bank snapshot against an open bank with fewer items or zero items. Refresh the name search and verify live data replaces the corresponding saved count while other characters keep their recorded counts.
 3. Switch to Trades, Alts and back to Bags. Verify the legacy /mrf find search, the item detail view and both themes.
 
-### 0.88.0 live package
+### 0.88.0 regression checks
 
 1. Save bank and bag snapshots on two characters, then search for a shared item using /mrf where with an ID and a pasted item link. Compare live bags, bank, and recorded quantities and dates. Check that a missing snapshot shows an unknown count.
 2. Open your bank, move or remove a stack, and then close the bank. Check live counts, including zero, and verify the view returns to the saved estimate when closed. Click the bank and bag rows to verify each slot locator.

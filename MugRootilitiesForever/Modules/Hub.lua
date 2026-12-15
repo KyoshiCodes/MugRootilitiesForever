@@ -6,7 +6,7 @@ M.file("home",function()
   local roster=MRFAccount.roster
   c.hub=c.hub or {wishes={},nodes={}}
   local db=c.hub
-  local view,filter,confirm,enemy,query,locationItem,locationRefresh,locationSearch
+  local view,filter,confirm,enemy,query,locationItem,locationRefresh,locationSearch,targetEdit
   local function go(fn,...)
     local args={...}
     return function() view.frame:Hide(); fn(unpack(args)) end
@@ -91,7 +91,7 @@ M.file("home",function()
             if filter==k then filter=nil end
             if key()==k then db.logout=false end
           else
-            if locationSearch or locationItem then query,locationSearch,locationItem=nil,nil,nil end
+            if locationSearch or locationItem then query,locationSearch,locationItem,targetEdit=nil,nil,nil,nil end
             confirm=nil; filter=k; v.select(2)
           end
         end,nil,s.money,progress=s.xp and s.cap and s.cap>0 and s.xp/s.cap}
@@ -134,10 +134,37 @@ M.file("home",function()
     return clean:gsub("[%c]",""):sub(1,60):lower()
   end
 
+  local function supplyTargetRow(v,id)
+    local manual=M.packManualTarget(id)
+    local target=M.packTargets()[id]
+    local note=manual and ("Manual target "..manual) or "No manual target"
+    if target then
+      local remaining=M.packGoalRemaining(id,target)
+      note=note.."    •    "..(remaining==nil and "Count unavailable" or remaining==0 and "Ready" or ("Short "..remaining))
+    end
+    local title="Supply target"..(M.shoppingPriority(id) and "    •    |cffffd477Priority|r" or "")
+    local details=target and ("Effective target "..target.want.."    •    "..target.note) or "Set a target to track this item in Bag Desk."
+    return {title,note,function(mouse)
+      if mouse=="RightButton" then M.toggleShoppingPriority(id)
+      else
+        targetEdit=true
+        v.targetInput:SetText(manual and tostring(manual) or "")
+        v.select(2)
+      end
+    end,details.."\nClick to edit. Right-click to toggle priority."}
+  end
+
   local function itemLocations(v)
     local id=locationItem
     local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
     name=name or ("Item #"..id)
+    if targetEdit and M.active.pack then
+      return {
+        {M.icon(icon)..name,"Back to item locations",function() targetEdit=nil; v.select(2) end,link=link},
+        supplyTargetRow(v,id),
+        {"Manual supply target","Enter a quantity from 0 to 100,000. Use 0 to clear it."}
+      },"Edit supply target","Provider targets still contribute to the effective Bag Desk goal."
+    end
     local player,saved,bags,bank=currentStock()
     local bagCount=bags and (bags[id] or 0)
     local bankCount=bank and (bank[id] or 0)
@@ -150,6 +177,7 @@ M.file("home",function()
       {"Your bank",countNote(bankCount,savedBank,saved and saved.bankTime),
         M.bankLocations and go(M.bankLocations,id),"Click for live slots while your bank is open."}
     }
+    if M.active.pack then rows[#rows+1]=supplyTargetRow(v,id) end
     local owners={}
     for character,snapshot in pairs(roster) do
       if character~=player then
@@ -376,11 +404,14 @@ M.file("home",function()
     local t=v.tab
     v.wishFilter:Hide()
     v.refreshButton:Show()
-    local searching=t==2 and locationSearch==true
-    v.fieldDesk:SetShown(not searching)
-    v.center:SetShown(not searching)
+    local editing=t==2 and locationItem~=nil and targetEdit==true and M.active.pack==true
+    local searching=t==2 and locationSearch==true and not editing
+    v.fieldDesk:SetShown(not (searching or editing))
+    v.center:SetShown(not (searching or editing))
     v.locationInput:SetShown(searching)
     v.locationGo:SetShown(searching)
+    v.targetInput:SetShown(not not editing)
+    v.targetSave:SetShown(not not editing)
     if t==4 and not M.active.pvp or t==5 and not M.active.plan or t==7 and not M.active.meter then
       return {{"Enable "..(t==4 and "PvP" or t==5 and "Class Planner" or "Meter"),"Open Modules to enable this view.",go(M.toggle)}},"Optional module"
     end
@@ -411,6 +442,19 @@ M.file("home",function()
       end
       view.locationInput:SetScript("OnEnterPressed",find)
       view.locationGo=M.btn(view.frame,427,489,57,"Find",find)
+      view.targetInput=M.entry(view.frame,280,489,124,6)
+      local function saveTarget()
+        local amount=tonumber(view.targetInput:GetText():match("^%s*(%d+)%s*$"))
+        if not targetEdit or not M.setPackTarget(locationItem,amount) then
+          M.say("Enter a whole quantity from 0 to 100,000.")
+          return
+        end
+        targetEdit=nil
+        view.targetInput:ClearFocus()
+        view.select(2)
+      end
+      view.targetInput:SetScript("OnEnterPressed",saveTarget)
+      view.targetSave=M.btn(view.frame,411,489,73,"Save target",saveTarget)
       view.refreshButton=M.btn(view.frame,490,489,101,"Refresh",view.refresh)
       view.wishFilter=M.btn(view.frame,490,489,101,wishFilters[1],function()
         wishFilter=wishFilter%#wishFilters+1; view.select(5)
@@ -422,7 +466,7 @@ M.file("home",function()
         if view.frame:IsVisible() and view.tab==5 and mode==1 and (event~="GET_ITEM_INFO_RECEIVED" or db.wishes[id]) then view.refresh() end
       end)
     end
-    filter,confirm,enemy,query,locationItem,locationSearch=nil,nil,nil,search,item,searching
+    filter,confirm,enemy,query,locationItem,locationSearch,targetEdit=nil,nil,nil,search,item,searching,nil
     if locationSearch then view.locationInput:SetText(item and tostring(item) or search) end
     mode,wishFilter=1,1
     view.open(i or 1)

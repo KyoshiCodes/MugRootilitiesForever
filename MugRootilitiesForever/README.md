@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.89.0 · WoW Forever · interface 16001**
+**0.90.0 · WoW Forever · interface 16001**
+
+### New in 0.90.0
+
+Open an item in **/mrf where** and select **Supply target** to set or edit its manual Bag Desk quantity. The item page shows your current shortage and priority status. Right-click **Supply target** to toggle priority. Enter zero to clear the manual target. Recipe and other provider goals still contribute to the effective quantity.
 
 ### New in 0.89.0
 

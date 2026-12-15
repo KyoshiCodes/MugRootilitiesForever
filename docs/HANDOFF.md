@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.88.0 is live with a verified 0.87.0 backup. Keep 0.89.0 separate until requested.
+0.89.0 is live with a verified 0.88.0 backup. Keep 0.90.0 separate until requested.
+
+0.90.0 adds a Supply target row to /mrf where item details when Bag Desk is active. Click to edit the manual quantity or right-click to change shopping priority. Both panels use the same target setter. The item view shows the effective shortage and keeps imported goals when the user clears their manual target. Verify the editor, availability and both themes using TESTING.md.
 
 0.89.0 adds a search form to /mrf where that accepts a partial name, ID or item link. Name results aggregate live and saved bags and bank contents without counting a current-character snapshot where a live source is available. Bank-only matches open the existing location detail. Refresh rescans name results. Trades now tolerates older snapshots without skill tables. Verify item name caching, live bank and both themes using TESTING.md.
 

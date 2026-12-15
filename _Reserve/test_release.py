@@ -4722,7 +4722,7 @@ assert(shown(panel,"Bags 2    •    Bank 0") and not shown(panel,"Bank 5"))
 tap("Trades");tap("All saved characters");tap("Bags");assert(shown(panel,"2 matching items"))
 cmd("where");assert(shown(panel,"Find an item"))
 local box
-for _,f in ipairs(frames) do if f.parent==panel and f.kind=="EditBox" then box=f end end
+for _,f in ipairs(frames) do if f.parent==panel and f.kind=="EditBox" and f:IsVisible() then box=f end end
 assert(box and box:IsVisible())
 box:SetText("|Hitem:802:0|h[Runecloth]|h");box.scripts.OnEnterPressed(box)
 assert(shown(panel,"Item locations") and shown(panel,"Bank 12"))
@@ -4730,3 +4730,56 @@ box:SetText("missing");box.scripts.OnEnterPressed(box)
 assert(shown(panel,"No matching item names"))
 """)
 print("0.89.0 item name totals, bank-only matches, live precedence, search form and view switching passed.")
+
+
+target90=boot()
+target90.execute(ui7+"""
+C_Item.GetItemInfo=function(id) return "Supply "..id,"item:"..id end
+C_Item.GetItemCount=function() return 3 end
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local function input(panel)
+  for _,f in ipairs(frames) do
+    if f.parent==panel and f.kind=="EditBox" and f:IsVisible() then return f end
+  end
+end
+local function save(panel,text)
+  local box=assert(input(panel))
+  box:SetText(text);box.scripts.OnEnterPressed(box)
+end
+local targets=MRFCharacter.pack.targets
+MRFAccount.roster["Alt-Realm"]={bank={[900]=5}}
+cmd("where supply");tap("Supply 900")
+local panel=MRFPanelHub
+tap("Supply target")
+assert(shown(panel,"Edit supply target"))
+save(panel,"-1");assert(not targets[900] and shown(panel,"Edit supply target"))
+save(panel,"10")
+assert(shown(panel,"Manual target 10") and shown(panel,"Short 7") and targets[900]==10)
+tap("Supply target","RightButton");assert(M.shoppingPriority(900))
+tap("Supply target");assert(input(panel):GetText()=="10")
+M.goals.collect=function() return {{id=900,want=15,note="Recipe goal"}} end
+save(panel,"0")
+assert(not targets[900] and shown(panel,"Short 12") and M.shoppingPriority(900))
+tap("Supply 900");assert(shown(panel,"1 matching item"))
+tap("Supply 900");tap("Supply target");save(panel,"20")
+assert(M.packShortages()[900]==17)
+cmd("pack");tap("Supplies")
+local pack=MRFPanelPack
+local box=assert(input(pack))
+box:SetText("900 25");tap("Target")
+assert(targets[900]==25 and M.packManualTarget(900)==25)
+""")
+noPack90=boot('MRFCharacter={enabled={pack=false}}')
+noPack90.execute(ui7+"""cmd("where 900");assert(MRFPanelHub:IsShown() and not M.setPackTarget)""")
+print("0.90.0 item location goal editing, priority, provider fallback and Bag Desk interoperability passed.")

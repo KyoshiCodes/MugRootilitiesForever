@@ -440,14 +440,22 @@ M.file("pack",function()
     view.select(view.tab)
   end
 
+  function M.packManualTarget(id) return db.targets[id] end
+
+  function M.setPackTarget(id,qty)
+    if type(id)~="number" or id<1 or id>99999999 or id%1~=0
+      or type(qty)~="number" or qty<0 or qty>100000 or qty%1~=0 then return false end
+    db.targets[id]=qty>0 and qty or nil
+    return true
+  end
+
   local function setTarget()
     local text=view.search:GetText() or ""
     local rawId,rawQty=text:match("^%s*#?(%d+)%s+(%d+)%s*$")
     local id,qty=tonumber(rawId),tonumber(rawQty)
-    if not id or id<1 or id>99999999 or not qty or qty>100000 then
+    if not M.setPackTarget(id,qty) then
       M.say("Enter an item ID followed by a quantity. Use 0 to remove the target."); return
     end
-    db.targets[id]=qty>0 and qty or nil
     filter=nil
     view.search:SetText("")
     view.search:ClearFocus()
