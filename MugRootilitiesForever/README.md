@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.74.0 · WoW Forever · interface 16001**
+**0.75.0 · WoW Forever · interface 16001**
+
+### New in 0.75.0
+
+Open **Threat Radar → Recent** or **/mrf radar recent** to see ended targeting observations from the last 90 seconds. **Target switched** means the client reported a different target. **Lost contact** means the enemy dropped out of the visible sample. **Target unconfirmed** means the enemy was visible but its target could not be verified.
+
+Each row shows how long the enemy was observed targeting you and how recently the observation ended. Opponents targeting you again return to **Visible**. The Recent list is temporary. PvP Watch also refreshes when a watched unit changes targets.
 
 ### New in 0.74.0
 

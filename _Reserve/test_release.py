@@ -3890,3 +3890,61 @@ cmd("bank find |cff1eff00|Hitem:80:0:0:0|h[Thread]|h|r")
 assert(MRFPanelCenter:IsVisible())
 """)
 print("0.74.0 attacker timing, cast and channel order, scope guards and bank item links passed.")
+
+recentThreat=boot()
+recentThreat.execute(ui7+"""
+local function shown(panel,text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=frame
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local now=100
+function GetTime() return now end
+local ids={player="Player-0",target="Player-1",nameplate1="Player-1",nameplate2="Player-2",nameplate3="Player-3",
+  nameplate1target="Player-0",nameplate2target="Player-0",nameplate3target="Player-0"}
+local names={["Player-1"]="Alpha",["Player-2"]="Bravo",["Player-3"]="Charlie"}
+function UnitGUID(u) return ids[u] end
+function UnitIsPlayer(u) return names[ids[u]]~=nil end
+function UnitCanAttack() return true end
+function UnitIsUnit(u) return ids[u]=="Player-0" end
+function UnitName(u) return names[ids[u]] end
+function UnitClass() return "Mage","MAGE" end
+function UnitLevel() return 48 end
+local db=MRFCharacter.pvp
+db.alerts=true
+M.refreshPvP();local hud=MRFPvPWarning
+assert(shown(hud,"3 visible") and #db.threatLog==3)
+now=102;M.refreshPvP()
+now=103
+ids.nameplate1target="Player-other";fire("UNIT_TARGET","nameplate1")
+assert(shown(hud,"2 visible"))
+ids.nameplate2target=nil;fire("UNIT_TARGET","nameplate2")
+ids.nameplate3=nil;ids.nameplate3target=nil
+M.refreshPvP();assert(not hud:IsShown())
+cmd("radar recent");local panel=MRFPanelRadar
+assert(shown(panel,"Alpha") and shown(panel,"Target switched"))
+assert(shown(panel,"Bravo") and shown(panel,"Target unconfirmed"))
+assert(shown(panel,"Charlie") and shown(panel,"Lost contact"))
+assert(shown(panel,"Seen 2s") and shown(panel,"3 recent targeting changes") and #db.threatLog==3)
+ids.nameplate1target="Player-0";fire("UNIT_TARGET","nameplate1")
+assert(not shown(panel,"Alpha") and shown(hud,"1 visible"))
+now=105;ids.nameplate1target="Player-other";fire("UNIT_TARGET","nameplate1")
+assert(shown(panel,"3 recent targeting changes") and #db.threatLog==4)
+now=194;cmd("radar recent")
+assert(shown(panel,"Alpha") and not shown(panel,"Bravo") and not shown(panel,"Charlie"))
+now=196;cmd("radar recent")
+assert(shown(panel,"No recent targeting changes"))
+ids.nameplate1target="Player-0";fire("UNIT_TARGET","nameplate1")
+ids.nameplate1target="Player-other";fire("UNIT_TARGET","nameplate1")
+assert(shown(panel,"Target switched"))
+fire("PLAYER_ENTERING_WORLD");cmd("radar recent")
+assert(shown(panel,"No recent targeting changes"))
+""")
+print("0.75.0 recent targeting transitions, live target events, reacquisition and expiration passed.")

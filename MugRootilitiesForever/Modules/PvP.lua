@@ -234,6 +234,8 @@ M.file("pvp",function()
     end
   end
   local radar,visible,previous=nil,{},{}
+  local recent={}
+  local recentLimit,recentSeconds=12,90
   local watched={{"target","targettarget"},{"focus","focustarget"}}
   local watchTargets={target="targettarget",focus="focustarget"}
   for i=1,40 do
@@ -242,21 +244,67 @@ M.file("pvp",function()
     watchTargets[unit]=unit.."target"
   end
   db.threatLog=db.threatLog or {}
+  local function sighting(a)
+    return {id=a.id,name=a.name,star=a.star,focus=a.focus,unit=a.unit,
+      class=a.class,className=a.className,level=a.level,when=a.when,zone=a.zone}
+  end
+
+  local function finishTargeting(nextSeen,now)
+    for i=#recent,1,-1 do
+      local a=recent[i]
+      if now-a.ended>=recentSeconds or (nextSeen[a.id] and nextSeen[a.id].focus) then
+        table.remove(recent,i)
+      end
+    end
+    for id,old in pairs(previous) do
+      local current=nextSeen[id]
+      if old.focus and not (current and current.focus) then
+        local row=sighting(old)
+        row.ended=now
+        row.duration=math.max(0,math.floor(old.sampled-old.since))
+        row.status=not current and "Lost contact" or current.otherTarget and "Target switched" or "Target unconfirmed"
+        recent[#recent+1]=row
+      end
+    end
+    table.sort(recent,function(a,b)
+      if a.ended~=b.ended then return a.ended>b.ended end
+      return a.id<b.id
+    end)
+    for i=#recent,recentLimit+1,-1 do recent[i]=nil end
+  end
+
+  local function observationSource(unit)
+    return unit=="target" and "Your target" or unit=="focus" and "Your focus" or "Enemy nameplate"
+  end
+
   local function radarRows(v)
     local rows={}
-    for _,a in ipairs(v.tab==1 and visible or db.threatLog) do
+    local recentTab=v.tab==3
+    local list=v.tab==1 and visible or recentTab and recent or db.threatLog
+    for _,a in ipairs(list) do
       local p=db.rivals[a.id]
-      rows[#rows+1]={(a.star and "|cffffc577* |r" or "")..M.classBadge(a.class,a.name).."    •    "..(a.focus and "Targeting you" or "Observed"),
-        threatDetails(a,true).."    •    "..(castText(a) or a.zone),function()
+      local status=a.status or (a.focus and "Targeting you" or "Observed")
+      local info=castText(a) or a.zone
+      if recentTab then
+        info=("Seen %ds    •    %ds ago"):format(a.duration,math.max(0,math.floor(GetTime()-a.ended)))
+      end
+      rows[#rows+1]={(a.star and "|cffffc577* |r" or "")..M.classBadge(a.class,a.name).."    •    "..status,
+        threatDetails(a,true).."    •    "..info,function()
           local record=p or save(a.id,{name=a.name,class=a.class,level=a.level})
           if record and not p then record.zone=a.zone; record.last=a.when end
           if record then v.frame:Hide(); M.rivalOpen(record) end
-        end,a.when.."    •    "..a.zone.."    •    "..a.unit..
+        end,a.when.."    •    "..a.zone.."    •    "..observationSource(a.unit)..
           (a.cast and "\nCast observed while this player was targeting you." or "")}
     end
-    if #rows==0 then rows[1]={db.alerts and "No observations" or "Sampling off","Enable PvP alerts to sample visible hostile target, focus and nameplate units."} end
+    if #rows==0 then
+      if recentTab and db.alerts then rows[1]={"No recent targeting changes","Recent holds the last 90 seconds of ended observations."}
+      else rows[1]={db.alerts and "No observations" or "Sampling off","Enable PvP alerts to sample visible hostile target, focus and nameplate units."} end
+    end
     v.toggle:SetText(db.alerts and "Alerts on" or "Alerts off")
     v.marked:SetText(db.warnSight and "Sight alert on" or "Sight alert off")
+    if recentTab then
+      return rows,#recent.." recent targeting changes","Lost contact means the opponent left the visible sample. Click for the rival profile."
+    end
     return rows,#visible.." visible    •    "..#db.threatLog.." / 30 threat observations","History records new targeting or marked sightings. Click a row for the rival profile."
   end
   local function updateThreat(a,u)
@@ -325,13 +373,16 @@ M.file("pvp",function()
 
   local function check()
     if not db.alerts then
-      visible={}; previous={}; M.hudShow(warning,false)
+      visible,previous,recent={},{},{}
+      M.hudShow(warning,false)
       if M.pvpSound then M.pvpSound() end
       return
     end
     local prefs=M.active.alerts and MRFCharacter.hudAlerts or {}
     local useMarked=prefs.marked~=false
     local nextSeen={}
+    local now=GetTime()
+    local playerGUID
     visible={}
     for _,tokens in ipairs(watched) do
       local u=tokens[1]
@@ -345,13 +396,22 @@ M.file("pvp",function()
           nextSeen[guid]=a
         end
         updateThreat(a,u)
-        if not a.focus and R(UnitIsUnit,tokens[2],"player") then a.focus=true; a.unit=u end
+        if not a.focus and R(UnitIsUnit,tokens[2],"player") then
+          a.focus=true; a.unit=u
+        elseif not a.focus and previous[guid] and previous[guid].focus then
+          playerGUID=playerGUID or R(UnitGUID,"player")
+          local targetGUID=R(UnitGUID,tokens[2])
+          if targetGUID and playerGUID then
+            if targetGUID==playerGUID then a.focus=true; a.unit=u
+            else a.otherTarget=true end
+          end
+        end
       end
     end
 
     local n,star,sighted=0,nil,nil
     if #visible>0 then
-      local when,zone,now=stamp(),R(GetZoneText) or "?",GetTime()
+      local when,zone=stamp(),R(GetZoneText) or "?"
       for _,a in ipairs(visible) do
         a.name=a.name or "Unknown"
         a.when,a.zone=when,zone
@@ -376,8 +436,7 @@ M.file("pvp",function()
     for _,a in ipairs(visible) do
       local old=previous[a.id]
       if (a.focus and not (old and old.focus)) or (a.star and not (old and old.star)) then
-        push(db.threatLog,{id=a.id,name=a.name,star=a.star,focus=a.focus,unit=a.unit,
-          class=a.class,className=a.className,level=a.level,when=a.when,zone=a.zone})
+        push(db.threatLog,sighting(a))
       end
       if useMarked and a.star then
         if a.focus and not star then star=a.name end
@@ -392,6 +451,7 @@ M.file("pvp",function()
         end
       end
     end
+    finishTargeting(nextSeen,now)
     previous=nextSeen
     M.sampleControls()
     if fight and n>fight.peak then
@@ -412,13 +472,13 @@ M.file("pvp",function()
   warning:SetScript("OnMouseUp",function(_,button)
     if button=="LeftButton" and not R(IsShiftKeyDown) then M.radarOpen() end
   end)
-  function M.radarOpen()
+  function M.radarOpen(tab)
     if not radar then
-      radar=M.sheet("Radar","MRF   /   Threat radar",{"Visible","Threat history"},radarRows)
+      radar=M.sheet("Radar","MRF   /   Threat radar",{"Visible","Threat history","Recent"},radarRows)
       radar.toggle=M.btn(radar.frame,274,489,130,"",function() db.alerts=not db.alerts; check(); radar.refresh() end)
       radar.marked=M.btn(radar.frame,410,489,180,"",function() db.warnSight=not db.warnSight; check(); radar.refresh() end)
     end
-    check(); radar.open(1)
+    check(); radar.open(tab or 1)
   end
   local function readiness(rows)
     local seen={}
@@ -597,7 +657,7 @@ M.file("pvp",function()
       captureMatch()
       if M.updateKD then M.updateKD(true) end
     elseif ev=="PLAYER_ENTERING_WORLD" then
-      visible,previous={},{}
+      visible,previous,recent={},{},{}
       captured=nil
       finish("Zone changed")
       if db.alerts then check() end
@@ -622,12 +682,12 @@ M.file("pvp",function()
       end
     else finish() end
   end)
-  local castEvents=CreateFrame("Frame")
-  for _,ev in ipairs({"UNIT_SPELLCAST_START","UNIT_SPELLCAST_STOP","UNIT_SPELLCAST_INTERRUPTED",
+  local observationEvents=CreateFrame("Frame")
+  for _,ev in ipairs({"UNIT_TARGET","UNIT_SPELLCAST_START","UNIT_SPELLCAST_STOP","UNIT_SPELLCAST_INTERRUPTED",
     "UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_CHANNEL_START","UNIT_SPELLCAST_CHANNEL_STOP"}) do
-    pcall(castEvents.RegisterEvent,castEvents,ev)
+    pcall(observationEvents.RegisterEvent,observationEvents,ev)
   end
-  castEvents:SetScript("OnEvent",function(_,_,unit)
+  observationEvents:SetScript("OnEvent",function(_,_,unit)
     if not db.alerts or issecretvalue and issecretvalue(unit) then return end
     local target=watchTargets[unit]
     if not target then return end

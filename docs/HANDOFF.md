@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.73.0 is live with a verified 0.72.0 backup. Keep 0.74.0 separate until requested.
+0.74.0 is live with a verified 0.73.0 backup. Keep 0.75.0 separate until requested.
+
+0.75.0 adds /mrf radar recent and a temporary Recent tab for ended observations. A readable alternate target GUID yields Target switched. A still-visible hostile with no reliable alternate target yields Target unconfirmed, and an absent hostile token yields Lost contact. The list retains up to 12 entries for 90 seconds, removes reacquired entries, and resets when changing worlds or switching alerts off. UNIT_TARGET refreshes confirmed pressure from watched tokens. Verify client event timing, nameplate restrictions and both themes with TESTING.md.
 
 0.74.0 adds sampled targeting duration and observed casts or channels in PvP Watch. Casting attackers are listed first when enabled. The HUD shows one cast line and keeps level/class details, the pressure threshold and aura warnings. The radar also shows current cast context. Casts only indicate what a player targeting you is casting, with no inference about the spell destination. Bank lookup accepts item links. The [December 15 update review](ADDON-REVIEW-0.74.md) covers 16 families, including 214 OneForAll recipe rows that need in-game comparison before refreshing the existing catalog.
 

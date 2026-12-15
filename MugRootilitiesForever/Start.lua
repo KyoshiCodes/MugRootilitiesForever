@@ -74,7 +74,9 @@ local function command(msg)
   if M.active.pack and arg=="bag priorities" then M.packOpen(7); return end
   if arg=="provider review" then M.updatesOpen(7); return end
   if arg=="updates" then M.updatesOpen(); return end
-  if arg=="radar" and M.active.pvp then M.radarOpen(); return end
+  if (arg=="radar" or arg=="radar recent") and M.active.pvp then
+    M.radarOpen(arg=="radar recent" and 3 or 1); return
+  end
   if arg=="coach" and M.active.plan then M.coachOpen(); return end
   if arg=="profit" and M.active.meter then M.economyOpen(5); return end
   if arg=="discord" then

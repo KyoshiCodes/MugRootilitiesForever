@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.74.0 development package
+### 0.75.0 development package
+
+1. With PvP Watch active, have a visible hostile player target you for several seconds, then target someone else. Check the HUD clears promptly, and /mrf radar recent shows Target switched and the sampled duration. Have them retarget you and check the entry returns to Visible.
+2. Repeat with a visible player who clears their target, then with an enemy who moves out of view. Compare Target unconfirmed and Lost contact. Verify recent entries expire after 90 seconds and clear on zone changes or disabling alerts.
+3. Check a current cast, nemesis bypass, and harmful effects during a target change, then verify the Radar tabs and row text in both themes.
+
+### 0.74.0 live package
 
 1. With enemy nameplates visible, ask two hostile players to target you, then have one cast and the other channel. Check level, class, observed target time, and the active spell line. Check that changing targets or interrupting the cast clears the line.
 2. Compare the PvP Watch strip and Threat Radar. Toggle cast and age details, raise the pressure threshold, and verify that a configured nemesis bypass and harmful-effect alerts still work. Check crowded PvP and both themes.
 3. Paste a full item link into /mrf bank find. Verify the bank location list opens for the linked item. After the addon updates, exercise Shortest Path itinerary launch/cancel, Dungeon Journal loot source lookup, QuestieDB drops, OpenXP guide progress and LFG shortcuts. Spot-check the changed OneForAll ingredients against the native profession panel.
 
-### 0.73.0 live package
+### 0.73.0 regression checks
 
 1. Set priority shortages for several items across the main bank and bank bags. Open /mrf bank pick and confirm suggested quantities are capped at each shortage, including when an item spans two stacks. Check a locked stack and an unreadable carried count.
 2. Highlight a stack with Shift-click, then pick up the suggested quantity manually. Verify both the marker and quantities update correctly. Try the default bank and ElvUI.
