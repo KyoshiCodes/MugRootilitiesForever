@@ -188,35 +188,67 @@ M.file("home",function()
       "Click a result to filter. Right-click for retained profiles. Unattributed deaths are excluded."
   end
 
-  local mode=1
+  local mode,wishFilter=1,1
+  local wishFilters={"All targets","To collect","On hand","Completed"}
+  local wishStates={"Missing","Count unavailable","On hand","Completed"}
   function M.addWish(id,detail,zone,provider)
     id=tonumber(id)
     if not id or id<=0 or id>99999999 or id%1~=0 then return end
     local count=0
     for _ in pairs(db.wishes) do count=count+1 end
     if count>=40 and not db.wishes[id] then M.say("Wishlist full. Remove an item first."); return end
-    db.wishes[id]={detail=detail or "Added by item ID",zone=zone,provider=provider}
+    local entry=db.wishes[id]
+    if not entry then
+      db.wishes[id]={detail=detail or "Added by item ID",zone=zone,provider=provider}
+      R(C_Item and C_Item.RequestLoadItemDataByID,id)
+    elseif detail and (provider=="Dungeon Journal" or entry.detail=="Added by item ID") then
+      entry.detail,entry.zone,entry.provider=detail,zone,provider
+    end
     mode=1
     return true
   end
   local function wishlist(v)
     local rows={{({"Saved targets","GearQuest hunts","Bag upgrades"})[mode].."    •    Click to cycle",
-      "Use /mrf wish 1234 for an item ID. Click a hunt or bag item to save it.",function() mode=mode%3+1; v.select(5) end}}
+      "Use /mrf wish with an item ID or link. Click a hunt or bag item to save it.",function() mode=mode%3+1; v.select(5) end}}
+    v.wishFilter:SetShown(mode==1)
+    v.refreshButton:SetShown(mode~=1)
+    v.wishFilter:SetText(wishFilters[wishFilter])
     if mode==1 then
-      local priority=c.gearAuto and M.talentPriority(M.scanTalents()) or c.gearPriority
+      local targets,counts={},{0,0,0,0}
       for id,w in pairs(db.wishes) do
+        local count=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
+        local state=w.done and 4 or type(count)~="number" and 2 or count>0 and 3 or 1
+        counts[state]=counts[state]+1
+        if wishFilter==1 or (wishFilter==2 and state<=2) or wishFilter==state then
+          local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+          targets[#targets+1]={id=id,wish=w,name=name or ("Item #"..id),link=link,icon=icon,state=state,count=count}
+        end
+      end
+      table.sort(targets,function(a,b)
+        if a.state~=b.state then return a.state<b.state end
+        if a.name~=b.name then return a.name<b.name end
+        return a.id<b.id
+      end)
+      local priority=c.gearAuto and M.talentPriority(M.scanTalents()) or c.gearPriority
+      for _,target in ipairs(targets) do
+        local id,w=target.id,target.wish
         local a,b=M.wishScores(id,priority)
         local compare=a and ("Leveling %+.1f    •    PvP %+.1f"):format(a,b) or "No cached comparison"
-        local count=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
-        rows[#rows+1]={label(id).."    •    "..(w.zone or "#"..id).."    •    Owned "..(count or "?"),
-          priority.."    •    "..compare,function(mouse)
+        local status=wishStates[target.state]
+        if target.state==3 then status=status.." ×"..target.count end
+        rows[#rows+1]={M.icon(target.icon)..target.name.."    •    "..status,
+          (w.zone or "Source unspecified").."    •    "..compare,function(mouse)
             if mouse=="RightButton" then db.wishes[id]=nil
+            elseif R(IsShiftKeyDown) then w.done=not w.done or nil
             elseif w.provider=="Dungeon Journal" and M.openDungeonItemSource then
               if M.openDungeonItemSource(id) then v.frame:Hide() end
             else go(M.gearOpen,5)() end
-          end,w.detail.."\n"..compare.." against equipped gear. Verify restrictions and bonuses."}
+          end,(w.detail or "Source unspecified").."\n"..compare.." against equipped gear. Verify restrictions and bonuses.",link=target.link}
       end
-      if #rows==1 then rows[2]={"No saved targets","Cycle to hunts or bag upgrades to start a list."} end
+      if #targets==0 then rows[2]={"No matching targets","Change the filter or save an item to Wishlist."} end
+      local total=counts[1]+counts[2]+counts[3]+counts[4]
+      return rows,("Wishlist %d / 40    •    %d missing    •    %d unknown    •    %d on hand    •    %d complete"):format(total,unpack(counts)),
+        "Click for source. Shift-click to toggle completion. Right-click to remove."
     else
       local candidates
       if mode==2 then candidates=M.trackedGear()
@@ -225,11 +257,13 @@ M.file("home",function()
         rows[#rows+1]={r[1],r[2],r.id and function() M.addWish(r.id,r[4],r.zone); v.select(5) end,r[4]}
       end
     end
-    return rows,"Wishlist    •    40 slots    •    Hover for source details","Right-click a saved item to remove. Scores estimate stat changes. Click for the source."
+    return rows,"Wishlist    •    40 slots","Click an item to save it. Hover for source details."
   end
   local pages={alts,inventory,inventory,timeline,wishlist}
   local function build(v)
     local t=v.tab
+    v.wishFilter:Hide()
+    v.refreshButton:Show()
     if t==4 and not M.active.pvp or t==5 and not M.active.plan or t==7 and not M.active.meter then
       return {{"Enable "..(t==4 and "PvP" or t==5 and "Class Planner" or "Meter"),"Open Modules to enable this view.",go(M.toggle)}},"Optional module"
     end
@@ -241,10 +275,18 @@ M.file("home",function()
       view=M.sheet("Hub","MRF   /   Adventure hub",{"Alts","Bags","Trades","Timeline","Wishlist","Harvest","Yields"},build)
       M.btn(view.frame,276,489,101,"Field desk",go(M.deskOpen))
       M.btn(view.frame,383,489,101,"Center",go(M.centerOpen))
-      M.btn(view.frame,490,489,101,"Refresh",view.refresh)
+      view.refreshButton=M.btn(view.frame,490,489,101,"Refresh",view.refresh)
+      view.wishFilter=M.btn(view.frame,490,489,101,wishFilters[1],function()
+        wishFilter=wishFilter%#wishFilters+1; view.select(5)
+      end)
+      local refresh=CreateFrame("Frame")
+      for _,event in ipairs({"GET_ITEM_INFO_RECEIVED","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED"}) do refresh:RegisterEvent(event) end
+      refresh:SetScript("OnEvent",function(_,event,id)
+        if view.frame:IsVisible() and view.tab==5 and mode==1 and (event~="GET_ITEM_INFO_RECEIVED" or db.wishes[id]) then view.refresh() end
+      end)
     end
     filter,confirm,enemy,query=nil,nil,nil,search
-    mode=1
+    mode,wishFilter=1,1
     view.open(i or 1)
   end
 end)

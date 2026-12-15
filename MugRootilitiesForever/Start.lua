@@ -15,8 +15,14 @@ local function command(msg)
   if arg=="" or arg=="modules" then M.toggle(); return end
   local query=arg:match("^find%s+(.+)$")
   if query and M.active.home then M.hubOpen(2,query:gsub("[|%c]",""):sub(1,60)); return end
-  local wish=arg:match("^wish%s+(%d+)$")
-  if wish and M.active.home and M.active.plan then M.addWish(wish); M.hubOpen(5); return end
+  local wish=arg:match("^wish%s+(.+)$")
+  if wish and M.active.home and M.active.plan then
+    local id=M.itemInputID(wish)
+    if id and id>=1 and id<=99999999 then
+      if M.addWish(id) then M.hubOpen(5) end
+    else M.say("Enter one item ID or paste a WoW item link.") end
+    return
+  end
   if arg=="hud presets" and M.active.editor then M.editorOpen(5); return end
   local reviewTabs={wealth=1,forecast=2,battlegrounds=3,combat=4,performance=5}
   if reviewTabs[arg] and M.active.home then M.reviewOpen(reviewTabs[arg]); return end
@@ -26,9 +32,7 @@ local function command(msg)
   if arg=="bank pick" and M.active.home then M.bankPriorityPick(); return end
   local bankQuery=arg:match("^bank find%s+(.+)$")
   if bankQuery and M.active.home then
-    local bankID=bankQuery:match("^(%d+)$") or bankQuery:match("^item:(%d+)[%d:%-]*$")
-      or bankQuery:match("|hitem:(%d+)[:|]")
-    M.bankLocations(tonumber(bankID)); return
+    M.bankLocations(M.itemInputID(bankQuery)); return
   end
   local hubTabs={hub=1,alts=1,inventory=2,trades=3,timeline=4,wishlist=5,harvest=6,yields=7}
   if hubTabs[arg] and M.active.home then M.hubOpen(hubTabs[arg]); return end

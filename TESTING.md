@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.76.0 development package
+### 0.77.0 development package
+
+1. Paste a colored item link after /mrf wish. Add a second item by ID. Verify icons, source and score labels, and the four status filters. Move an item between bank and bags, equip it, and check that On hand updates while the list is open.
+2. Shift-click a target to complete it and check the same status in Gear Targets and Dungeon Targets. Shift-click again to reopen it. Right-click to remove a test item.
+3. Add a dungeon item by link, attach its source in /mrf dungeon loot, then re-add the link. Verify the source and completion are still present. Confirm that clicking the Wishlist row opens the journal and that /mrf bank find still accepts item links. Check both themes.
+
+### 0.76.0 live package
 
 1. Enable PvP Watch alerts. Enter combat while a visible enemy is already targeting you. Have the enemy switch away, retarget you, then move out of view. After combat, open /mrf command → Encounters → select the fight → Targeting. Check the class badge, relative times, and separate intervals.
 2. Review a fight that ends while an enemy is still targeting you. Check that its last time is the final confirmed sample. Test disabling alerts during combat and loading a recorded 0.75.0 fight. Verify regular fight review and Threat Radar still work.
 3. Repeat with two enemies, including one whose target cannot be verified. Check row readability in both themes and after /reload.
 
-### 0.75.0 live package
+### 0.75.0 regression checks
 
 1. With PvP Watch active, have a visible hostile player target you for several seconds, then target someone else. Check the HUD clears promptly, and /mrf radar recent shows Target switched and the sampled duration. Have them retarget you and check the entry returns to Visible.
 2. Repeat with a visible player who clears their target, then with an enemy who moves out of view. Compare Target unconfirmed and Lost contact. Verify recent entries expire after 90 seconds and clear on zone changes or disabling alerts.

@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**0.76.0 · WoW Forever · interface 16001**
+**0.77.0 · WoW Forever · interface 16001**
+
+### New in 0.77.0
+
+Open **/mrf wishlist** to see item icons and live status counts, or use **/mrf wish** followed by an item ID or a pasted item link. Cycle through All targets, To collect, On hand and Completed. To collect includes items whose count the client could not verify. On hand reflects bags and equipment, excluding bank stock. Shift-click an item to toggle the same completion flag used by Gear Targets. Right-click removes it.
+
+If an item saved by link has a known dungeon source, open it in **/mrf dungeon loot** and choose **Attach source**. Re-adding the item by ID or link preserves its source and completion.
 
 ### New in 0.76.0
 

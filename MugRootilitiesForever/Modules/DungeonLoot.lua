@@ -56,6 +56,10 @@ M.file("plan",function()
     return itemID and hub and hub.wishes and hub.wishes[itemID]
   end
 
+  local function canSave(saved)
+    return itemID and M.active.home and (not saved or source and saved.provider~="Dungeon Journal")
+  end
+
   local function render()
     local title,info,estimate,changes="Choose an item","","",""
     resolvedLink=nil
@@ -83,7 +87,8 @@ M.file("plan",function()
     view.estimate:SetText(estimate or "")
     view.changes:SetText(changes)
     view.status:SetText(saved and "In your Wishlist." or "Stat estimates use your equipped gear and class priorities.")
-    view.save:SetEnabled(itemID~=nil and not saved and not not M.active.home)
+    view.save:SetText(saved and source and saved.provider~="Dungeon Journal" and "Attach source" or "Save to Wishlist")
+    view.save:SetEnabled(not not canSave(saved))
     view.wishlist:SetEnabled(not not M.active.home)
     local journal=provider()
     view.journal:SetEnabled(source~=nil and journal~=nil and type(journal.OpenItemSource)=="function")
@@ -91,8 +96,7 @@ M.file("plan",function()
 
   local function choose()
     local text=view.input:GetText() or ""
-    local id=tonumber(text:match("^%s*(%d+)%s*$") or text:match("^%s*item:(%d+)[%d:%-]*%s*$")
-      or text:match("|Hitem:(%d+)[:|]"))
+    local id=M.itemInputID(text)
     if not id or id<1 or id>maxItemID then
       itemID,source,sourceMessage,pendingSource=nil,nil,nil,nil
       render()
@@ -126,7 +130,7 @@ M.file("plan",function()
       view.changes=M.flat(f,22,228,565,"GameFontHighlightSmall")
       view.status=M.flat(f,22,268,565,"GameFontHighlightSmall")
       view.save=M.btn(f,22,303,135,"Save to Wishlist",function()
-        if itemID and not wish() and M.active.home and M.addWish(itemID,source and source.detail,source and source.zone,
+        if canSave(wish()) and M.addWish(itemID,source and source.detail,source and source.zone,
           source and "Dungeon Journal") then render() end
       end)
       view.journal=M.btn(f,168,303,135,"Open source",function()

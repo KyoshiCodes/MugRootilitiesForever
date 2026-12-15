@@ -4016,3 +4016,52 @@ M.commandOpen({when="Earlier",area="Test",duration=1,ending="Combat ended",blows
 tap("Targeting");assert(panelHas("Earlier fight"))
 """)
 print("0.76.0 per-fight targeting intervals, pause and gap boundaries, cap and review passed.")
+
+
+wishlist77=boot()
+wishlist77.execute(ui7+"""
+local counts={[42]=0,[43]=2,[45]=0}
+C_Item.GetItemCount=function(id,bank) assert(bank==false);return counts[id] end
+C_Item.GetItemInfo=function(id) return "Target "..id,"item:"..id,nil,nil,nil,nil,nil,nil,nil,123 end
+M.wishScores=function() return 2,-1 end
+M.rewardComparison=function() end
+local shift=false
+function IsShiftKeyDown() return shift end
+local opened
+ForeverDungeonJournal_NS={
+  GetItemSource=function() return {mode="bosses",dungeonName="Maraudon",bossName="Test boss"} end,
+  OpenItemSource=function(id) opened=id; return true end
+}
+local function has(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return true end
+  end
+end
+assert(M.itemInputID("|Hitem:42|h[Target]|h")==42 and M.itemInputID("item:42:0:-3")==42)
+cmd("wish |cff1eff00|Hitem:42:0|h[Target 42]|h|r")
+local saved=MRFCharacter.hub.wishes
+local original=saved[42]
+assert(original and not original.provider and has("Target 42"))
+cmd("dungeon loot 42");tap("Attach source")
+assert(saved[42]==original and original.provider=="Dungeon Journal" and original.zone=="Maraudon")
+tap("Wishlist");tap("Target 42")
+assert(opened==42 and not MRFPanelHub:IsShown())
+cmd("wish 43");cmd("wish 44")
+M.addWish(45,"Completed target");saved[45].done=true
+cmd("wishlist")
+assert(has("1 missing") and has("1 unknown") and has("1 on hand") and has("1 complete"))
+tap("All targets");assert(has("Target 42") and has("Target 44") and not has("Target 43") and not has("Target 45"))
+tap("To collect");assert(has("Target 43") and not has("Target 42"))
+counts[42]=1;fire("BAG_UPDATE_DELAYED");assert(has("Target 42"))
+counts[42]=0;fire("PLAYER_EQUIPMENT_CHANGED");assert(not has("Target 42"))
+tap("On hand");assert(has("Target 45") and not has("Target 43"))
+tap("Completed")
+shift=true;tap("Target 42");shift=false
+assert(original.done and opened==42)
+cmd("wish 42")
+assert(saved[42]==original and original.done and original.provider=="Dungeon Journal")
+tap("Target 42","RightButton");assert(not saved[42])
+cmd("wish invalid");assert(not saved[0])
+""")
+print("0.77.0 Wishlist item links, source attachment, completion, stock filters and live refresh passed.")

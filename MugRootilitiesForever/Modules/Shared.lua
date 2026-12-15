@@ -55,6 +55,11 @@ function M.toggleShoppingPriority(id)
   if M.refreshTripTasks then M.refreshTripTasks() end
 end
 
+function M.itemInputID(text)
+  return tonumber(text:match("^%s*(%d+)%s*$") or text:match("^%s*item:(%d+)[%d:%-]*%s*$")
+    or text:match("|[Hh]item:(%d+)[:|]"))
+end
+
 function M.icon(texture,size)
   return "|T"..(texture or 134400)..":"..(size or 16).."|t "
 end
