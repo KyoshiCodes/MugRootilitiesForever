@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.77.0 development package
+### 0.78.0 development package
+
+1. Save two items from the same boss, one from another boss, and one from a quest or trash source. Open /mrf dungeon sources and verify they group by dungeon and saved source. Check that a different dungeon with the same source label stays separate and the current dungeon appears first.
+2. Open a group with needed, owned, and completed items. Shift-click a target to toggle completion and verify group counts. Equip or move a target between bank and bags and check the visible group updates.
+3. Open an item's loot review and return with Loot targets. Verify the same source and page open. Check both themes and the existing Current dungeon, Choose dungeon and Pickups tabs.
+
+### 0.77.0 live package
 
 1. Paste a colored item link after /mrf wish. Add a second item by ID. Verify icons, source and score labels, and the four status filters. Move an item between bank and bags, equip it, and check that On hand updates while the list is open.
 2. Shift-click a target to complete it and check the same status in Gear Targets and Dungeon Targets. Shift-click again to reopen it. Right-click to remove a test item.
 3. Add a dungeon item by link, attach its source in /mrf dungeon loot, then re-add the link. Verify the source and completion are still present. Confirm that clicking the Wishlist row opens the journal and that /mrf bank find still accepts item links. Check both themes.
 
-### 0.76.0 live package
+### 0.76.0 regression checks
 
 1. Enable PvP Watch alerts. Enter combat while a visible enemy is already targeting you. Have the enemy switch away, retarget you, then move out of view. After combat, open /mrf command → Encounters → select the fight → Targeting. Check the class badge, relative times, and separate intervals.
 2. Review a fight that ends while an enemy is still targeting you. Check that its last time is the final confirmed sample. Test disabling alerts during combat and loading a recorded 0.75.0 fight. Verify regular fight review and Threat Radar still work.

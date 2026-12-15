@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.77.0 · WoW Forever · interface 16001**
+**0.78.0 · WoW Forever · interface 16001**
+
+### New in 0.78.0
+
+Open **/mrf dungeon sources** or the **By source** tab in Dungeon Targets to group saved loot targets by dungeon and journal source. The current instance appears first. Each group shows needed, unknown, owned and completed counts. Open a group to review items or Shift-click them to toggle completion. Use **Loot targets** in Dungeon Loot Review to return to the same group and page.
 
 ### New in 0.77.0
 

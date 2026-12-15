@@ -4065,3 +4065,55 @@ tap("Target 42","RightButton");assert(not saved[42])
 cmd("wish invalid");assert(not saved[0])
 """)
 print("0.77.0 Wishlist item links, source attachment, completion, stock filters and live refresh passed.")
+
+
+source78=boot()
+source78.execute(ui7+"""
+local location="Zulu"
+function GetInstanceInfo() return location,"party" end
+C_Timer.After=function(delay,fn) if delay<1 then fn() end end
+local counts={[202]=1}
+C_Item.GetItemCount=function(id)
+  if id==206 then return end
+  return counts[id] or 0
+end
+C_Item.GetItemInfo=function(id) return "Gear "..id,"item:"..id end
+M.rewardComparison=function() return nil,"No comparable slot" end
+local function visible(text)
+  for i,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+  end
+end
+local function save(id,zone,source) assert(M.addWish(id,source,zone,"Dungeon Journal")) end
+save(201,"Zulu","Boss Sentinel")
+save(202,"Zulu","Boss Sentinel")
+save(203,"Zulu","Boss Sentinel")
+save(206,"Zulu","Boss Sentinel")
+save(204,"Zulu","Quest Supplies")
+save(205,"Alpha","Boss Sentinel")
+for id=207,210 do save(id,"Zulu","Boss Sentinel") end
+local wishes=MRFCharacter.hub.wishes
+wishes[203].done=true
+cmd("dungeon sources")
+assert(visible("Zulu    •    Boss Sentinel")<visible("Alpha    •    Boss Sentinel"))
+assert(visible("5 needed    •    1 to check    •    1 owned    •    1 complete"))
+tap("Zulu    •    Boss Sentinel")
+assert(visible("Gear 201") and not visible("Gear 204") and not visible("Gear 205"))
+tap("Next");assert(visible("2 / 2") and visible("Gear 203"))
+tap("Gear 203");tap("Loot targets")
+assert(visible("2 / 2") and visible("Gear 203") and not visible("Gear 204"))
+function IsShiftKeyDown() return true end
+tap("Gear 203");assert(not wishes[203].done)
+tap("Back");tap("All dungeon sources")
+assert(visible("6 needed    •    1 to check    •    1 owned    •    0 complete"))
+counts[201]=1;fire("BAG_UPDATE_DELAYED")
+assert(visible("5 needed    •    1 to check    •    2 owned    •    0 complete"))
+location="Alpha";fire("ZONE_CHANGED_NEW_AREA")
+assert(visible("Alpha    •    Boss Sentinel")<visible("Zulu    •    Boss Sentinel"))
+tap("Alpha    •    Boss Sentinel")
+assert(visible("Gear 205") and not visible("Gear 201"))
+""")
+sourceOff78=boot('MRFCharacter={enabled={home=false}}')
+sourceOff78.execute(ui7+"""cmd("dungeon sources");assert(MRFPanelDungeonTargets:IsShown())""")
+print("0.78.0 dungeon source isolation, live counts, current-dungeon priority and review return passed.")

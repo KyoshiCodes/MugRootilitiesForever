@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.76.0 is live with a verified 0.75.0 backup. Keep 0.77.0 separate until requested.
+0.77.0 is live with a verified 0.76.0 backup. Keep 0.78.0 separate until requested.
+
+0.78.0 adds /mrf dungeon sources and the By source tab in Dungeon Targets. Groups use the saved dungeon and source description from Wishlist. The current instance sorts first. A selected group includes owned and completed items and uses the existing status or gear sort. Opening Loot Review preserves the group and page on return. Verify the current-instance match, live count refresh and six-tab layout in both in-game themes using TESTING.md.
 
 0.77.0 adds four filters to saved Wishlist targets, displays item icons and counts, and updates the visible list after relevant inventory and item-cache events. Shift-click toggles the existing shared completion flag. /mrf wish accepts item links and preserves the saved item record when re-added. Dungeon Loot Review can attach a resolved source to an existing generic entry. Verify item-count behavior, tooltips and both themes in-game with TESTING.md.
 

@@ -1,10 +1,11 @@
 local _,M=...
 local R=M.read
 M.file("plan",function()
-  local view,chosen,scheduling
+  local view,chosen,chosenSource,scheduling
   local db=MRFCharacter
   local historyLimit=50
   local orders={"By status","Leveling","PvP score"}
+  local countKeys={"known","unknown","owned","completed"}
 
   function M.dungeonTarget(id)
     local hub=M.active.home and db.hub
@@ -59,10 +60,8 @@ M.file("plan",function()
           group={name=zoneLabel(zone),known=0,unknown=0,owned=0,completed=0}
           groups[zone]=group
         end
-        if wish.done then group.completed=group.completed+1
-        elseif owned then group.owned=group.owned+1
-        elseif rank==1 then group.known=group.known+1
-        else group.unknown=group.unknown+1 end
+        local countKey=countKeys[rank]
+        group[countKey]=group[countKey]+1
         list[#list+1]={id=id,wish=wish,rank=rank,state=state,group=group,
           here=current and (current==zone or current==group.name)}
       end
@@ -80,6 +79,11 @@ M.file("plan",function()
     local comparison,reason=M.rewardComparison(entry.id,entry.link,priority,kind)
     entry.score=comparison and comparison.rank
     entry.reason=comparison and ("Replaces "..comparison.replaces) or reason
+  end
+
+  local function countText(group)
+    return ("%d needed    •    %d to check    •    %d owned    •    %d complete"):format(
+      group.known,group.unknown,group.owned,group.completed)
   end
 
   local function groupRows(groups,all,priority,kind)
@@ -117,8 +121,7 @@ M.file("plan",function()
     for _,zone in ipairs(keys) do
       local group=groups[zone]
       local title=M.icon(134939)..group.name
-      local counts=("%d needed    •    %d to check    •    %d owned    •    %d complete"):format(
-        group.known,group.unknown,group.owned,group.completed)
+      local counts=countText(group)
       local note,tooltip=counts,counts
       if priority then
         note=("%d positive    •    %d unscored    •    %d to check"):format(
@@ -132,6 +135,48 @@ M.file("plan",function()
       rows[#rows+1]={title,note,function() chosen=zone; view.select(2) end,tooltip}
     end
     return rows
+  end
+
+  local function sources(all)
+    local byZone,ordered={},{}
+    local selected
+    for _,entry in ipairs(all) do
+      local zone=entry.wish.zone
+      local detail=entry.wish.detail
+      if type(detail)~="string" or detail=="" then detail="Journal source" end
+      byZone[zone]=byZone[zone] or {}
+      local group=byZone[zone][detail]
+      if not group then
+        group={zone=zone,name=entry.group.name,detail=detail,here=entry.here,known=0,unknown=0,owned=0,completed=0}
+        byZone[zone][detail]=group
+        ordered[#ordered+1]=group
+        if chosenSource and chosenSource.zone==zone and chosenSource.detail==detail then selected=group end
+      end
+      local countKey=countKeys[entry.rank]
+      group[countKey]=group[countKey]+1
+      entry.source=group
+    end
+    return ordered,selected
+  end
+
+  local function sourceRows(groups)
+    table.sort(groups,function(a,b)
+      if a.here~=b.here then return not not a.here end
+      if a.name~=b.name then return a.name<b.name end
+      if a.detail~=b.detail then return a.detail<b.detail end
+      return a.zone<b.zone
+    end)
+    local rows={}
+    for _,group in ipairs(groups) do
+      local title=M.icon(134939)..group.name.."    •    "..group.detail
+      if group.here then title="|cff90d470Here|r    "..title end
+      rows[#rows+1]={title,countText(group),function()
+        chosenSource={zone=group.zone,detail=group.detail}
+        view.select(6)
+      end,title.."\n"..countText(group),progress=group.completed/(group.known+group.unknown+group.owned+group.completed)}
+    end
+    if #rows==0 then rows[1]={"No dungeon sources saved","Attach a journal source to an item in Dungeon Loot Review."} end
+    return rows,"Saved dungeon sources","Current instance first. Click a source to see its needed, owned and completed targets."
   end
 
   local function review(id,kind)
@@ -163,8 +208,19 @@ M.file("plan",function()
     local all,groups=targets(current)
     v.mode:SetText(db.dungeonTargetsOwned and "Hide owned" or "Show owned")
     if chosen and not groups[chosen] then chosen=nil end
-    local canOrder=M.active.home and v.tab<4
-    v.mode:SetShown(not not (canOrder and (v.tab~=2 or chosen~=nil)))
+    local selectedSource
+    if v.tab==6 then
+      local sourceList
+      sourceList,selectedSource=sources(all)
+      if not selectedSource then
+        chosenSource=nil
+        v.mode:Hide()
+        v.order:Hide()
+        if M.active.home then return sourceRows(sourceList) end
+      end
+    end
+    local canOrder=M.active.home and (v.tab<4 or selectedSource~=nil)
+    v.mode:SetShown(not not (canOrder and v.tab~=6 and (v.tab~=2 or chosen~=nil)))
     v.order:SetShown(not not canOrder)
     local order=canOrder and db.dungeonTargetOrder or 1
     local kind=order==2 and 1 or order==3 and 2 or nil
@@ -189,19 +245,26 @@ M.file("plan",function()
     if v.tab==2 then
       rows[1]={"Choose another dungeon",groups[chosen].name,function() chosen=nil; v.select(2) end}
     end
+    if selectedSource then
+      rows[1]={"All dungeon sources",selectedSource.name.."    •    "..selectedSource.detail,function()
+        chosenSource=nil
+        v.select(6)
+      end}
+    end
     local first=#rows
     local filtered={}
     for _,entry in ipairs(all) do
       local scope=v.tab==3 or v.tab==2 and entry.wish.zone==chosen or v.tab==1 and entry.here
       local visible=entry.wish.done and v.tab==5
         or not entry.wish.done and scope and (entry.rank<3 or db.dungeonTargetsOwned)
-      if visible then
+      if visible or (selectedSource and entry.source==selectedSource) then
         itemData(entry)
         if priority then evaluate(entry,priority,kind) end
         filtered[#filtered+1]=entry
       end
     end
     table.sort(filtered,function(a,b)
+      if selectedSource and (a.rank==4)~=(b.rank==4) then return a.rank~=4 end
       if a.score~=b.score then
         if a.score==nil then return false end
         if b.score==nil then return true end
@@ -236,14 +299,14 @@ M.file("plan",function()
       else rows[#rows+1]={"No matching targets","Choose Show owned or select a different dungeon."} end
     end
     local title=v.tab==1 and (current or "Current dungeon") or v.tab==2 and groups[chosen].name
-      or v.tab==5 and "Completed targets" or "All dungeon targets"
+      or v.tab==5 and "Completed targets" or selectedSource and selectedSource.name or "All dungeon targets"
     return rows,title.."    •    "..#filtered.." shown"..sortNote,
       "Click to review gear. Shift-click to complete or reopen. Right-click for the source."
   end
 
   function M.dungeonTargetsOpen(tab)
     if not view then
-      view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets","Pickups","Completed"},build)
+      view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets","Pickups","Completed","By source"},build)
       view.mode=M.btn(view.frame,276,489,76,"Open only",function()
         db.dungeonTargetsOwned=not db.dungeonTargetsOwned or nil
         view.page=1
@@ -272,7 +335,7 @@ M.file("plan",function()
         end)
       end)
     end
-    chosen=nil
+    chosen,chosenSource=nil,nil
     view.open(tab or (instance() and 1 or 2))
   end
 end)
