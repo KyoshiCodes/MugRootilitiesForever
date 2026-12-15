@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.74.0 is live with a verified 0.73.0 backup. Keep 0.75.0 separate until requested.
+0.75.0 is live with a verified 0.74.0 backup. Keep 0.76.0 separate until requested.
+
+0.76.0 adds a Targeting tab to PvP Command Center. PvP Watch stores up to 24 class-tagged intervals per fight with first and last confirmed targeting samples. It closes rows on a target switch, an unconfirmed target, loss of contact, a gap over three seconds, paused sampling or fight end. Existing fight logs and the temporary radar remain available. Verify the interval display, target event cadence and both themes in-game using TESTING.md.
 
 0.75.0 adds /mrf radar recent and a temporary Recent tab for ended observations. A readable alternate target GUID yields Target switched. A still-visible hostile with no reliable alternate target yields Target unconfirmed, and an absent hostile token yields Lost contact. The list retains up to 12 entries for 90 seconds, removes reacquired entries, and resets when changing worlds or switching alerts off. UNIT_TARGET refreshes confirmed pressure from watched tokens. Verify client event timing, nameplate restrictions and both themes with TESTING.md.
 

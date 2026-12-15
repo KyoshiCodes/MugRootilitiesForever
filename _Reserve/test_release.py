@@ -3948,3 +3948,71 @@ fire("PLAYER_ENTERING_WORLD");cmd("radar recent")
 assert(shown(panel,"No recent targeting changes"))
 """)
 print("0.75.0 recent targeting transitions, live target events, reacquisition and expiration passed.")
+
+
+fightTargeting=boot()
+fightTargeting.execute(ui7+"""
+local now=98
+local player="Player-0"
+local targetOfEnemy=player
+function GetTime() return now end
+function UnitGUID(u)
+  if u=="player" then return player end
+  if u=="target" or u=="nameplate1" then return "Player-1" end
+  if u=="targettarget" or u=="nameplate1target" then return targetOfEnemy end
+end
+function UnitIsPlayer(u) return UnitGUID(u)=="Player-1" end
+function UnitCanAttack() return true end
+function UnitIsUnit(a,b) return UnitGUID(a)~=nil and UnitGUID(a)==UnitGUID(b) end
+function UnitName() return "Alpha" end
+function UnitClass() return "Mage","MAGE" end
+function UnitLevel() return 48 end
+
+local db=MRFCharacter.pvp
+db.alerts=true
+M.refreshPvP()
+now=100;fire("PLAYER_REGEN_DISABLED");M.refreshPvP()
+now=101.5;M.refreshPvP()
+now=102;targetOfEnemy="Player-2";fire("UNIT_TARGET","nameplate1")
+now=104;targetOfEnemy=player;fire("UNIT_TARGET","nameplate1")
+now=108;M.refreshPvP()
+now=109;M.refreshPvP()
+now=110;db.alerts=false;M.refreshPvP()
+now=111;db.alerts=true;M.refreshPvP()
+now=112;fire("PLAYER_REGEN_ENABLED")
+local record=db.history[1]
+local rows=record.targeting
+assert(#rows==4 and record.peak==1 and record.targetingSampled)
+assert(rows[1].name=="Alpha" and rows[1].class=="MAGE" and rows[1].first==0 and rows[1].last==1.5 and rows[1].ending=="Target switched")
+assert(rows[2].first==4 and rows[2].last==4 and rows[2].ending=="Sampling gap")
+assert(rows[3].first==8 and rows[3].last==9 and rows[3].ending=="Sampling paused")
+assert(rows[4].first==11 and rows[4].last==11 and rows[4].ending=="Combat ended")
+M.commandOpen(record);tap("Review targeting")
+local function panelHas(text)
+  for _,frame in ipairs(frames) do
+    local value=rawget(frame,"text")
+    if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=frame
+      while owner do
+        if owner==MRFPanelCommand then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+assert(panelHas("Alpha") and panelHas("1.5s sampled") and panelHas("Sampling paused"))
+fire("PLAYER_REGEN_DISABLED");M.refreshPvP()
+for i=1,25 do
+  targetOfEnemy=nil;M.refreshPvP()
+  targetOfEnemy=player;M.refreshPvP()
+end
+fire("PLAYER_REGEN_ENABLED")
+assert(#db.history[1].targeting==24 and db.history[1].targetingCapped)
+db.alerts=false
+fire("PLAYER_REGEN_DISABLED");fire("PLAYER_REGEN_ENABLED")
+assert(#db.history[1].targeting==0 and not db.history[1].targetingSampled)
+M.commandOpen(db.history[1]);tap("Targeting");assert(panelHas("samples unavailable"))
+M.commandOpen({when="Earlier",area="Test",duration=1,ending="Combat ended",blows=0,lines={}})
+tap("Targeting");assert(panelHas("Earlier fight"))
+""")
+print("0.76.0 per-fight targeting intervals, pause and gap boundaries, cap and review passed.")

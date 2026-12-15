@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.75.0 development package
+### 0.76.0 development package
+
+1. Enable PvP Watch alerts. Enter combat while a visible enemy is already targeting you. Have the enemy switch away, retarget you, then move out of view. After combat, open /mrf command → Encounters → select the fight → Targeting. Check the class badge, relative times, and separate intervals.
+2. Review a fight that ends while an enemy is still targeting you. Check that its last time is the final confirmed sample. Test disabling alerts during combat and loading a recorded 0.75.0 fight. Verify regular fight review and Threat Radar still work.
+3. Repeat with two enemies, including one whose target cannot be verified. Check row readability in both themes and after /reload.
+
+### 0.75.0 live package
 
 1. With PvP Watch active, have a visible hostile player target you for several seconds, then target someone else. Check the HUD clears promptly, and /mrf radar recent shows Target switched and the sampled duration. Have them retarget you and check the entry returns to Visible.
 2. Repeat with a visible player who clears their target, then with an enemy who moves out of view. Compare Target unconfirmed and Lost contact. Verify recent entries expire after 90 seconds and clear on zone changes or disabling alerts.
 3. Check a current cast, nemesis bypass, and harmful effects during a target change, then verify the Radar tabs and row text in both themes.
 
-### 0.74.0 live package
+### 0.74.0 regression checks
 
 1. With enemy nameplates visible, ask two hostile players to target you, then have one cast and the other channel. Check level, class, observed target time, and the active spell line. Check that changing targets or interrupting the cast clears the line.
 2. Compare the PvP Watch strip and Threat Radar. Toggle cast and age details, raise the pressure threshold, and verify that a configured nemesis bypass and harmful-effect alerts still work. Check crowded PvP and both themes.

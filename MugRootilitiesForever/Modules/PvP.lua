@@ -249,6 +249,51 @@ M.file("pvp",function()
       class=a.class,className=a.className,level=a.level,when=a.when,zone=a.zone}
   end
 
+  local function targetingEnd(current)
+    if not current then return "Lost contact" end
+    return current.otherTarget and "Target switched" or "Target unconfirmed"
+  end
+
+  local targetingLimit=24
+  local function closeFightTargeting(reason)
+    if not fight then return end
+    for id,row in pairs(fight.targetingOpen) do
+      row.ending=reason
+      fight.targetingOpen[id]=nil
+    end
+  end
+
+  local function sampleFightTargeting(nextSeen,now)
+    if not fight then return end
+    fight.targetingSampled=true
+    local elapsed=math.max(0,now-fight.start)
+    local open=fight.targetingOpen
+    for id,row in pairs(open) do
+      local current=nextSeen[id]
+      if elapsed-row.last>3 then
+        row.ending="Sampling gap"
+      elseif not (current and current.focus) then
+        row.ending=targetingEnd(current)
+      end
+      if row.ending then open[id]=nil end
+    end
+
+    for _,a in ipairs(visible) do
+      if a.focus then
+        local row=open[a.id]
+        if row then
+          row.last=elapsed
+        elseif #fight.targeting<targetingLimit then
+          row={name=a.name,class=a.class,first=elapsed,last=elapsed}
+          fight.targeting[#fight.targeting+1]=row
+          open[a.id]=row
+        else
+          fight.targetingCapped=true
+        end
+      end
+    end
+  end
+
   local function finishTargeting(nextSeen,now)
     for i=#recent,1,-1 do
       local a=recent[i]
@@ -262,7 +307,7 @@ M.file("pvp",function()
         local row=sighting(old)
         row.ended=now
         row.duration=math.max(0,math.floor(old.sampled-old.since))
-        row.status=not current and "Lost contact" or current.otherTarget and "Target switched" or "Target unconfirmed"
+        row.status=targetingEnd(current)
         recent[#recent+1]=row
       end
     end
@@ -373,6 +418,7 @@ M.file("pvp",function()
 
   local function check()
     if not db.alerts then
+      closeFightTargeting("Sampling paused")
       visible,previous,recent={},{},{}
       M.hudShow(warning,false)
       if M.pvpSound then M.pvpSound() end
@@ -452,6 +498,7 @@ M.file("pvp",function()
       end
     end
     finishTargeting(nextSeen,now)
+    sampleFightTargeting(nextSeen,now)
     previous=nextSeen
     M.sampleControls()
     if fight and n>fight.peak then
@@ -631,6 +678,7 @@ M.file("pvp",function()
   end
   local function finish(reason)
     if fight and fight.active then
+      closeFightTargeting(reason or "Combat ended")
       local elapsed=math.max(0,GetTime()-fight.start)
       db.reportID=(db.reportID or 0)+1
       add(fight.stats,"seconds",elapsed)
@@ -645,7 +693,8 @@ M.file("pvp",function()
         end
       end
       push(db.history,{reportID=db.reportID,when=stamp(),duration=math.floor(elapsed),area=fight.area,ending=reason or "Combat ended",
-        combined=true,report=fight.report,blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines})
+        combined=true,report=fight.report,blows=fight.blows,peak=db.alerts and fight.peak or nil,lines=fight.lines,
+        targeting=fight.targeting,targetingSampled=fight.targetingSampled,targetingCapped=fight.targetingCapped})
     end
     fight=nil
   end
@@ -663,7 +712,9 @@ M.file("pvp",function()
       if db.alerts then check() end
       if M.kdWorld then M.kdWorld() end
     elseif ev=="PLAYER_REGEN_DISABLED" then
-      fight={controls={},recent={},report={events={},cc=0,used=0,casts=0,area=R(GetZoneText) or "Unknown"},focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}; notice("target"); M.sampleControls()
+      fight={targeting={},targetingOpen={},controls={},recent={},report={events={},cc=0,used=0,casts=0,area=R(GetZoneText) or "Unknown"},focus={},final={},seen={},lines={},effects={},blows=0,peak=0,area=R(GetZoneText) or "Unknown",stats=area() and db.bg or db.world,start=GetTime()}
+      notice("target")
+      M.sampleControls()
     elseif ev=="PLAYER_TARGET_CHANGED" then notice("target")
     elseif ev=="PLAYER_DEAD" then
       if M.statsDeath then M.statsDeath(fight) end

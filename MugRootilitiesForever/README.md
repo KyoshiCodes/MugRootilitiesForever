@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.75.0 · WoW Forever · interface 16001**
+**0.76.0 · WoW Forever · interface 16001**
+
+### New in 0.76.0
+
+Run **/mrf command**, choose an encounter, then open **Targeting**. PvP Watch alerts save the first 24 confirmed targeting intervals per fight. Each row shows the opponent with their class badge, the first and last confirmed times relative to combat start, and why sampling ended. If an opponent targets you again, a new interval begins. A sampling gap longer than three seconds closes the old interval. A single confirmed sample shows 0.0 seconds of elapsed observation.
 
 ### New in 0.75.0
 

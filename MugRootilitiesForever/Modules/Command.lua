@@ -75,6 +75,24 @@ M.file("pvp",function()
           function() selected=record; v.select(4) end}
       end
       if #rows==0 then rows[1]={"No recorded fights","Enable PvP Watch in Analysis to collect details during new encounters."} end
+    elseif v.tab==5 then
+      local record=selected or db.history[1]
+      if not record then
+        rows[1]={"Choose a fight","Complete an encounter or select one from Encounters."}
+      elseif not record.targeting then
+        rows[1]={"Earlier fight","Targeting intervals are available for encounters recorded in 0.76.0 or later."}
+      elseif #record.targeting==0 then
+        rows[1]={record.targetingSampled and "No confirmed targeting" or "Targeting samples unavailable",
+          record.targetingSampled and "No visible hostile player was confirmed targeting you during sampling." or "Enable PvP Watch alerts to collect targeting intervals."}
+      else
+        rows[1]={record.when.."    •    "..record.area.."    •    "..record.duration.."s",
+          #record.targeting.." targeting intervals"..(record.targetingCapped and "    •    First 24 retained" or "")}
+        for _,entry in ipairs(record.targeting) do
+          local name=entry.class and M.classBadge(entry.class,entry.name) or entry.name
+          rows[#rows+1]={name.."    •    "..entry.ending,
+            ("+%.1fs to +%.1fs    •    %.1fs sampled"):format(entry.first,entry.last,entry.last-entry.first)}
+        end
+      end
     else
       local record=selected or db.history[1]
       if record then
@@ -83,6 +101,9 @@ M.file("pvp",function()
         if r then
           rows[2]={r.casts.." visible hostile casts    •    "..r.cc.." control effects    •    "..r.used.." defensives",r.sampled and "Review timing below. Observation may cover only part of the fight." or "Detailed sampling was off or unavailable."}
           if r.cc>0 and r.used==0 then rows[#rows+1]={"Review defensive timing","No recognized defensive cast recorded. Check cooldowns and whether control prevented use."} end
+        end
+        if record.targeting and #record.targeting>0 then
+          rows[#rows+1]={"Review targeting",#record.targeting.." saved intervals with opponent names and timing.",function() v.select(5) end}
         end
         local lines=record.combined and record.lines or r and #r.events>0 and r.events or record.lines
         for _,line in ipairs(lines) do
@@ -93,12 +114,14 @@ M.file("pvp",function()
         if #lines>=60 then rows[#rows+1]={"Timeline limit","Only the first 60 observations are retained."} end
       else rows[1]={"Choose a fight","Complete an encounter first."} end
     end
-    return rows,"PvP Command Center    •    "..(db.alerts and "Watch on" or "Watch off"),v.tab==2 and "Cooldown state alone cannot confirm usability. English direct spell buttons only." or "Visible casts can target anyone. The last 30 fights retain up to 60 detailed events each."
+    return rows,"PvP Command Center    •    "..(db.alerts and "Watch on" or "Watch off"),v.tab==2 and "Cooldown state alone cannot confirm usability. English direct spell buttons only." or v.tab==5 and
+      "Times are relative to combat start. Only visible players with a confirmed target are sampled." or
+      "Visible casts can target anyone. The last 30 fights retain up to 60 detailed events each."
   end
   function M.commandOpen(record)
     selected=record
     if not view then
-      view=M.sheet("Command","MRF   /   PvP Command Center",{"Live","Defensives","Encounters","Review"},build)
+      view=M.sheet("Command","MRF   /   PvP Command Center",{"Live","Defensives","Encounters","Review","Targeting"},build)
       M.btn(view.frame,273,489,104,"Statistics",function() view.frame:Hide(); M.statsOpen() end)
       M.btn(view.frame,382,489,99,"Analysis",function() view.frame:Hide(); M.scoutOpen() end)
       M.btn(view.frame,486,489,106,"PvP Watch",function() view.frame:Hide(); M.action("pvp") end)
