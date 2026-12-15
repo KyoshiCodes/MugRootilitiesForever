@@ -6,7 +6,7 @@ M.file("home",function()
   local roster=MRFAccount.roster
   c.hub=c.hub or {wishes={},nodes={}}
   local db=c.hub
-  local view,filter,confirm,enemy,query
+  local view,filter,confirm,enemy,query,locationItem,locationRefresh
   local function go(fn,...)
     local args={...}
     return function() view.frame:Hide(); fn(unpack(args)) end
@@ -107,7 +107,50 @@ M.file("home",function()
     if db.fold then while #rows>2 do table.remove(rows) end end
     return rows,title,"Click a character for bags. Right-click twice to forget. Changes compare the last two snapshots."
   end
+  local function countNote(live,saved,stamp)
+    if live~=nil then return live.." live" end
+    if saved~=nil then return saved.." recorded    •    "..(stamp or "Date unavailable") end
+    return "No readable count or snapshot"
+  end
+
+  local function itemLocations(v)
+    local id=locationItem
+    local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+    name=name or ("Item #"..id)
+    local player=M.altKey()
+    local saved=player and roster[player]
+    local bags=not R(InCombatLockdown) and R(containers,{0,1,2,3,4})
+    local bagCount=bags and (bags[id] or 0) or nil
+    local bankCount=R(M.liveBankCount,id)
+    local savedBags=saved and saved.items and (saved.items[id] or 0)
+    local savedBank=saved and saved.bank and (saved.bank[id] or 0)
+    local rows={
+      {M.icon(icon)..name.."    •    #"..id,"Back to saved bag search",function() locationItem=nil; v.select(2) end,link=link},
+      {"Your carried bags",countNote(bagCount,savedBags,saved and saved.bagTime),
+        M.active.pack and go(M.packOpen,6,tostring(id)) or nil,"Click to find stacks in Bag Desk."},
+      {"Your bank",countNote(bankCount,savedBank,saved and saved.bankTime),
+        M.bankLocations and go(M.bankLocations,id),"Click for live slots while your bank is open."}
+    }
+    local owners={}
+    for character,snapshot in pairs(roster) do
+      if character~=player then
+        local carried=snapshot.items and (snapshot.items[id] or 0)
+        local bank=snapshot.bank and (snapshot.bank[id] or 0)
+        if (carried or 0)>0 or (bank or 0)>0 then
+          local note=("Bags %s    •    Bank %s"):format(carried or "?",bank or "?")
+          owners[#owners+1]={character,note,nil,
+            "Bags: "..countNote(nil,carried,snapshot.bagTime).."\nBank: "..countNote(nil,bank,snapshot.bankTime)}
+        end
+      end
+    end
+    table.sort(owners,function(a,b) return a[1]<b[1] end)
+    for _,row in ipairs(owners) do rows[#rows+1]=row end
+    if #owners==0 then rows[#rows+1]={"No other saved matches","Capture character and bank snapshots to add sources."} end
+    return rows,"Item locations    •    Bags and bank","Refresh to rescan. Hover for snapshot dates. Check binding and realm before transferring."
+  end
+
   local function inventory(v)
+    if v.tab==2 and locationItem then return itemLocations(v) end
     local trades=v.tab==3
     local grouped,rows={},{}
     for k,s in pairs(roster) do
@@ -129,7 +172,9 @@ M.file("home",function()
       table.sort(r.owners)
       local title=trades and id.."    •    Best "..r.best or label(id).."    •    ×"..r.total.."    •    #"..id
       if trades or not query or tostring(id)==query or label(id):lower():find(query,1,true) then
-        rows[#rows+1]={title,r.owners[1]..(#r.owners>1 and "    + "..(#r.owners-1).." more" or ""),nil,table.concat(r.owners,"\n"),trades and r.best or r.total}
+        rows[#rows+1]={title,r.owners[1]..(#r.owners>1 and "    + "..(#r.owners-1).." more" or ""),
+          not trades and function() locationItem=id; v.select(2) end or nil,
+          table.concat(r.owners,"\n"),trades and r.best or r.total}
       end
     end
     table.sort(rows,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end)
@@ -137,7 +182,8 @@ M.file("home",function()
       if mouse=="RightButton" then v.select(1) else filter=nil; query=nil end
     end})
     if #rows==1 then rows[2]={"No matching records","Open your bags or skills and save a snapshot on the Alts tab."} end
-    return rows,trades and "Profession coverage" or "Carried bags only    •    No bank, mail or equipped items","Hover for owners and dates. Snapshots may be stale, bound or on another realm."
+    return rows,trades and "Profession coverage" or "Saved carried bags",
+      trades and "Hover for saved skill ranks and snapshot dates." or "Click an item for bag and bank locations. Hover for saved owners and dates."
   end
 
   local scopes={"All","World","BG / arena"}
@@ -270,7 +316,17 @@ M.file("home",function()
     if t>=6 then return M.harvestRows(v,go) end
     return pages[t](v)
   end
-  function M.hubOpen(i,search)
+  function M.refreshItemLocations()
+    if not view or view.tab~=2 or not view.frame:IsVisible() or not locationItem or locationRefresh then return end
+    if not (C_Timer and C_Timer.After) then view.refresh(); return end
+    locationRefresh=true
+    C_Timer.After(.15,function()
+      locationRefresh=false
+      if view.tab==2 and locationItem and view.frame:IsVisible() then view.refresh() end
+    end)
+  end
+
+  function M.hubOpen(i,search,item)
     if not view then
       view=M.sheet("Hub","MRF   /   Adventure hub",{"Alts","Bags","Trades","Timeline","Wishlist","Harvest","Yields"},build)
       M.btn(view.frame,276,489,101,"Field desk",go(M.deskOpen))
@@ -282,10 +338,11 @@ M.file("home",function()
       local refresh=CreateFrame("Frame")
       for _,event in ipairs({"GET_ITEM_INFO_RECEIVED","BAG_UPDATE_DELAYED","PLAYER_EQUIPMENT_CHANGED"}) do refresh:RegisterEvent(event) end
       refresh:SetScript("OnEvent",function(_,event,id)
+        if event=="GET_ITEM_INFO_RECEIVED" and id==locationItem then M.refreshItemLocations() end
         if view.frame:IsVisible() and view.tab==5 and mode==1 and (event~="GET_ITEM_INFO_RECEIVED" or db.wishes[id]) then view.refresh() end
       end)
     end
-    filter,confirm,enemy,query=nil,nil,nil,search
+    filter,confirm,enemy,query,locationItem=nil,nil,nil,search,item
     mode,wishFilter=1,1
     view.open(i or 1)
   end

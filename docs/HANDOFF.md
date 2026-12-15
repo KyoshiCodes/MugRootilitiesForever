@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.86.0 is live with a verified 0.85.0 backup. Keep 0.87.0 separate until requested.
+0.87.0 is live with a verified 0.86.0 backup. Keep 0.88.0 separate until requested.
+
+0.88.0 adds /mrf where ITEM and links saved bag search rows to an item location panel. The panel shows live carried bags and the open current bank, recorded counts with dates when live counts are unavailable, and saved alt bag and bank counts. Clicking current-character rows opens the existing slot locators. Verify client bank events and both themes using TESTING.md.
 
 0.87.0 adds /mrf quest map and the Watched quests tab in World Atlas. It filters client-supplied quest coordinates through the per-character watchlist and the Quest layer setting. Current-map pins appear first. Right-click maps the watched pins on the selected zone, and Alt-click saves the point. Verify live quest objective changes, routing and both themes using TESTING.md.
 

@@ -4632,3 +4632,52 @@ tap("Layers");tap("Q    •    Quest    •    Hidden")
 map87=1;tap("Locations");assert(shown(panel,"Unwatched objective"))
 """)
 print("0.87.0 watched quest maps, mapped-only routing, itinerary and live refresh passed.")
+
+
+where88=boot()
+where88.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+local bank,bag=0,3
+C_Container={
+  GetContainerNumSlots=function(id) return (id==0 or id==-1) and 1 or 0 end,
+  GetContainerItemInfo=function(id)
+    local n=id==0 and bag or bank
+    if n>0 then return {itemID=808,stackCount=n,hyperlink="item:808"} end
+  end
+}
+C_Item.GetItemInfo=function(id) return "Cloth "..id,"item:"..id end
+M.altKey=function() return "Main-Realm" end
+local roster=MRFAccount.roster
+roster["Main-Realm"]={items={[808]=8},bank={[808]=9},bagTime="Old bags",bankTime="Old bank"}
+roster["Bankalt-Realm"]={bank={[808]=21},bankTime="Alt bank date"}
+roster["Bagalt-Realm"]={items={[808]=4},bagTime="Alt bag date"}
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+cmd("where |cff1eff00|Hitem:808:0|h[Cloth]|h|r")
+local panel=MRFPanelHub
+assert(shown(panel,"3 live") and shown(panel,"9 recorded") and shown(panel,"Old bank"))
+assert(shown(panel,"Bags ?") and shown(panel,"Bank 21") and shown(panel,"Bags 4") and not shown(panel,"Main-Realm"))
+fire("BANKFRAME_OPENED")
+assert(shown(panel,"0 live") and not shown(panel,"9 recorded"))
+bank=7;fire("PLAYERBANKSLOTS_CHANGED");assert(shown(panel,"7 live"))
+bag=1;fire("BAG_UPDATE_DELAYED");assert(shown(panel,"1 live"))
+assert(roster["Main-Realm"].items[808]==8 and roster["Main-Realm"].bank[808]==9)
+tap("Your bank");assert(shown(MRFPanelCenter,"Live bank locations"))
+fire("BANKFRAME_CLOSED");cmd("where 808");assert(shown(panel,"9 recorded"))
+local tab,query
+M.packOpen=function(t,q) tab,query=t,q end
+cmd("find cloth");tap("Cloth 808");assert(shown(panel,"Your carried bags"))
+tap("Cloth 808");assert(shown(panel,"All saved characters") and shown(panel,"cloth"))
+tap("Cloth 808");tap("Your carried bags");assert(tab==6 and query=="808")
+""")
+print("0.88.0 item locations, live zero counts, snapshot separation and locator handoffs passed.")

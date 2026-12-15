@@ -36,6 +36,7 @@ M.file("home",function()
   events:SetScript("OnEvent",function(_,event)
     if event=="BANKFRAME_OPENED" or event=="BANKFRAME_CLOSED" then bankOpen=event=="BANKFRAME_OPENED" end
     if bankMarker then bankMarker:Hide() end
+    if M.refreshItemLocations then M.refreshItemLocations() end
     if view and view.frame:IsVisible() and (view.tab==4 and transferMode=="priority" or view.tab==2 and (bankItem or bankPick)) then
       view.refresh()
     end
@@ -54,6 +55,13 @@ M.file("home",function()
       if i~=main then containers[#containers+1]=i end
     end
     return containers,first
+  end
+
+  function M.liveBankCount(id)
+    if not bankOpen or R(InCombatLockdown) then return end
+    local containers=bankContainers()
+    local items=R(M.scanContainers,containers)
+    return items and (items[id] or 0)
   end
 
   function M.captureBank()

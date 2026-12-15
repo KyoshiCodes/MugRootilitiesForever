@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.87.0 · WoW Forever · interface 16001**
+**0.88.0 · WoW Forever · interface 16001**
+
+### New in 0.88.0
+
+Run **/mrf where** followed by an item ID or link, or click a saved bag search result. Item locations shows your current bag count, your live bank count while the bank is open, and recorded bags and banks on other characters. If a live count is unavailable, the view shows the saved count and date when available. Click your bag or bank row to open its slot locator.
 
 ### New in 0.87.0
 
