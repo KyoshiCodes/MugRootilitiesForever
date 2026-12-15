@@ -11,11 +11,39 @@ M.file("plan",function()
   local function add(list,icon,title,note,click)
     list[#list+1]={M.icon(icon)..title,note,click}
   end
+  local foodReserveGoals={0,5,10,20}
+  function M.hunterFoodReserve()
+    local target=foodReserveGoals[db.petFoodReserve or 1] or 0
+    local title="Pet food reserve    •    "..(target>0 and target or "No minimum")
+    local care=M.active.hunter and M.hunter.care
+    if not care then return title,"Enable MRF Hunter for compatibility checks." end
+    if not read(UnitExists,"pet") then return title,"Call your pet to check compatible food." end
+    if read(InCombatLockdown) then return title,"Check compatible food outside combat." end
+    if not read(care.canTell) then return title,"Pet food compatibility is unavailable." end
+    local key=C_Container and C_Container.GetContainerNumSlots
+    if (read(key,0) or 0)<1 then return title,"Bag counts are unavailable." end
+
+    local foods=read(care.foods)
+    if not foods then return title,"Compatible food counts are unavailable." end
+    local total,full=0,0
+    for _,food in ipairs(foods) do
+      total=total+food.count
+      if food.full then full=full+food.count end
+    end
+    local note=("%d confirmed    •    %d full benefit"):format(total,full)
+    if target>0 then note=note.."    •    "..(total>=target and "Ready" or ("Short "..(target-total))) end
+    return title,note,foods
+  end
+
   local function pet(list)
     if id~="HUNTER" then
       add(list,132161,"Hunter companion","Switch to a hunter to review food and Growl."); return
     end
     local care=M.active.hunter and M.hunter.care
+    local reserve,note,foods=M.hunterFoodReserve()
+    add(list,132162,reserve,note,function()
+      db.petFoodReserve=((db.petFoodReserve or 1)%#foodReserveGoals)+1
+    end)
     if not read(UnitExists,"pet") then
       add(list,132161,"No active pet","Call a pet to check its status and food.")
     else
@@ -30,10 +58,15 @@ M.file("plan",function()
         local g=read(care.growlAuto)
         add(list,132270,"Growl   •   "..(g==nil and "Unknown" or g and "Auto" or "Manual"),
           g and read(IsInGroup) and "Check with the tank before leaving Growl on." or "Check your pet action bar before changing roles.")
-        local foods=read(care.foodNow) or {}
         add(list,132162,"Last happiness   •   "..(({"Unhappy","Content","Happy"})[h] or "Unknown"),
-          #foods==0 and "No confirmed compatible food in bags. Check diet and food level." or "Compatible food in bags, best fit first")
-        for _,food in ipairs(foods) do add(list,food.icon,food.name.."   ×"..food.count,food.full and "Full feeding benefit" or "Lower feeding benefit") end
+          foods and #foods>0 and "Compatible food in bags, best fit first." or "Check diet and food level.")
+        for _,food in ipairs(foods or {}) do
+          local click
+          if M.active.home and M.itemLocationSearch then
+            click=function() view.frame:Hide(); M.itemLocationSearch(tostring(food.id)) end
+          end
+          add(list,food.icon,food.name.."   ×"..food.count,food.full and "Full feeding benefit" or "Lower feeding benefit",click)
+        end
       end
     end
     if M.active.hunter then
@@ -143,7 +176,9 @@ M.file("plan",function()
       help="Left/right click +1 / −1. Cycle trees for Planned. ? = unknown. No points spent."
     elseif v.tab==3 then
       equipment(list); help="Low durability and empty slots first, then lower item levels. Check class and set bonuses."
-    elseif v.tab==4 then pet(list); help="Pet information is read-only. Recheck after changing pet or food."
+    elseif v.tab==4 then
+      pet(list)
+      if id=="HUNTER" then help="Click the reserve to change the minimum. Click a food for item locations." end
     else
       local free,low=M.supplies()
       local xp,max=read(UnitXP,"player"),read(UnitXPMax,"player")
@@ -206,6 +241,22 @@ M.file("plan",function()
           if view.frame:IsShown() and (view.tab==2 or view.tab==1) then cached=nil; view.refresh() end
         end)
       end)
+      if id=="HUNTER" then
+        local events=CreateFrame("Frame")
+        local petPending
+        for _,event in ipairs({"BAG_UPDATE_DELAYED","UNIT_PET","UNIT_HAPPINESS","PET_UI_UPDATE","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED"}) do
+          pcall(events.RegisterEvent,events,event)
+        end
+        events:SetScript("OnEvent",function(_,event,unit)
+          if event=="UNIT_PET" and unit~="player" or event=="UNIT_HAPPINESS" and unit and unit~="pet" then return end
+          if petPending or view.tab~=4 or not view.frame:IsVisible() then return end
+          petPending=true
+          C_Timer.After(.15,function()
+            petPending=false
+            if view.tab==4 and view.frame:IsVisible() then view.refresh() end
+          end)
+        end)
+      end
     end
     cached=nil
     view.open(tab or 1)

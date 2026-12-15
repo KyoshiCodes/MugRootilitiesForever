@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.91.0 is live with a verified 0.90.0 backup. Keep 0.92.0 separate until requested.
+0.92.0 is live with a verified 0.91.0 backup. Keep 0.93.0 separate until requested.
+
+0.93.0 adds a Hunter pet-food reserve in Class Planner and Field Guide Supplies. Pet care cycles between no minimum and 5, 10, or 20 compatible items. It reuses Hunter's compatibility and never-feed rules, checks full-benefit counts, and links individual food rows to Item Locations. Verify live pet swaps, bag updates and both themes using TESTING.md.
 
 0.92.0 adds /mrf hud watch, an opt-in preview of three currently readable watched quests below the compact Field Dock. The active dock pin and ready turn-ins sort first. Left-click toggles a quest pin and right-click opens the watchlist. The extension follows the existing expanded and combat visibility rules. Verify quest updates and layout in both themes using TESTING.md.
 

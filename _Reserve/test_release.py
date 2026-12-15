@@ -4886,3 +4886,59 @@ cmd("hud full");assert(dock.height==339)
 noQuest92=boot('MRFCharacter={enabled={quests=false},dock={watchQuests=true,open=true,compact=true}}')
 noQuest92.execute(ui7+"""fire("PLAYER_LOGIN");cmd("hud compact");assert(MRFFieldDock.height==186)""")
 print("0.92.0 compact watch preview, pin priority, combat folding and optional modules passed.")
+
+
+pet93=boot()
+pet93.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+local out,petLevel,inCombat=true,18,false
+local previous=UnitExists
+function UnitExists(unit) if unit=="pet" then return out end return previous(unit) end
+function UnitLevel(unit) return unit=="pet" and petLevel or 20 end
+function InCombatLockdown() return inCombat end
+local items={931,932,933}
+local counts={[931]=3,[932]=2,[933]=50}
+local levels={[931]=17,[932]=7}
+C_Container={
+  GetContainerNumSlots=function(bag) return bag==0 and #items or 0 end,
+  GetContainerItemID=function(_,slot) return items[slot] end,
+  GetContainerItemInfo=function(_,slot)
+    local id=items[slot]
+    if id then return {itemID=id,stackCount=counts[id],hyperlink="item:"..id} end
+  end
+}
+C_PetInfo={CanPetEatItem=function(id) return levels[id]~=nil end,GetPetHappiness=function() return 3 end}
+C_Item.GetItemInfo=function(id) return "Food "..id,"item:"..id,1,levels[id] end
+C_Item.GetItemInfoInstant=function() return nil,nil,nil,nil,134400 end
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+M.planOpen(4)
+local panel=MRFPanelPlanner
+assert(shown(panel,"5 confirmed") and shown(panel,"3 full benefit") and not shown(panel,"Food 933"))
+tap("Pet food reserve");assert(shown(panel,"Ready"))
+tap("Pet food reserve");assert(shown(panel,"Short 5"))
+counts[931]=6;fire("BAG_UPDATE_DELAYED");assert(shown(panel,"Short 2"))
+petLevel=25;fire("PET_UI_UPDATE");assert(shown(panel,"0 full benefit"))
+tap("Food 931")
+assert(shown(MRFPanelHub,"Item locations") and shown(MRFPanelHub,"Food 931"))
+MRFPanelHub:Hide()
+M.fieldGuide(2);assert(shown(MRFPanelFieldGuide,"Short 2"))
+MRFPanelFieldGuide:Hide()
+M.planOpen(4);out=false;fire("UNIT_PET","player")
+assert(shown(panel,"Call your pet") and not shown(panel,"Short 2"))
+out=true;inCombat=true;fire("PLAYER_REGEN_DISABLED");assert(shown(panel,"outside combat"))
+inCombat=false;fire("PLAYER_REGEN_ENABLED");assert(shown(panel,"Short 2"))
+""")
+noHunter93=boot('MRFCharacter={enabled={hunter=false}}')
+noHunter93.execute('M.planOpen(4);local _,status=M.hunterFoodReserve();assert(status=="Enable MRF Hunter for compatibility checks.")')
+print("0.93.0 pet food compatibility, reserve counts, live refresh and item restocking passed.")

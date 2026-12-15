@@ -69,6 +69,10 @@ M.file("plan",function()
       if id=="HUNTER" then
         local _,n,wrong=R(M.hunter.ammo and M.hunter.ammo.slot)
         row("Ammo    •    "..(n or "?"),wrong and "Check compatibility." or "Bring a reserve and check pet food before leaving town.")
+        if M.hunterFoodReserve then
+          local title,note=M.hunterFoodReserve()
+          row(title,note,link(function() M.planOpen(4) end))
+        end
       end
       if M.active.meter then row("Shopping list","Compare known shortages with cached Auctionator prices.",link(M.economyOpen)) end
       footer="Counts cover only the suggested potion tier for your level. Check item restrictions."

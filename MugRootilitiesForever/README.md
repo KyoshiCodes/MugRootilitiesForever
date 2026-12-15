@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.92.0 · WoW Forever · interface 16001**
+**0.93.0 · WoW Forever · interface 16001**
+
+### New in 0.93.0
+
+In **Class Planner → Pet care**, click **Pet food reserve** to cycle through no minimum, 5, 10, or 20. The reserve counts food the active pet can eat, skips items on your never-feed list, and shows how much gives full feeding benefit. Click a food to open Item Locations for bank counts, Bag Desk targets, and restocking options. The Field Guide Supplies tab shows the same reserve.
 
 ### New in 0.92.0
 

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.92.0 development package
+### 0.93.0 development package
+
+1. On a hunter with an active pet, carry compatible food of two levels and an incompatible item. Open Class Planner → Pet care. Check the total, full-benefit count, and reserve cycle. Move food in or out and verify the counts update.
+2. Swap pets, level a pet, and enter or leave combat. Verify the reserve updates when readable and explains when a pet, bags, or compatibility data are unavailable.
+3. Click a food for Item Locations and check the reserve in Field Guide Supplies. Verify other classes and hunters with the Hunter module disabled still open Class Planner. Check both themes.
+
+### 0.92.0 live package
 
 1. Watch at least four quests, including a ready turn-in, then run /mrf hud watch. Verify that only three available quests appear, with the current pin and ready quests first. Check objective updates and open the full watchlist.
 2. Click a row to pin or unpin it. Turn it in and confirm the preview refreshes. Fold, enter combat, leave combat, and reopen the dock. Check that the compact height follows the row count.
 3. Toggle the preview off, verify the original compact shortcuts and Full dock still work, and reload with the preview enabled. Check both themes.
 
-### 0.91.0 live package
+### 0.91.0 regression checks
 
 1. Search for an item with a supply shortage and choose Plan shortage. Check that Supply Run opens the correct item, then return to the same item page. Try the /mrf supply item command with a link.
 2. Compare the plan with the bank closed and open. If the open bank contains fewer items than the snapshot, verify the remaining shortage increases. Remove the last stack and verify live zero replaces the old snapshot.
