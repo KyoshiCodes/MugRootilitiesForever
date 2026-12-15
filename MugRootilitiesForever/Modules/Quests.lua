@@ -77,7 +77,10 @@ M.file("quests",function()
       local r=entry(i)
       if r then
         local map,x,y=destination(r,zone,cache)
-        if valid(map,x,y) then list[#list+1]={map=map,x=x,y=y,name=r.title,detail=r.ready and "Turn in" or "Quest objective"} end
+        if valid(map,x,y) then
+          list[#list+1]={map=map,x=x,y=y,name=r.title,detail=r.ready and "Turn in" or "Quest objective",
+            watched=watch[r.id]~=nil,turnIn=r.ready}
+        end
       end
     end
     return list
@@ -174,7 +177,7 @@ M.file("quests",function()
       clock(elapsed),turns,gained,rate>0 and math.floor(rate) or "--",eta)
   end
 
-  local panel,search,summary,stats,prev,nextPage,pages,clear,errands
+  local panel,search,summary,stats,prev,nextPage,pages,clear,errands,watchMap
   local rows,filters={},{}
   local page,filter,query=1,"All",""
   local function blocked() return InCombatLockdown and InCombatLockdown() end
@@ -240,6 +243,7 @@ M.file("quests",function()
     end
     for k,b in pairs(filters) do b:SetEnabled(k~=filter) end
     if errands then errands:SetText(filter=="Watched" and "Watched errands" or "Quest errands") end
+    if watchMap then watchMap:SetShown(filter=="Watched") end
     for i,row in ipairs(rows) do
       local r=items[(page-1)*#rows+i]
       row.data=r
@@ -334,7 +338,10 @@ M.file("quests",function()
       clear=M.btn(panel,260,456,105,"Clear pin",function() pin(nil) end)
       M.btn(panel,370,456,119,"Stop MRF route",function() if M.cancelRoute and not blocked() then M.cancelRoute() end end):SetEnabled(not not M.active.travel)
       M.btn(panel,494,456,100,"Refresh",refresh)
-      line(panel,21,505,190,"GameFontNormal"):SetText("This session")
+      line(panel,21,505,100,"GameFontNormal"):SetText("This session")
+      if M.worldOpen then
+        watchMap=M.btn(panel,123,494,98,"Map watched",function() panel:Hide(); M.worldOpen(4) end)
+      end
       if M.active.home and M.errandsOpen then
         errands=M.btn(panel,227,494,115,"Quest errands",function()
           panel:Hide()

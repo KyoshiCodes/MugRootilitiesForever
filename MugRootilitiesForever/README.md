@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.86.0 · WoW Forever · interface 16001**
+**0.87.0 · WoW Forever · interface 16001**
+
+### New in 0.87.0
+
+Open **/mrf quest map** or choose **Map watched** in Quest Desk to see watched objectives and turn-ins with usable coordinates. World Atlas lists points on your current map first. Click a quest for directions, right-click it to show watched pins on its map, or Alt-click to save it to your itinerary. The Watched quests view respects the Quest layer setting.
 
 ### New in 0.86.0
 

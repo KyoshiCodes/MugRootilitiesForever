@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.86.0 development package
+### 0.87.0 development package
+
+1. Watch a quest with an objective waypoint and a ready quest in another zone. Keep one mapped quest unwatched. Open /mrf quest map and verify that only watched quests with usable coordinates appear, with current-map entries first.
+2. Click a watched quest for directions, right-click for its zone map, and Alt-click to save its location. Verify the map contains only watched pins for that zone. Check that normal World Atlas still shows its other enabled layers.
+3. Complete an objective and turn a quest in while the atlas is open. Check pin updates and cleanup. Toggle the Quest layer off and back on and verify both themes.
+
+### 0.86.0 live package
 
 1. Watch a mapped ready quest, a ready quest without a visible turn-in pin, and an unfinished quest. Leave another ready quest unwatched. Open /mrf quest watch → Watched errands. Check that both watched ready quests appear and only the mapped quest is eligible to stage.
 2. Click Stage filtered, review Route, and add the stop to an itinerary. Confirm the draft preserves any separately staged errands. Turn in a staged watched quest and verify it clears from both Watchlist and the draft.
 3. Cycle the turn-in filters with and without Class Planner enabled. Use /mrf errands watched and the Quest watchlist shortcut. Check both themes and the existing route and reward shortcuts.
 
-### 0.85.0 live package
+### 0.85.0 regression checks
 
 1. Watch two quests in Quest Desk and pin one to the Field Dock. Open Watched or /mrf quest watch. Check that both quests appear and only the pinned quest appears on the dock.
 2. Complete an objective and verify the completed-objective count and next objective refresh. Turn one in and verify it leaves the watchlist. Check search and try routing a watched quest with a valid quest map point.

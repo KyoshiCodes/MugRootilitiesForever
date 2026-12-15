@@ -4572,3 +4572,63 @@ local trip=M.itineraryCurrent()
 assert(#trip==1 and trip[1].questID==604)
 """)
 print("0.86.0 watched errands, mapped staging, filter handoff and turn-in cleanup passed.")
+
+
+questMap87=boot("""
+MRFCharacter={questWatch={[701]="Watched objective",[702]="Watched turn-in",[704]="Watched no map"}}
+quest87={{701,"Watched objective",0},{702,"Watched turn-in",1},{703,"Unwatched objective",0},{704,"Watched no map",0}}
+map87=1
+function GetNumQuestLogEntries() return #quest87 end
+function GetQuestLogTitle(i)
+  local q=quest87[i]
+  return q[2],20,nil,false,nil,q[3],nil,q[1]
+end
+function GetQuestUiMapID(id) return id==702 and 2 or 1 end
+C_Map={GetBestMapForUnit=function() return map87 end,GetMapInfo=function(id) return {name="Zone "..id} end}
+C_QuestLog={
+  GetNextWaypoint=function(id) if id==701 or id==703 then return 1,.25,.3 end end,
+  GetQuestsOnMap=function(id)
+    if id==2 then return {{questID=702,x=.4,y=.5},{questID=704,x=.4,y=.5,isQuestStart=true}} end
+    return {}
+  end
+}
+""")
+questMap87.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+local function shown(panel,text)
+  for i,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return i end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+local sent,pins
+M.navigateStop=function(p) sent=p end
+M.drawMap=function(stops) pins=stops;return true end
+cmd("quest watch");tap("Map watched")
+local panel=MRFPanelWorld
+assert(shown(panel,"2 mapped watched quests") and shown(panel,"1 on this map"))
+assert(shown(panel,"Watched objective")<shown(panel,"Watched turn-in"))
+assert(not shown(panel,"Unwatched objective") and not shown(panel,"Watched no map"))
+tap("Watched turn-in");assert(sent.map==2 and sent.turnIn)
+tap("Watched objective","RightButton")
+assert(#pins==1 and pins[1].r.name=="Watched objective")
+cmd("quest map")
+function IsAltKeyDown() return true end
+tap("Watched objective")
+function IsAltKeyDown() return false end
+local trip=M.itineraryCurrent();assert(#trip==1 and trip[1].map==1)
+table.remove(quest87,1);fire("QUEST_TURNED_IN",701)
+assert(not shown(panel,"Watched objective") and shown(panel,"1 mapped watched quests"))
+map87=2;fire("ZONE_CHANGED_NEW_AREA");assert(shown(panel,"1 on this map"))
+tap("Layers");tap("Q    •    Quest    •    Shown");tap("Watched quests")
+assert(shown(panel,"Enable Quest under Layers"))
+tap("Layers");tap("Q    •    Quest    •    Hidden")
+map87=1;tap("Locations");assert(shown(panel,"Unwatched objective"))
+""")
+print("0.87.0 watched quest maps, mapped-only routing, itinerary and live refresh passed.")
