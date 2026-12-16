@@ -45,21 +45,32 @@ M.file("receipt",function()
     if target and not target.done then return target end
   end
 
-  local function openPickup(id)
-    if dungeonTarget(id) and M.dungeonLootOpen then
+  local function openPickup(entry)
+    if dungeonTarget(entry.id) and M.dungeonLootOpen then
       if view then view.frame:Hide() end
-      M.dungeonLootOpen(id)
-    else jumpPack(1,id) end
+      M.dungeonLootOpen(entry.id)
+    elseif entry.project and M.active.home then
+      if view then view.frame:Hide() end
+      M.materialProjectOpen(1,entry.project.slot)
+    else jumpPack(1,entry.id) end
+  end
+
+  local function projectNote(entry)
+    local project=entry.project
+    local amount,fraction=progress(entry.id,project.want)
+    return project.title.."    •    "..amount,fraction
   end
 
   local function eligible(entries,targets)
-    local priority,pinned,other={},{},{}
+    local priority,pinned,projects,other={},{},{},{}
     for _,entry in ipairs(entries) do
       if entry.priority then priority[#priority+1]=entry
       elseif dungeonTarget(entry.id) then pinned[#pinned+1]=entry
+      elseif entry.project then projects[#projects+1]=entry
       elseif not db.goalsOnly or targets[entry.id] then other[#other+1]=entry end
     end
     for _,entry in ipairs(pinned) do priority[#priority+1]=entry end
+    for _,entry in ipairs(projects) do priority[#priority+1]=entry end
     for _,entry in ipairs(other) do priority[#priority+1]=entry end
     return priority
   end
@@ -81,7 +92,8 @@ M.file("receipt",function()
         local note,fraction=entry.zone,nil
         if target then note,fraction=progress(entry.id,target.want) end
         local wish=dungeonTarget(entry.id)
-        if wish then note="Dungeon target    •    "..(target and note or wish.zone) end
+        if wish then note="Dungeon target    •    "..(target and note or wish.zone)
+        elseif entry.project then note,fraction=projectNote(entry) end
         if entry.priority then note="Priority pickup    •    "..note end
         row.note:SetText(note)
         row.fill:SetShown(fraction and fraction>0 or false)
@@ -137,7 +149,7 @@ M.file("receipt",function()
       M.paint(fill,.84,.69,.32,.9)
       row.fill=fill
       controls[i]=row
-      button:SetScript("OnClick",function() if row.entry then openPickup(row.entry.id) end end)
+      button:SetScript("OnClick",function() if row.entry then openPickup(row.entry) end end)
       button:SetScript("OnEnter",function()
         if not row.entry then return end
         GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
@@ -185,8 +197,10 @@ M.file("receipt",function()
     local wish=dungeonTarget(id)
     local priority=wish and wish.dungeonPriority
     local tracked=M.recordDungeonPickup and M.recordDungeonPickup(id,n,zone,link)
+    local project=M.materialProjectPickup and M.materialProjectPickup(id)
+    local slot=project and project.slot
     for _,entry in ipairs(pending) do
-      if entry.id==id and entry.link==link then
+      if entry.id==id and entry.link==link and (entry.project and entry.project.slot)==slot then
         entry.n=entry.n+n
         entry.tracked=entry.tracked or tracked
         entry.priority=entry.priority or priority
@@ -194,7 +208,7 @@ M.file("receipt",function()
       end
     end
     if #pending>=limit then table.remove(pending,1) end
-    pending[#pending+1]={id=id,n=n,link=link,zone=zone,tracked=tracked,priority=priority,
+    pending[#pending+1]={id=id,n=n,link=link,zone=zone,tracked=tracked,priority=priority,project=project,
       when=R(date,"%H:%M") or "Recent"}
     if scheduled then return end
     scheduled=true
@@ -211,14 +225,15 @@ M.file("receipt",function()
         local target=targets[entry.id]
         local wish=dungeonTarget(entry.id)
         local note=target and progress(entry.id,target.want) or "No Bag Desk target"
-        if wish then note="Dungeon target    •    "..(target and note or wish.zone) end
+        if wish then note="Dungeon target    •    "..(target and note or wish.zone)
+        elseif entry.project then note=projectNote(entry) end
         if entry.priority then note="Priority pickup    •    "..note end
         local mark=entry.priority and "|cffffd477★|r  " or ""
         rows[#rows+1]={mark..label(entry.id).."    +"..entry.n,entry.when.."    •    "..entry.zone.."    •    "..note,
           function(mouse)
             if mouse=="RightButton" and entry.tracked then
               v.frame:Hide(); M.dungeonTargetsOpen(4,entry.id)
-            else openPickup(entry.id) end
+            else openPickup(entry) end
           end,entry.tracked and ((wish and wish.detail or "Saved dungeon pickup").."\nRight-click for pickup history."),link=entry.link}
       end
       if #rows==0 then rows[1]={"No personal loot received","Pick up an item to start the recent history."} end
@@ -238,7 +253,7 @@ M.file("receipt",function()
       if not db.hud then visible=false; M.hudShow(strip,false) end
     end}
     rows[2]={"Display    •    "..(db.goalsOnly and "Tracked pickups" or "All personal loot"),
-      "Tracked pickups include Bag Desk goals and saved dungeon loot targets.",function() db.goalsOnly=not db.goalsOnly; paintReceipt(targets) end}
+      "Tracked pickups include Bag Desk goals, the active material project, and saved dungeon loot targets.",function() db.goalsOnly=not db.goalsOnly; paintReceipt(targets) end}
     rows[3]={"Display time    •    "..db.seconds.." sec","Click to cycle 4, 6 and 10 seconds.",function()
       db.seconds=db.seconds==4 and 6 or db.seconds==6 and 10 or 4
     end}

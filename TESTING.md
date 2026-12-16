@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 2.0.0 milestone package
+### 2.1.0 development package
+
+1. With saved stock on the current character and an alt on the same realm, open /mrf project transfers. Verify the quantities and snapshot dates. Open the current character's bank and confirm live unlocked stock replaces the main bank snapshot, including when the live bank contains zero matching items.
+2. Click a transfer item for its source breakdown and open Item Locations. Confirm another realm is excluded. Open project Sources and check that cached estimates still use only confirmed bag and live bank stock.
+3. Enable Loot Receipt in tracked-pickup mode and loot a project material with no Bag Desk target. Check the carried progress, switch projects, and click the receipt to return to the original list. Check both themes and a pickup that is also a dungeon target.
+
+### 2.0.0 live package
 
 1. Use /mrf project to add an item link and quantity, edit a target, name the list in Settings, and switch to another list. Reload to check that the lists, names and active selection persist for the character.
 2. In Workshop → Recipe check, scan a changed recipe and add the full material batch to the active project. Check a material already on the list with a larger target. Try importing into a list with insufficient space and confirm the saved targets are preserved.
 3. Check Sources with the bank open and closed. Try unlocked stock, a locked stack, a missing quote and an unreadable carried count. Confirm bank picks exclude unrelated materials and Farm Routes receives only the remaining confirmed quantities. Right-click a source for Drop Explorer and use Return to item to return.
 4. Toggle /mrf hud project alongside your usual previews. Verify the count updates after moving a material, clicking opens Sources, and the compact dock folds in combat. Check both themes and the Farming Readiness shortcut. Smoke test your existing kit, dungeon, PvP and farm workflows.
 
-### 1.9.0 live package
+### 1.9.0 regression checks
 
 1. Mark three loot targets in one instance and one in another. Enable /mrf hud dungeon inside the first instance. Check the total, the two-item preview, the header shortcut, and the item click. Leave the instance or enter combat and verify the preview folds away.
 2. Enable Loot Receipt and receive a priority target and an ordinary target. Confirm the marked item ranks first in the receipt. Clear its priority, then check that the saved Pickups row still shows the original mark.

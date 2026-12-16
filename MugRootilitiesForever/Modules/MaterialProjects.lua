@@ -4,7 +4,7 @@ M.file("home",function()
   local char=MRFCharacter
   char.materialProjects=char.materialProjects or {active=1,lists={{items={}},{items={}},{items={}}}}
   local db=char.materialProjects
-  local view
+  local view,transferItem,transferPage
   local limit=12
 
   local function active()
@@ -29,6 +29,11 @@ M.file("home",function()
   local function countItem(id)
     local n=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
     if type(n)=="number" and n>=0 then return n end
+  end
+
+  function M.materialProjectPickup(id)
+    local want=active().items[id]
+    if want then return {slot=db.active,title=title(),want=want} end
   end
 
   function M.materialProjectProgress()
@@ -137,6 +142,10 @@ M.file("home",function()
       rows[#rows+1]={"Project bank pick",bank and (bankUnits.." items available in unlocked stacks") or "Open your bank for live slot locations.",function()
         v.frame:Hide(); M.materialProjectBank()
       end}
+      rows[#rows+1]={"Review project transfers","Compare live bank stock and same-realm character snapshots.",function()
+        transferItem=nil
+        v.select(4)
+      end}
     end
     if next(residual) then
       local estimate=quoted>0 and ("%.4fg quoted subtotal"):format(quoted/10000) or "No cached auction estimate"
@@ -163,6 +172,51 @@ M.file("home",function()
     return rows,unknown.." counts to check. "..(bank and "Estimates use shortages after unlocked bank stock." or "Open your bank to include live stock.")
   end
 
+  local function transfers(v)
+    local needed,unknown=M.materialProjectShortages()
+    local bank=next(needed) and R(M.liveBankPickStock,needed)
+    local me=R(M.altKey)
+    local plan=M.transferPlan(needed,bank)
+    local rows={}
+    local foot=unknown.." counts to check. Verify saved stock and binding before transferring."
+    if transferItem then
+      local selected
+      for _,entry in ipairs(plan) do if entry.id==transferItem then selected=entry; break end end
+      rows[1]={"Back to project transfers","Review the other shortages.",function()
+        transferItem=nil
+        v.page=transferPage or 1
+      end}
+      local id=transferItem
+      local name,link,icon=itemData(id)
+      rows[2]={M.icon(icon)..name,selected and ("%d short    •    %d left after these sources"):format(selected.want,selected.left)
+        or "No confirmed shortage now.",function() v.frame:Hide(); M.itemLocationSearch(tostring(id)) end,
+        "Click for Item Locations.",link=link}
+      for _,source in ipairs(selected and selected.sources or {}) do
+        local note=(source.owner==me and bank) and "Live unlocked bank" or ("Saved "..source.kind:lower().."    •    "..source.stamp)
+        rows[#rows+1]={source.owner.."    •    "..source.qty.." available",note}
+      end
+      if #rows==2 then rows[3]={"No transfer stock found","Check materials again after updating bank and alt snapshots."} end
+      return rows,foot
+    end
+    for _,entry in ipairs(plan) do
+      local id=entry.id
+      local name,link,icon=itemData(id)
+      local live=bank and math.min(entry.want,bank[id] or 0) or 0
+      local saved=entry.want-entry.left-live
+      local note=("Short %d    •    Live bank %s    •    Saved %d    •    Left %d"):format(
+        entry.want,bank and tostring(live) or "—",saved,entry.left)
+      rows[#rows+1]={M.icon(icon)..name,note,function()
+        transferItem,transferPage=id,v.page
+        v.select(4)
+      end,"Click for character, container and snapshot details.",link=link}
+    end
+    if #rows==0 then
+      rows[1]=next(needed) and {"Transfer plan unavailable","Check that the character's realm is readable."}
+        or {"No confirmed project shortages","Review the Materials tab for carried quantities."}
+    end
+    return rows,foot
+  end
+
   local function build(v)
     local edit,settings=v.tab==1,v.tab==3
     v.selector:SetText("List "..db.active.."  >")
@@ -176,16 +230,20 @@ M.file("home",function()
     elseif settings then
       rows={{"Project name","Set a name for the current list. An empty name restores its default."},
         {"Switch projects","Use the list selector to open another character-specific list."}}
+    elseif v.tab==4 then rows,foot=transfers(v)
     else rows,foot=sources(v) end
     local name,ready,total=M.materialProjectProgress()
     return rows,("%s    •    %d / %d materials ready"):format(name,ready,total),foot
   end
 
-  function M.materialProjectOpen(tab)
+  function M.materialProjectOpen(tab,slot)
+    if slot and db.lists[slot] then db.active=slot end
+    transferItem=nil
     if not view then
-      view=M.sheet("MaterialProjects","MRF   /   Material projects",{"Materials","Sources","Settings"},build)
+      view=M.sheet("MaterialProjects","MRF   /   Material projects",{"Materials","Sources","Settings","Transfers"},build)
       view.selector=M.btn(view.frame,331,13,126,"List",function()
         db.active=db.active%#db.lists+1
+        transferItem=nil
         view.input:SetText(""); view.quantity:SetText("")
         view.name:SetText(active().name or "")
         view.select(view.tab)

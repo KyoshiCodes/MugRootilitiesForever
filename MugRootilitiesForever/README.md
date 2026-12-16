@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**2.0.0 · WoW Forever · interface 16001**
+**2.1.0 · WoW Forever · interface 16001**
+
+### New in 2.1.0
+
+Open **/mrf project transfers** to review the active project's shortages against live bank stock and saved same-realm character snapshots. Click an item for the character, container, quantity, and snapshot date. Check saved stock and binding before transferring. Loot Receipt now includes materials from the active project, even in tracked-pickup mode. Click a project pickup to return to its list.
 
 ### New in 2.0.0
 

@@ -5965,3 +5965,60 @@ assert(MRFCharacter.materialProjects.lists[1].items[3576]==6)
 assert(M.goals.db.plan[2659]==3 and M.goals.recipes[2659][6]==1)
 """)
 print("2.0.0 named material projects, atomic recipe import, live bank picks, scoped farming and dock progress passed.")
+
+
+project210=boot('MRFCharacter={receipt={hud=true,goalsOnly=true,seconds=6}}')
+project210.execute(ui7+"""
+BANK_CONTAINER=-1
+function GetNumBankSlots() return 0 end
+M.altKey=function() return "Main-Realm" end
+local roster=MRFAccount.roster
+roster["Main-Realm"]={when="Today",bankTime="Saved main",bank={[801]=5}}
+roster["Alt-Realm"]={when="Yesterday",bagTime="Saved bags",bankTime="Saved alt bank",items={[801]=4},bank={[801]=3}}
+roster["Alt-Elsewhere"]={when="Today",bagTime="Other realm",items={[802]=20}}
+local carried={[801]=2,[802]=1}
+C_Item.GetItemCount=function(id) return carried[id] end
+C_Item.GetItemInfo=function(id) return "Project fixture "..id,"item:"..id end
+local stacks={{itemID=801,stackCount=2},{itemID=801,stackCount=8,isLocked=true}}
+C_Container.GetContainerNumSlots=function(id) return id==-1 and 2 or 0 end
+C_Container.GetContainerItemInfo=function(id,slot) return id==-1 and stacks[slot] or nil end
+M.marketPrice=function(id) return id==801 and 100 or nil end
+local function visible(text,root)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  local parent=f
+  while root and type(parent)=="table" and parent~=root do parent=rawget(parent,"parent") end
+  if (not root or parent==root) and f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+assert(M.importMaterialProject({[801]=12,[802]=4}))
+cmd("project transfers")
+assert(visible("Short 10    •    Live bank —    •    Saved 10    •    Left 0"))
+assert(visible("Short 3    •    Live bank —    •    Saved 0    •    Left 3"))
+tap("Project fixture 801")
+assert(visible("Main-Realm    •    5 available") and visible("Saved bank    •    Saved main"))
+assert(visible("Saved bags") and not visible("Other realm"))
+fire("BANKFRAME_OPENED")
+assert(visible("Main-Realm    •    2 available") and visible("Live unlocked bank"))
+assert(not visible("Saved bank    •    Saved main") and visible("1 left after these sources"))
+tap("Back to project transfers")
+assert(visible("Short 10    •    Live bank 2    •    Saved 7    •    Left 1"))
+cmd("project sources")
+assert(visible("0.0800g quoted subtotal"))
+tap("Review project transfers")
+assert(visible("Short 10    •    Live bank 2    •    Saved 7    •    Left 1"))
+MRFPanelMaterialProjects:Hide()
+local flush
+C_Timer.After=function(delay,fn) if delay==.2 then flush=fn end end
+carried[801]=4
+fire("CHAT_MSG_LOOT","You receive loot: |Hitem:801|h[Material]|hx2.")
+assert(flush);flush()
+local receipt=MRFLootReceipt
+assert(visible("Project fixture 801",receipt) and visible("Project 1    •    4 / 12",receipt))
+cmd("project");tap("List 1")
+assert(MRFCharacter.materialProjects.active==2)
+MRFPanelMaterialProjects:Hide()
+tap("Project fixture 801")
+assert(MRFPanelMaterialProjects:IsShown() and MRFCharacter.materialProjects.active==1)
+""")
+print("2.1.0 project transfer coverage, live bank replacement, and Loot Receipt project snapshots passed.")

@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.9.0 is live with a verified 1.8.0 backup. Keep 2.0.0 separate until requested.
+2.0.0 is live with a verified 1.9.0 backup. Keep 2.1.0 separate until requested.
+
+2.1.0 adds project Transfers, using the existing allocation of same-realm stock and substituting live unlocked current-bank quantities when available. Saved stock is a separate proposal from Sources and its confirmed shortages. Loot Receipt records the project slot, name and target at pickup and uses actual carried counts for its progress display. Check both themes and in-game stock and pickup behavior with TESTING.md.
 
 2.0.0 adds Material Projects under Dashboard. The materialProjects saved field stores three named lists with up to 12 item targets each. Workshop can merge a complete scanned batch into the selected list, using the larger existing target and rejecting over-capacity imports as a whole. Sources calculates the remaining need after unlocked live personal bank stock, shares the bank pick UI, and passes a scoped shortage set to Farm Routes. The active project can appear in Farming Readiness and the compact Field Dock. Verify persistence, bank highlights, client sourcing and both themes with TESTING.md.
 
