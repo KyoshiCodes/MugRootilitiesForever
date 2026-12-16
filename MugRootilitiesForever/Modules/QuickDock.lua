@@ -22,7 +22,8 @@ function M.compactDock(parent,db)
     {"Bag Desk","pack","packOpen"},{"Supplies","pack","packOpen",4},{"Supply Run","pack","supplyRunOpen"},
     {"Itinerary","travel","itineraryOpen"},{"Trip progress","travel","itineraryOpen",4},{"PvP HUD","pvp","kdOpen"},{"Last match","pvp","lastMatchOpen"},{"Loot","receipt","receiptOpen"},{"Rewards","plan","rewardOpen"},{"Turn-ins","plan","rewardOpen",4},
     {"Objectives","pvp","pvpProvidersOpen",1},{"Details recap","pvp","pvpProvidersOpen",2},
-    {"Errands","home","errandsOpen"},{"Trip shop","home","tripShoppingOpen"},{"Trip tasks","travel","tripTasksOpen"},{"Task route","travel","tripTasksOpen",4},{"Farm zones","meter","farmZonesOpen"},{"Zone pace","meter","farmPaceOpen"},{"Run journal","meter","runsOpen",5},{"Run compare","meter","runCompareOpen"},{"Dungeon prep","plan","fieldGuide",3},{"Bag locations","pack","packOpen",6},{"Dungeon loot","plan","dungeonLootOpen"},{"Dungeon targets","plan","dungeonTargetsOpen"}
+    {"Errands","home","errandsOpen"},{"Trip shop","home","tripShoppingOpen"},{"Trip tasks","travel","tripTasksOpen"},{"Task route","travel","tripTasksOpen",4},{"Farm zones","meter","farmZonesOpen"},{"Zone pace","meter","farmPaceOpen"},{"Run journal","meter","runsOpen",5},{"Run compare","meter","runCompareOpen"},{"Dungeon prep","plan","fieldGuide",3},{"Bag locations","pack","packOpen",6},{"Dungeon loot","plan","dungeonLootOpen"},{"Dungeon targets","plan","dungeonTargetsOpen"},
+    {"Readiness","home","readinessOpen"},{"My queue","home","readinessOpen",5},{"Find tool","home","toolFinder"}
   }
   db.slots=db.slots or {{},{},{}}
   local buttons,tabs,view={},{}
@@ -34,7 +35,7 @@ function M.compactDock(parent,db)
     return 1
   end
   local function tool(p,i) return tools[db.slots[p][i] or defaults[p][i]] end
-  local auto,watchHeader
+  local auto,watchHeader,queueButton
   local watchRows={}
   local function drawWatch()
     local height=154
@@ -56,6 +57,14 @@ function M.compactDock(parent,db)
         row.status:SetText(label)
         height=height+24
       end
+    end
+    local showQueue=db.showQueue and M.active.home
+    queueButton:SetShown(not not showQueue)
+    if showQueue then
+      queueButton:ClearAllPoints()
+      queueButton:SetPoint("TOPLEFT",8,-(height-4))
+      queueButton:SetText(("My queue    •    %d actions"):format(M.readinessQueueCount()))
+      height=height+28
     end
     panel:SetHeight(height)
     if panel:IsVisible() then parent:SetHeight(32+height) end
@@ -102,6 +111,13 @@ function M.compactDock(parent,db)
     if not R(InCombatLockdown) then M.actions.quests("Watched") end
   end)
   watchHeader:Hide()
+  queueButton=M.btn(panel,8,150,294,"My queue",function()
+    if not R(InCombatLockdown) and M.active.home then
+      if db.collapse then M.dock() end
+      M.readinessOpen(5)
+    end
+  end)
+  queueButton:Hide()
   for i=1,3 do
     local button=M.control(panel)
     button:SetPoint("TOPLEFT",8,-(176+(i-1)*24))
@@ -151,6 +167,13 @@ function M.compactDock(parent,db)
         end}
     end
     rows[7]={db.collapse and "Fold after launching a tool" or "Keep dock open after launching","Click to change this for all three pages.",function() db.collapse=not db.collapse end}
+    if M.active.home then
+      rows[#rows+1]={db.showQueue and "Action queue on dock    •    On" or "Action queue on dock    •    Off",
+        "Show a compact queue shortcut under the other dock controls.",function()
+          db.showQueue=not db.showQueue or nil
+          draw()
+        end}
+    end
     return rows,"Compact dock    •    "..profiles[p].."    •    Six shortcuts","Click to cycle forward, right-click to go back. Auto follows battlegrounds, then active farms."
   end
   function M.dockSettings()

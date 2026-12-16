@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.98.0 is live with a verified 0.97.0 backup. Keep 0.99.0 separate until requested.
+0.99.0 is live with a verified 0.98.0 backup. Keep 1.0.0 separate until requested.
+
+1.0.0 adds Dashboard search and recents, contextual Readiness, a persistent action queue, an optional compact Field Dock shortcut, and character-specific Addon Audit decisions. Dashboard still uses the existing module switches and favorites. Readiness reads the same quest, bag, dungeon, PvP and meter models as the individual panels. Character additions are recentTools, actionQueue, auditDecisions and dock.showQueue. Recent tools and queued actions each cap at 12. The audit records review choices without changing addon activation. Run the milestone checklist in TESTING.md before treating the client UI as verified.
 
 0.99.0 lets you open a changed recipe from Workshop → Recipe check and compare both material lists for a batch. Quantity follows the current Fieldbook plan or defaults to one. Workshop refreshes carried bag counts on bag updates and reads cached Auctionator quotes. A missing count or a missing quote on an outstanding reagent makes that side's total unknown. Farm Routes receives only confirmed scanned shortages. Recipe tables and plans remain untouched. See TESTING.md for the client checks.
 

@@ -5262,3 +5262,119 @@ tap("Tin Bar")
 assert(located=="3576" and not MRFPanelWorkshop:IsShown())
 """)
 print("0.99.0 batch reagent review, live bag counts, complete quotes, and scoped handoffs passed.")
+
+
+one=boot()
+one.execute(ui7+"""
+local kind,combat=nil,false
+function IsInInstance() return kind~=nil,kind end
+function InCombatLockdown() return combat end
+local function visible(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+  end
+end
+local function edit()
+  for _,f in ipairs(frames) do
+    if f.kind=="EditBox" and f.parent==MRFPanelHome and f:IsVisible() then return f end
+  end
+end
+cmd("tools profession shortages")
+assert(visible("Recipe check") and not visible("Bag Desk"))
+tap("Recipe check","RightButton")
+assert(MRFCharacter.favorites.recipecheck and #MRFCharacter.recentTools==0)
+local input=assert(edit())
+input.scripts.OnEnterPressed(input)
+assert(MRFPanelWorkshop:IsShown() and visible("Scan your profession"))
+assert(MRFCharacter.recentTools[1]=="recipecheck")
+MRFPanelWorkshop:Hide()
+cmd("tools");input=assert(edit());input:SetText("no possible results")
+input.scripts.OnTextChanged(input,true)
+assert(visible("No active tools match"))
+tap("Recent")
+assert(visible("Recipe check") and not edit())
+tap("Recipe check");assert(#MRFCharacter.recentTools==1)
+MRFPanelWorkshop:Hide()
+
+M.questWatchSnapshot=function() return {{ready=true},{ready=true,failed=true},{}} end
+M.readyQuestTurnIns=function() return {{watched=true,stop={}}, {watched=false,stop={}}} end
+M.packShortages=function() return {[100]=2,[101]=4},1 end
+M.shoppingPriority=function(id) return id==100 end
+cmd("readiness")
+assert(visible("3 readable watched") and visible("1 ready to turn in") and visible("1 can be staged"))
+assert(visible("2 goals short") and visible("1 priority short"))
+tap("Watched quests","RightButton")
+tap("Bag Desk supplies","RightButton")
+assert(M.readinessQueueCount()==2)
+kind="party"
+function GetInstanceInfo() return "Example dungeon",kind end
+C_Item.GetItemCount=function() return 0 end
+M.addWish(101,"Boss Test","Example dungeon","Dungeon Journal")
+M.addWish(102,"Boss Elsewhere","Other dungeon","Dungeon Journal")
+cmd("readiness")
+assert(visible("Example dungeon") and visible("1 needed") and not visible("2 needed"))
+tap("Dungeon loot targets","RightButton")
+kind="pvp"
+M.currentMatchScore=function() return {blows=2,deaths=1,hk=5} end
+cmd("readiness")
+assert(visible("2 final blows") and visible("5 HK"))
+kind=nil
+M.dockRun=function() return "Run active" end
+M.meterPendingRun=function() return {title="Example farm",count=12},65,true end
+cmd("readiness")
+assert(visible("Example farm") and visible("1m 05s"))
+cmd("action queue")
+assert(visible("3 / 12 actions") and visible("Dungeon loot targets"))
+local opened
+M.packOpen=function(tab) opened=tab end
+tap("Bag Desk supplies")
+assert(opened==7 and not MRFPanelReadiness:IsShown())
+fire("PLAYER_LOGIN")
+cmd("hud compact")
+assert(MRFFieldDock.height==186)
+cmd("hud queue")
+assert(MRFFieldDock.height==214 and visible("My queue    •    3 actions"))
+tap("My queue    •    3 actions")
+assert(MRFPanelReadiness:IsShown() and visible("3 / 12 actions"))
+tap("Watched quests","RightButton");assert(M.readinessQueueCount()==2)
+cmd("hud queue")
+assert(MRFFieldDock.height==186)
+""")
+oneRestored=boot('MRFCharacter={enabled={pvp=false},actionQueue={"rivals","training"},recentTools={"stats","readiness"}}')
+oneRestored.execute(ui7+"""
+cmd("action queue")
+assert(M.readinessQueueCount()==2)
+tap("Nemesis profiles","RightButton")
+assert(M.readinessQueueCount()==1 and MRFCharacter.actionQueue[1]=="training")
+cmd("tools");tap("Recent")
+local found=false
+for _,frame in ipairs(frames) do
+  if frame:IsVisible() and type(rawget(frame,"text"))=="string" and frame.text:find("PvP statistics",1,true) then found=true end
+end
+assert(not found)
+""")
+print("1.0.0 Dashboard search, favorites and recents, contextual readiness, saved queues, and compact dock handoffs passed.")
+
+
+audit100=boot()
+audit100.execute(ui7+"""
+local changes=0
+function DisableAddOn() changes=changes+1 end
+function EnableAddOn() changes=changes+1 end
+cmd("audit")
+for _,button in ipairs(frames) do
+  if button.kind=="Button" and rawget(button,"text")=="Compare" and button:IsVisible() then
+    button.scripts.OnClick(button,"LeftButton")
+    break
+  end
+end
+tap("HunterForever (");tap("Retest in-game")
+assert(MRFCharacter.auditDecisions.HunterForever=="retest")
+tap("Back to comparisons");tap("HunterForever (")
+tap("Use MRF for this feature")
+assert(MRFCharacter.auditDecisions.HunterForever=="mrf")
+tap("Clear decision")
+assert(not MRFCharacter.auditDecisions.HunterForever and changes==0)
+""")
+print("1.0.0 per-character overlap decisions and read-only addon review passed.")

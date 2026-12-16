@@ -1,12 +1,20 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.99.0 development package
+### 1.0.0 milestone package
+
+1. Run /mrf tools dungeon loot, press Enter, and confirm the first match opens. Search for Recipe check, right-click to favorite it, open it, then verify Favorites and Recent. Try multiple search words, Clear, a punctuation-only search and a query with no results.
+2. Open /mrf readiness in the open world, a dungeon and a battleground. Start or resume a farm outside an instance and verify the Farming tab opens. Compare watched turn-ins, Bag Desk priority shortages, dungeon Wishlist targets, the player scoreboard and the current farm session to their source panels.
+3. Right-click rows in different activity tabs to queue them. Toggle /mrf hud queue, also enable the watched quest preview, and check both layouts at your usual UI scale. Click the queue header and open one action. Reload, remove an entry, and verify the queue is character-specific. Check that a queued action whose module is disabled can still be removed. Fold the dock and enter combat to verify its existing visibility rules.
+4. Open /mrf audit → Compare. Review HunterForever and OneForAll separately. Record a decision, return to the list, and reload. Confirm that the decision persists locally and neither addon was enabled or disabled. Check both Classic and MerathilisUI styles.
+5. Smoke test the existing tools from 0.99.0 that you use most often. Verify Hunter ammo and pet tracking, the Wishlist and dungeon journal handoff, a saved session and its drop list, Trip Tasks, Workshop Recipe Check, and the PvP targeting HUD.
+
+### 0.99.0 live package
 
 1. With a learned recipe that differs from the bundled catalog, open your profession and scan in Workshop → Recipe check. Click the changed recipe. Check the comparison with no plan and again with a Fieldbook plan for several crafts.
 2. Move a reagent between bags and bank. Confirm carried counts, catalog and scanned shortages, and the purchase estimates update. Check a missing Auctionator quote and a reagent used only by one side.
 3. Open Item Locations from a reagent and Farm Routes from the confirmed scanned shortages. Verify the farm list uses the scanned bag need and that no shopping goals, craft plans or saved recipes were changed. Check both themes.
 
-### 0.98.0 live package
+### 0.98.0 regression checks
 
 1. Open a familiar learned profession and expand its recipe categories. Run /mrf workshop, open Recipe check, and click Scan recipes. Compare the checked count to the catalog recipes visible in the window.
 2. Use a character with an affected Alchemy or Tailoring recipe, such as Major Mana Potion or Runecloth Bag. Verify each difference by hovering over that recipe in MRF and comparing the listed quantities against the client. Test Enchanting too where the client exposes learned recipe schematics.

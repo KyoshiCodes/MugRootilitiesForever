@@ -70,6 +70,21 @@ M.file("plan",function()
     return list,groups
   end
 
+  function M.dungeonReadiness()
+    local current=instance()
+    local list=targets(current)
+    local known,unknown,owned,done=0,0,0,0
+    for _,entry in ipairs(list) do
+      if not current or entry.here then
+        if entry.rank==1 then known=known+1
+        elseif entry.rank==2 then unknown=unknown+1
+        elseif entry.rank==3 then owned=owned+1
+        else done=done+1 end
+      end
+    end
+    return current,known,unknown,owned,done
+  end
+
   local function itemData(entry)
     local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.id)
     entry.name,entry.link,entry.icon=name or ("Item #"..entry.id),link,icon

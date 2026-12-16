@@ -1,0 +1,208 @@
+local _,M=...
+M.file("home",function()
+  local R=M.read
+  local db=MRFCharacter
+  local queue=db.actionQueue or {}
+  db.actionQueue=queue
+  local view
+  local titles={"Adventure","Dungeons","PvP","Farming","My queue"}
+
+  local function manual(fn,tab)
+    return function() M[fn](tab) end
+  end
+
+  local function watched()
+    local rows=M.questWatchSnapshot()
+    local ready=0
+    for _,quest in ipairs(rows) do if quest.ready and not quest.failed then ready=ready+1 end end
+    return ("%d readable watched    •    %d ready to turn in"):format(#rows,ready)
+  end
+
+  local function supplies()
+    local missing,unknown=M.packShortages()
+    local total,priority=0,0
+    for id in pairs(missing) do
+      total=total+1
+      if M.shoppingPriority(id) then priority=priority+1 end
+    end
+    return ("%d goals short    •    %d priority short    •    %d to check"):format(total,priority,unknown)
+  end
+
+  local function condition()
+    local slots,durability=R(M.supplies)
+    local warning=R(M.supplyWarnings)
+    if warning and warning~="" then return warning end
+    return ("%s free general slots    •    %s lowest durability"):format(slots or "?",durability and durability.."%" or "?")
+  end
+
+  local function classKit()
+    return ("%d personal supply items    •    Open for carried counts and targets"):format(#(db.classSupplyKit or {}))
+  end
+
+  local function trip()
+    local _,counts,name=M.tripTaskSnapshot()
+    return ("%s    •    %d open    •    %d to check"):format(name or "Active itinerary",counts.open,counts.check)
+  end
+
+  local function dungeon()
+    local current,needed,unknown,owned,done=M.dungeonReadiness()
+    return ("%s    •    %d needed    •    %d to check    •    %d owned    •    %d done"):format(
+      current or "All saved dungeons",needed,unknown,owned,done)
+  end
+
+  local function match()
+    local _,kind=R(IsInInstance)
+    if kind=="pvp" or kind=="arena" then
+      local s=M.currentMatchScore()
+      if s then return ("%s final blows    •    %s deaths    •    %s HK"):format(s.blows or "?",s.deaths or "?",s.hk or "?") end
+      return "Waiting for a readable personal scoreboard"
+    end
+    local last=db.pvp.matches[1]
+    if not last then return "No retained battleground result" end
+    return (last.area or "Last match").."    •    "..(last.won and "Win" or "Loss")
+  end
+
+  local function rivals()
+    local marked,pending=0,0
+    for _,opponent in pairs(db.pvp.rivals) do
+      if opponent.star then marked=marked+1 end
+      if opponent.duel and (opponent.duel.pending or 0)>0 then pending=pending+1 end
+    end
+    return ("%d marked    •    %d with unanswered deaths"):format(marked,pending)
+  end
+
+  local function session()
+    local run,seconds,running=M.meterPendingRun()
+    if not run then return ("No current run    •    %d saved"):format(#db.meter.saved) end
+    return ("%s    •    %s    •    %dm %02ds    •    %d items"):format(
+      run.title or "Current run",running and "Recording" or "Paused",math.floor(seconds/60),math.floor(seconds)%60,run.count or 0)
+  end
+
+  local function crafts()
+    local total,n=0,0
+    for _,qty in pairs(M.workshopPlans()) do total=total+qty; n=n+1 end
+    return ("%d recipes    •    %d planned crafts"):format(n,total)
+  end
+
+  local function entry(id,title,module,status,open,needs)
+    return {id=id,title=title,module=module,status=status,open=open,needs=needs}
+  end
+
+  local sections={
+    {
+      entry("watched","Watched quests","quests",watched,function() M.actions.quests("Watched") end),
+      entry("errands","Ready turn-in errands","quests",function()
+        local ready,mapped=0,0
+        for _,q in ipairs(M.readyQuestTurnIns()) do
+          if q.watched then ready=ready+1; if q.stop then mapped=mapped+1 end end
+        end
+        return ("%d watched ready    •    %d can be staged"):format(ready,mapped)
+      end,function() M.errandsOpen(2,nil,true) end),
+      entry("supplies","Bag Desk supplies","pack",supplies,manual("packOpen",7)),
+      entry("classkit","Class supply kit","plan",classKit,manual("fieldGuide",6)),
+      entry("itinerary","Active trip tasks","travel",trip,manual("tripTasksOpen")),
+      entry("training","Ability training","plan",function()
+        return M.levelPath and M.levelPath.title or "Review class training recommendations"
+      end,manual("buildOpen",4))
+    },
+    {
+      entry("dungeonloot","Dungeon loot targets","plan",dungeon,manual("dungeonTargetsOpen")),
+      entry("dungeonprep","Dungeon preparation","plan",condition,manual("fieldGuide",3)),
+      entry("dungeonkit","Restock for dungeons","pack",supplies,manual("packOpen",7)),
+      entry("dungeongear","Equipment comparison","plan",nil,manual("gearOpen"))
+    },
+    {
+      entry("pvpstats","Battleground performance","pvp",match,manual("lastMatchOpen")),
+      entry("radar","Threat radar","pvp",function()
+        return db.pvp.alerts and "PvP Watch on    •    Inspect visible attackers" or "PvP Watch off    •    Open radar or review alerts"
+      end,manual("radarOpen")),
+      entry("rivals","Nemesis profiles","pvp",rivals,manual("intelOpen",2)),
+      entry("command","PvP Command Center","pvp",nil,manual("commandOpen")),
+      entry("pvpgear","PvP gear comparisons","plan",nil,manual("gearOpen",2))
+    },
+    {
+      entry("meter","Current farm session","meter",session,function() M.action("meter") end),
+      entry("runcompare","Saved run comparison","meter",function() return #db.meter.saved.." saved runs" end,manual("runCompareOpen")),
+      entry("farmroutes","Farm route suggestions","meter",nil,manual("routesOpen")),
+      entry("farmcraft","Recipe and restock check","meter",crafts,function() M.workshopOpen(nil,5) end,"recipes"),
+      entry("farmsupplies","Farming supplies","pack",supplies,manual("packOpen",7))
+    }
+  }
+  local entries={}
+  for _,section in ipairs(sections) do
+    for _,item in ipairs(section) do entries[item.id]=item end
+  end
+
+  local function context()
+    local _,kind=R(IsInInstance)
+    if kind=="pvp" or kind=="arena" then return 3 end
+    if kind=="party" or kind=="raid" then return 2 end
+    if M.active.meter and R(M.dockRun) then return 4 end
+    return 1
+  end
+
+  function M.readinessQueueCount() return #queue end
+
+  local function queued(id)
+    for i,key in ipairs(queue) do if key==id then return i end end
+  end
+
+  local function build(v)
+    local rows,statuses={},{}
+    local _,class=R(UnitClass,"player")
+    local queueTab=v.tab==5
+    v.queue:SetShown(not queueTab)
+    v.queue:SetText("My queue ("..#queue..")")
+    local function add(item,key)
+      local available=item and M.active[item.module] and (not item.needs or M.active[item.needs])
+      if not available and not queueTab then return end
+      local title=item and item.title or "Unavailable action"
+      local module=item and M.byID[item.module]
+      local pos=queued(key)
+      local status
+      if available and item.status then
+        if statuses[item.status]==nil then statuses[item.status]=R(item.status) or false end
+        status=statuses[item.status]
+      end
+      local note=available and (status or module.title) or "Enable its module to open this action."
+      rows[#rows+1]={M.icon(module and module.icon or M.logo)..(pos and "|cffefd27a◆|r  " or "")..title,
+        note,function(mouse)
+          if mouse=="RightButton" then
+            local i=queued(key)
+            if i then table.remove(queue,i)
+            elseif #queue<12 then queue[#queue+1]=key
+            else M.say("Queue full. Remove an action first.") end
+          elseif available then
+            v.frame:Hide()
+            item.open()
+          end
+        end,note.."\\nRight-click to "..(pos and "remove from" or "add to").." My queue."}
+    end
+    if queueTab then
+      for _,key in ipairs(queue) do add(entries[key],key) end
+    else
+      for _,item in ipairs(sections[v.tab]) do add(item,item.id) end
+    end
+    if #rows==0 then
+      rows[1]=queueTab and {"No queued actions","Right-click an action on any activity tab to add it."}
+        or {"No active tools here","Enable tools in Modules to populate this view."}
+    end
+    local title=titles[v.tab]..(queueTab and ("    •    %d / 12 actions"):format(#queue) or "")
+    return rows,M.classBadge(class,title),"Click to open a tool. Right-click to add or remove a queued action."
+  end
+
+  function M.readinessOpen(tab)
+    if not view then
+      view=M.sheet("Readiness","MRF   /   Readiness",titles,build)
+      M.btn(view.frame,331,13,126,"Dashboard",function() view.frame:Hide(); M.action("home") end)
+      view.queue=M.btn(view.frame,276,489,143,"My queue",function() view.select(5) end)
+      M.btn(view.frame,431,489,160,"Refresh",view.refresh)
+      local elapsed=0
+      view.frame:SetScript("OnUpdate",function(_,dt)
+        elapsed=elapsed+dt
+        if elapsed>=3 then elapsed=0; if view.frame:IsVisible() then view.refresh() end end
+      end)
+    end
+    view.open(tab or context())
+  end
+end)

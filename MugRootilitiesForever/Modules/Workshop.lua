@@ -234,7 +234,7 @@ M.file("meter",function()
     if #rows==0 then rows[1]={"Plan a recipe first","Enable Fieldbook and Recipe Planner. Add a craft, then refresh."} end
     return rows,top,foot
   end
-  function M.workshopOpen(spell)
+  function M.workshopOpen(spell,tab)
     if not view then
       view=M.sheet("Workshop","MRF   /   Workshop",{"Margins","Chain","History","Market moves","Recipe check"},build)
       view.fee=M.btn(view.frame,276,489,99,"",function() fee=fee==5 and 15 or fee==15 and 0 or 5; view.refresh() end)
@@ -253,6 +253,6 @@ M.file("meter",function()
         if recipeDetail and view.tab==5 and view.frame:IsVisible() then view.refresh() end
       end)
     end
-    chosen=type(spell)=="number" and spell or nil; view.open(chosen and 3 or 1)
+    chosen=type(spell)=="number" and spell or nil; view.open(tab or (chosen and 3 or 1))
   end
 end)

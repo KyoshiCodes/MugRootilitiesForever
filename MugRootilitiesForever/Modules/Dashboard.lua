@@ -104,14 +104,36 @@ M.file("home",function()
     return db.layouts[i]
   end
   local view
+  local recent=db.recentTools or {}
+  db.recentTools=recent
+  local function remember(key)
+    for i=#recent,1,-1 do
+      if recent[i]==key then table.remove(recent,i) end
+    end
+    table.insert(recent,1,key)
+    if #recent>12 then table.remove(recent) end
+  end
+
+  local function matches(row,query)
+    local text=(row[6].." "..row[1].." "..row[2]):lower()
+    for token in query:gmatch("%S+") do
+      if not text:find(token,1,true) then return false end
+    end
+    return true
+  end
+
   local function build(v)
     local rows={}
     local name,id=UnitClass("player")
     local top=M.classBadge(id,name).."    •    Level "..(R(UnitLevel,"player") or "?").."    •    "..(R(GetZoneText) or "")
     local l=layout()
     v.layout:SetText(names[db.layout].."   >")
-    v.character:SetShown(v.tab~=4)
+    v.character:SetShown(v.tab==1 or v.tab==2 or v.tab==5)
     v.reset:SetShown(v.tab==4)
+    v.layout:SetShown(v.tab==1 or v.tab==4)
+    v.search:SetShown(v.tab==3)
+    v.clear:SetShown(v.tab==3)
+    v.firstTool=nil
     if v.tab==4 then
       for i,key in ipairs(l.order) do
         local alt=extra[key]
@@ -133,9 +155,11 @@ M.file("home",function()
       local m=M.byID[k]
       rows[#rows+1]={M.icon(m.icon)..(pins[key] and "|cffffd166* |r" or "")..(title or m.title),note or m.description,function(mouse)
         if mouse=="RightButton" then pins[key]=not pins[key] or nil; return end
+        v.search:ClearFocus()
+        remember(key)
         v.frame:Hide()
         if open then open() else M.action(k) end
-      end,nil,position[key]}
+      end,nil,position[key],key}
     end
     tool("plan","training","Training","Class priorities and visible trainer offers.",function() M.buildOpen(4) end)
     tool("plan","gear","Bag upgrades","Review stats, enchants and sources.",M.gearOpen)
@@ -206,13 +230,52 @@ M.file("home",function()
       tool("pvp","rival","Nemesis profile","Select a hostile player first.",M.rivalOpen)
       for _,m in ipairs(M.list) do if m.id~="home" and m.action then tool(m.id,m.id) end end
       tool("plan","dungeonprep","Dungeon prep","Open group tools, dungeon loot and encounter reminders.",function() M.fieldGuide(3) end)
+      tool("home","readiness","Readiness","Adventure, dungeons, PvP and farming readiness with a saved action queue.",M.readinessOpen)
+      tool("plan","dungeontargets","Dungeon loot targets","Open the Wishlist dungeon and boss views.",M.dungeonTargetsOpen)
+      tool("plan","classkit","Class supply kit","Check carried class supplies and personal restock targets.",function() M.fieldGuide(6) end)
+      if M.active.recipes then
+        tool("meter","recipecheck","Recipe check","Compare profession materials and plan bag shortages.",function() M.workshopOpen(nil,5) end)
+      end
+      tool("quests","questwatch","Watched quests","Review quest objectives and ready turn-ins.",function() M.actions.quests("Watched") end)
+    end
+    if v.tab==3 then
+      local query=(v.search:GetText() or ""):lower():match("^%s*(.-)%s*$")
+      if query~="" then
+        local filtered={}
+        for _,row in ipairs(rows) do if matches(row,query) then filtered[#filtered+1]=row end end
+        rows=filtered
+        v.firstTool=rows[1] and rows[1][3]
+      end
+      if #rows==0 then rows[1]={"No active tools match","Try a shorter search or check which modules are enabled."} end
+      return rows,top,"Search names and descriptions. Enter opens the first match. Right-click pins a favorite."
+    elseif v.tab==5 then
+      local byKey,ordered={},{}
+      for _,row in ipairs(rows) do byKey[row[6]]=row end
+      for _,key in ipairs(recent) do if byKey[key] then ordered[#ordered+1]=byKey[key] end end
+      if #ordered==0 then ordered[1]={"No tools opened from Dashboard yet","Tools you open here appear in this list.",function() v.select(3) end} end
+      return ordered,top,"Recent tools are saved for this character. Right-click pins a favorite."
     end
     if #rows==0 then rows[1]={"No tools here yet","Click for all active tools. Right-click any tool to pin it.",function() v.select(3) end} end
     return rows,top,"Click to open. Right-click to pin or unpin for this character. Modules controls availability."
   end
-  M.actions.home=function()
+  M.actions.home=function(tab,query)
     if not view then
-      view=M.sheet("Home","MRF   /   Dashboard",{"Overview","Favorites","All tools","Layout"},build)
+      view=M.sheet("Home","MRF   /   Dashboard",{"Overview","Favorites","All tools","Layout","Recent"},build)
+      view.search=M.entry(view.frame,280,489,221,64)
+      view.search:SetText("")
+      view.search:SetScript("OnTextChanged",function(_,user)
+        if user and view.tab==3 then view.page=1; view.refresh() end
+      end)
+      view.search:SetScript("OnEnterPressed",function(self)
+        self:ClearFocus()
+        if view.firstTool then view.firstTool("LeftButton") end
+      end)
+      view.clear=M.btn(view.frame,512,489,78,"Clear",function()
+        view.search:SetText("")
+        view.search:SetFocus()
+        view.select(3)
+      end)
+      M.btn(view.frame,332,13,122,"Readiness",function() view.frame:Hide(); M.readinessOpen() end)
       view.character=M.btn(view.frame,457,489,135,"Character",function() view.frame:Hide(); M.characterOpen() end)
       view.layout=M.btn(view.frame,278,489,170,"",function() db.layout=db.layout%3+1; view.select(view.tab) end)
       view.reset=M.btn(view.frame,465,489,125,"Reset layout",function() db.layouts[db.layout]=nil; view.select(4) end)
@@ -225,6 +288,9 @@ M.file("home",function()
         end
       end)
     end
-    view.open(1)
+    if tab==3 then view.search:SetText(query or "") end
+    view.open(tab or 1)
+    if tab==3 then view.search:SetFocus() end
   end
+  function M.toolFinder() M.actions.home(3) end
 end)

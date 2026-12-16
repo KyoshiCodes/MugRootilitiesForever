@@ -1,6 +1,13 @@
 # Mug Rootilities Forever (MRF)
 
-**0.99.0 · WoW Forever · interface 16001**
+**1.0.0 · WoW Forever · interface 16001**
+
+### New in 1.0.0
+
+- **Find tools.** Open **/mrf tools** or search directly with **/mrf tools dungeon loot**. Press Enter to open the first matching tool. Right-click a tool to favorite it, and use Dashboard → Recent to revisit tools opened from Dashboard.
+- **Check readiness.** Use **/mrf readiness** for Adventure, Dungeons, PvP and Farming. The opening tab follows your instance or an active farm session. Click a row to open the tool behind its live summary.
+- **Build a personal action queue.** Right-click a Readiness row to add or remove it. **/mrf action queue** opens the list. **/mrf hud queue** toggles a compact Field Dock shortcut with the queued count.
+- **Review standalone overlaps.** Open **/mrf audit → Compare**, pick an addon, and record whether to keep its standalone feature, use MRF for it, or retest in-game. These are character checklist decisions.
 
 ### New in 0.99.0
 
