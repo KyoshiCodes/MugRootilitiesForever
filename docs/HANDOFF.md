@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.95.0 is live with a verified 0.94.0 backup. Keep 0.96.0 separate until requested.
+0.96.0 is live with a verified 0.95.0 backup. Keep 0.97.0 separate until requested.
+
+0.97.0 adds source selection to Dungeon Loot Review. It combines the journal's indexed result with ItemDropSources and GetBossSharedLoot for items marked as shared. Alternate entries are looked up on review and kept in memory. Wishlist storage still records one selected source per item. Alternate navigation calls the installed journal's OpenSearchResult when its encounter and frame are available. Use item 252512 and the steps in TESTING.md to verify live selection and navigation.
 
 0.96.0 lets users compare a saved dungeon source with Forever Dungeon Journal and explicitly update it. The original Wishlist entry, completion and historical pickups are preserved. See the [December 16 addon review](ADDON-REVIEW-0.96.md) and TESTING.md. The priority follow-up is validating recipe discrepancies in the installed profession UI before refreshing the pinned catalog.
 

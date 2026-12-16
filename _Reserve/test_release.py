@@ -5078,3 +5078,77 @@ ForeverDungeonJournal_NS=nil
 tap("Review item");assert(visible("Enable Forever Dungeon Journal") and saved.zone=="New dungeon")
 """)
 print("0.96.0 explicit Wishlist source updates, completion and pickup history preservation, and provider fallbacks passed.")
+
+
+source97=boot()
+source97.execute(ui7+"""
+local scanCalls,combat,opened=0,false,nil
+function InCombatLockdown() return combat end
+function GetItemInfo(id) return "Review fixture","item:"..id end
+local journal=CreateFrame("Frame","ForeverDungeonJournalFrame")
+journal:Hide()
+ForeverDungeonJournal_NS={
+  GetItemSource=function(id)
+    if id==42 then return {mode="bosses",dungeonName="First dungeon",bossName="First boss"} end
+  end,
+  ItemDropSources=function(id)
+    assert(not combat)
+    scanCalls=scanCalls+1
+    if id~=42 then return {} end
+    local alternate={dungeon="Second dungeon",index=2,boss="Second boss"}
+    return {{dungeon="First dungeon",index=1,boss="First boss"},alternate,alternate,{dungeon="Incomplete"}}
+  end,
+  ToggleJournal=function() journal:Show() end,
+  OpenSearchResult=function(result) opened=result end
+}
+local function visible(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+  end
+end
+M.rewardComparison=function() end
+M.addWish(42,"Boss    •    First boss","First dungeon","Dungeon Journal")
+cmd("dungeon loot 42")
+assert(scanCalls==1 and visible("Source 1/2") and visible("First boss") and not visible("Update source"))
+tap("Source 1/2")
+assert(visible("Second boss") and visible("Saved source: First dungeon") and scanCalls==1)
+local saved=MRFCharacter.hub.wishes[42]
+assert(saved.zone=="First dungeon")
+saved.done=true
+tap("Update source")
+assert(saved.zone=="Second dungeon" and saved.done)
+cmd("dungeon loot 42")
+assert(visible("Source 2/2") and not visible("Update source"))
+tap("Open source")
+assert(opened.itemID==42 and opened.bossIndex==2 and opened.dungeonName=="Second dungeon")
+assert(opened.kind=="item" and opened.mode=="bosses" and not MRFPanelDungeonLoot:IsShown())
+
+combat=true
+cmd("dungeon loot 43")
+assert(scanCalls==2 and visible("Look up the dungeon source after combat") and not visible("Source 2/2"))
+combat=false;fire("PLAYER_REGEN_ENABLED")
+assert(scanCalls==3 and visible("No source was found") and not visible("Source 1/2"))
+ForeverDungeonJournal_NS.ItemDropSources=function() error("Unsupported optional lookup") end
+cmd("dungeon loot 42")
+assert(visible("First boss") and visible("Saved source: Second dungeon"))
+
+local provider=ForeverDungeonJournal_NS
+provider.SHARED_LOOT_IDS={[44]=true}
+provider.SHARED_BY_BOSS={["Open dungeon"]={},["Locked dungeon"]={}}
+provider.DB={
+  ["Open dungeon"]={bosses={{name="Shared boss"},{name="Hidden boss"}}},
+  ["Locked dungeon"]={bosses={{name="Locked boss"}}}
+}
+provider.IsDungeonLocked=function(zone) return zone=="Locked dungeon" end
+provider.RPGBossHidden=function(_,boss) return boss.name=="Hidden boss" end
+provider.GetBossSharedLoot=function(zone,boss)
+  assert(zone=="Open dungeon" and boss.name=="Shared boss")
+  return {{44,"Shared item"}}
+end
+cmd("dungeon loot 44")
+assert(visible("Shared boss") and not visible("Source 1/2"))
+tap("Save to Wishlist")
+assert(MRFCharacter.hub.wishes[44].zone=="Open dungeon")
+""")
+print("0.97.0 alternate and shared drops, explicit selection, exact navigation and optional provider fallbacks passed.")

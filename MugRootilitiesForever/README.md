@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.96.0 · WoW Forever · interface 16001**
+**0.97.0 · WoW Forever · interface 16001**
+
+### New in 0.97.0
+
+When Forever Dungeon Journal lists multiple sources for a reviewed item, click **Source 1/N** to cycle through them, including shared boss loot. **Open source** opens the selected alternate encounter when the journal supports it. **Update source** selects that source for the Wishlist. Reopening review selects the saved source when it is still listed.
 
 ### New in 0.96.0
 

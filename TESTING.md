@@ -1,6 +1,12 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.96.0 development package
+### 0.97.0 development package
+
+1. With Forever Dungeon Journal 3.0.11 loaded, run /mrf dungeon loot 252512. The installed data lists Brawler's Leather Helm under multiple encounters. Cycle the Source button and check that the listed dungeon and encounter change. Check both themes.
+2. Choose a different source and select Save to Wishlist or Update source. Start a new review for the same item and confirm the saved source is selected. Open the selected alternate with Open source and check the journal lands on that encounter. Verify Dungeon Targets groups the item under the saved source.
+3. Review a single-source item and confirm the cycle button is hidden. Try an item with no source, a review during combat, and a reload with the journal disabled. Verify older Wishlist and pickup records are readable.
+
+### 0.96.0 live package
 
 1. Review a known boss or quest item via /mrf dungeon loot ITEM. Save it to the Wishlist, mark it complete, then reopen Loot Review. Check that an unchanged source offers no update.
 2. If a saved Wishlist source differs from the journal result, check both labels in each theme. Select Update source, then verify the Wishlist and Dungeon Targets reflect the new source and completion is still marked. Verify older pickup records retain their recorded source.
@@ -10,7 +16,7 @@
 
 Check GearQuest hunts and scored gear, one Mastercraft personal material goal, and one OneForAll craft queue in MRF. Verify Shortest Path handoff and cancel after the ForeverCore update. See [the provider review](docs/ADDON-REVIEW-0.96.md) for scope and version details.
 
-### 0.95.0 live package
+### 0.95.0 regression checks
 
 1. Open /mrf class kit, add an item by ID and another by link, and check duplicate handling. Move items between bags and bank and verify carried counts update.
 2. Give an item a Bag Desk target and confirm its shortage and progress in the kit. Click through to Item Locations, toggle its priority with Shift-click, and remove it from the kit. Check the Bag Desk target and priority.
