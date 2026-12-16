@@ -8,6 +8,42 @@ M.file("meter",function()
   local sourceFilters={"All sources","Observed","QuestieDB"}
   local spotLimit=180
   local mapSpots={}
+  local draft,draftMap,slot={},nil,nil
+  local plannedStops={}
+  local nearest=true
+
+  local function clearDraft()
+    draft,draftMap,slot={},nil,nil
+  end
+
+  local function toggleStop(spot)
+    for i,selected in ipairs(draft) do
+      if selected.key==spot.key then
+        table.remove(draft,i)
+        if #draft==0 then draftMap=nil end
+        return
+      end
+    end
+    if draftMap and draftMap~=spot.map then
+      M.say("Choose farm spots on one map for this batch.")
+    elseif #draft>=12 then
+      M.say("Choose up to 12 farm spots for this batch.")
+    else
+      draft[#draft+1]=spot
+      draftMap=spot.map
+    end
+  end
+
+  local function itineraryPoints()
+    if not nearest or #draft<2 then return draft end
+    local map=R(C_Map and C_Map.GetBestMapForUnit,"player")
+    local point=map==draftMap and R(C_Map.GetPlayerMapPosition,map,"player")
+    local x,y=R(function() return point:GetXY() end)
+    local stops,points={},{}
+    for i,spot in ipairs(draft) do stops[i]={r=spot} end
+    for i,stop in ipairs(M.nearestStops(stops,map,x,y)) do points[i]=stop.r end
+    return points
+  end
 
   local function spotKey(id,map,x,y)
     return ("%d/%d/%d/%d"):format(id,map,math.min(19,math.floor(x*20)),math.min(19,math.floor(y*20)))
@@ -169,32 +205,80 @@ M.file("meter",function()
       local coordinates=("%.1f, %.1f"):format(spot.x*100,spot.y*100)
       spot.name=spot.zone.." farm spot ("..coordinates..")"
       spot.detail=("%d attributed units    •    %d sessions"):format(spot.n,spot.runs)
-      rows[#rows+1]={M.icon(132155)..spot.zone.."    •    "..coordinates,spot.detail,function()
-        if M.active.travel and R(IsAltKeyDown) then M.itinerarySave(spot)
-        else M.navigateStop(spot) end
-      end,spot.detail.."\nRecorded at the player position. Click for directions. Alt-click to save to the active itinerary."}
+      local mark=""
+      for _,chosen in ipairs(draft) do if chosen.key==spot.key then mark="|cff9ad873Selected|r    "; break end end
+      rows[#rows+1]={M.icon(132155)..mark..spot.zone.."    •    "..coordinates,spot.detail,function(mouse)
+        if mouse=="RightButton" and M.active.travel then toggleStop(spot)
+        elseif mouse=="LeftButton" then
+          if M.active.travel and R(IsAltKeyDown) then M.itinerarySave(spot)
+          else M.navigateStop(spot) end
+        end
+      end,spot.detail.."\nClick for directions. Right-click to select for Farm trip. Alt-click to save one spot."}
     end
     v.spotMap:SetEnabled(#rows>0)
     if #rows==0 then rows[1]={"No recorded spots for this item","Record an attributable pickup with Session Meter and a readable map position."} end
     local foot=limited>0 and ("%d sessions reached the location limit. Counts reflect retained spots."):format(limited)
-      or "Pins show player positions for attributed pickups. Alt-click a row to save it."
+      or "Pins show recorded player positions. Right-click spots to select them for Farm trip."
     local count=#mapSpots
     return rows,label.."    •    "..count..(count==1 and " recorded spot" or " recorded spots"),foot
   end
 
+  local function farmTrip(v)
+    v.orderStops:SetEnabled(#draft>1 and not not M.active.travel)
+    v.orderStops:SetText(nearest and "Nearest first" or "Selection order")
+    v.addStops:SetEnabled(false)
+    v.batchMap:SetEnabled(false)
+    plannedStops={}
+    if not M.active.travel then
+      return {{"Enable Guide & Travel","This module provides your saved itineraries."}},"Farm trip"
+    end
+    if #draft==0 then
+      return {{"Choose farm spots","Right-click spots on one map to select a batch.",function() v.select(6) end}},"Farm trip"
+    end
+    local points=itineraryPoints()
+    plannedStops=points
+    v.batchMap:SetEnabled(true)
+    local previews=M.itineraryPreviews(points)
+    if not slot then
+      for i,entry in ipairs(previews) do if entry.active then slot=i; break end end
+    end
+    local rows={{"Back to farm spots","Click to edit the batch. Right-click to clear the selection.",function(mouse)
+      if mouse=="RightButton" then clearDraft() end
+      v.select(6)
+    end}}
+    for i,preview in ipairs(previews) do
+      local title=(i==slot and "|cff9ad873Selected|r    " or "")..preview.name
+      local note=("%d / %d used    •    %d fit    •    %d already saved    •    %d left over"):format(
+        preview.used,preview.limit,preview.added,preview.existing,preview.pending)
+      rows[#rows+1]={title,note,function() slot=i end}
+    end
+    local plan=previews[slot]
+    v.addStops:SetEnabled(plan~=nil and (plan.added+plan.existing)>0)
+    for i,spot in ipairs(points) do
+      rows[#rows+1]={i..".    "..spot.name,spot.detail}
+    end
+    return rows,itemLabel(itemID).."    •    "..#points.." selected",
+      "Choose an itinerary, review the stop order, then click Save batch."
+  end
+
   local function build(v)
     local byItem=v.tab>=5
+    local planning=v.tab==7
+    v.orderStops:SetShown(planning)
+    v.addStops:SetShown(planning)
+    v.batchMap:SetShown(planning)
     v.index:SetShown(not byItem)
     v.target:SetShown(not byItem)
     v.meter:SetShown(not byItem)
-    v.input:SetShown(byItem)
-    v.find:SetShown(byItem)
+    v.input:SetShown(byItem and not planning)
+    v.find:SetShown(byItem and not planning)
     v.sourceFilter:SetShown(v.tab==5)
     v.sourceFilter:SetText(sourceFilters[sourceFilter])
     v.spotMap:SetShown(v.tab==6)
     v.spotMap:SetEnabled(false)
     v.returnButton:SetShown(not not ((v.tab>=2 and v.tab<=4 and sourceCreature) or (byItem and returnToItem)))
     v.returnButton:SetText(byItem and "Return to item" or "Back to sources")
+    if planning then return farmTrip(v) end
     if v.tab==6 then return spots(v) end
     if byItem and not itemID then return itemSources(v,{}) end
     local mobs={}
@@ -273,6 +357,7 @@ M.file("meter",function()
       M.say("Enter one item ID or paste a WoW item link.")
       return
     end
+    if id~=itemID then clearDraft() end
     itemID,sourceCreature=id,nil
     view.input:SetText(tostring(id))
     view.input:ClearFocus()
@@ -282,7 +367,7 @@ M.file("meter",function()
 
   local function ensureView()
     if view then return end
-    view=M.sheet("Drops","MRF   /   Drop explorer",{"History","All drops","QuestieDB","Observed","Item sources","Farm spots"},build)
+    view=M.sheet("Drops","MRF   /   Drop explorer",{"History","All drops","QuestieDB","Observed","Item sources","Farm spots","Farm trip"},build)
     view.index=M.btn(view.frame,275,489,112,"Build index",start)
     view.target=M.btn(view.frame,392,489,93,"Target",selectTarget)
     view.meter=M.btn(view.frame,490,489,102,"Meter",function() view.frame:Hide(); M.action("meter") end)
@@ -293,6 +378,29 @@ M.file("meter",function()
     view.sourceFilter=M.btn(view.frame,480,489,112,"All sources",function()
       sourceFilter=sourceFilter%#sourceFilters+1
       view.select(5)
+    end)
+    view.orderStops=M.btn(view.frame,276,489,102,"Nearest first",function()
+      nearest=not nearest
+      view.page=1
+      view.refresh()
+    end)
+    view.batchMap=M.btn(view.frame,384,489,100,"Map batch",function()
+      if #plannedStops==0 then return end
+      local markers={}
+      for i,spot in ipairs(plannedStops) do markers[i]={r=spot} end
+      M.drawMap(markers)
+    end)
+    view.addStops=M.btn(view.frame,490,489,102,"Save batch",function()
+      if not M.active.travel or not slot or #plannedStops==0 then return end
+      local added,_,handled,existing=M.itinerarySaveMany(plannedStops,slot)
+      local remaining={}
+      for _,spot in ipairs(draft) do
+        if not handled[spot] then remaining[#remaining+1]=spot end
+      end
+      draft=remaining
+      if #draft==0 then draftMap=nil end
+      M.say(("%d farm stops added. %d already saved. %d still selected."):format(added,existing,#draft))
+      view.select(7)
     end)
     view.spotMap=M.btn(view.frame,480,489,112,"Show map",function()
       if #mapSpots>0 and M.drawMap(mapSpots) then view.frame:Hide() end
@@ -323,8 +431,12 @@ M.file("meter",function()
   function M.itemDropOpen(input,onReturn)
     ensureView()
     returnToItem,sourceCreature,sourceFilter=onReturn,nil,1
-    itemID=nil
-    view.input:SetText(input and tostring(input) or "")
+    local text=input and tostring(input) or ""
+    if not itemID or M.itemInputID(text)~=itemID then
+      clearDraft()
+      itemID=nil
+    end
+    view.input:SetText(text)
     view.open(5)
     if input then findItem() else view.input:SetFocus() end
   end

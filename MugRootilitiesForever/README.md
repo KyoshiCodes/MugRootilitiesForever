@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.4.0 · WoW Forever · interface 16001**
+**1.5.0 · WoW Forever · interface 16001**
+
+### New in 1.5.0
+
+In **/mrf drop sources ITEM → Farm spots**, right-click up to 12 spots on one map. Open **Farm trip** to preview the stop order and see what fits in each itinerary. Choose nearest-first or selection order, use **Map batch** to preview the selected pins, then choose a destination and click **Save batch**. Spots that do not fit stay selected for another itinerary.
 
 ### New in 1.4.0
 

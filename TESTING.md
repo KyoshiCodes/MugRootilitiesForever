@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.4.0 development package
+### 1.5.0 development package
+
+1. With at least two mapped spots for an item, run /mrf drop sources ITEM. Right-click two spots on the same map. Check their selection marks and try choosing a spot on another map.
+2. Open Farm trip and compare nearest-first and selection order. Use Map batch to confirm the selected pins match the preview. Check both themes and reopen the farm trip after inspecting the map.
+3. Save the batch to a nearly full itinerary. Confirm the preview reports which stops fit and which were already saved. Save the overflow to a different itinerary. Verify both destinations and their stop order in Itinerary.
+
+### 1.4.0 live package
 
 1. Start Session Meter, loot a single creature, then run /mrf drop sources ITEM and open Farm spots. Verify the item and coordinates. Repeat in the same area, then a different area. Confirm the quantities update and points group by map cell.
 2. Open Show map and click a point for directions with Guide & Travel and Shortest Path enabled. Alt-click a row to save it, then inspect the active itinerary. Check both themes and a map with multiple clusters.
 3. Save the run and reload. Verify the recorded points remain, along with existing item sources and run data. Compare a run from before 1.4.0 and a pickup from a mixed-source loot window to the normal item history.
 
-### 1.3.0 live package
+### 1.3.0 regression checks
 
 1. Run /mrf drop sources with a known material ID and with a pasted item link. Check an item that has a confirmed personal receipt in a saved run, an item listed only by QuestieDB, and an item with no matching source. Toggle the evidence filter and check both themes.
 2. Click a creature to inspect its drops, then choose Back to sources. Verify the selected item and page are restored. Check that the item that led you into a QuestieDB-only creature appears in the creature's list before building the optional full index.

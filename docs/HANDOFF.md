@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.3.0 is live with a verified 1.2.0 backup. Keep 1.4.0 separate until requested.
+1.4.0 is live with a verified 1.3.0 backup. Keep 1.5.0 separate until requested.
+
+1.5.0 adds Farm trip to Drop Explorer. A transient, same-map selection of up to 12 recorded spots can be previewed in nearest-first or selection order, then added to a chosen itinerary. Capacity and duplicate detection use the same itinerary functions as Errand Planner. Saving consumes handled stops and retains overflow in the draft. See TESTING.md for the client map and navigation checks.
 
 1.4.0 adds Farm spots to the item view in Drop Explorer. Session Meter records the first valid player coordinate and aggregate quantity per item and map cell on its existing single-creature receipt path. Storage is capped at 180 item cells per run and the view reports when retained runs hit that limit. Data from earlier runs remains available in Item sources. Farm spots reuses MRF map pins, directions and manual itinerary staging. Verify pickup attribution, both themes and live map behavior using TESTING.md.
 

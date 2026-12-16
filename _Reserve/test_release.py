@@ -5638,3 +5638,51 @@ cmd("drop sources 42");tap("Farm spots")
 assert(visible("2 recorded spots") and visible("9 attributed units"))
 """)
 print("1.4.0 attributed item spots, live updates, bounded storage, and map and itinerary handoffs passed.")
+
+
+trip150=boot()
+trip150.execute(ui7+"""
+C_Map={GetBestMapForUnit=function() return 51 end,GetPlayerMapPosition=function()
+ return {GetXY=function() return .1,.1 end}
+end}
+C_Item.GetItemInfo=function() return "Route material" end
+local farm={mobs={}}
+M.recordItemSpot(farm,42,51,.71,.20,5,"Route Valley")
+M.recordItemSpot(farm,42,51,.21,.20,2,"Route Valley")
+M.recordItemSpot(farm,42,52,.30,.30,1,"Other Valley")
+MRFCharacter.meter.saved={farm}
+local trips=MRFCharacter.itinerary.trips
+for i=1,11 do trips[1][i]={map=51,x=.5,y=.5,name="Existing "..i} end
+local function visible(text)
+ for _,frame in ipairs(frames) do
+  local value=rawget(frame,"text")
+  if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return frame end
+ end
+end
+cmd("drop sources 42");tap("Farm spots")
+tap("71.0, 20.0","RightButton");tap("21.0, 20.0","RightButton");tap("Other Valley","RightButton")
+assert(visible("Selected|r    Route Valley") and not visible("Selected|r    Other Valley"))
+tap("Farm trip")
+assert(visible("2 selected") and visible("11 / 12 used    •    1 fit"))
+assert(visible("1.    Route Valley farm spot (21.0, 20.0)"))
+assert(#trips[1]==11 and #trips[2]==0)
+tap("Nearest first")
+assert(visible("1.    Route Valley farm spot (71.0, 20.0)"))
+local displayed
+M.drawMap=function(stops) displayed=stops; return true end
+tap("Map batch")
+assert(#displayed==2 and displayed[1].r.x==.71 and MRFPanelDrops:IsShown())
+cmd("drop sources 42");tap("Farm trip")
+tap("Selection order")
+assert(visible("1.    Route Valley farm spot (21.0, 20.0)"))
+tap("Save batch")
+assert(#trips[1]==12 and trips[1][12].x==.21 and visible("1 selected"))
+tap("Itinerary 2");tap("Save batch")
+assert(#trips[1]==12 and #trips[2]==1 and trips[2][1].x==.71 and visible("Choose farm spots"))
+tap("Choose farm spots")
+tap("71.0, 20.0","RightButton");tap("Farm trip");tap("Itinerary 2")
+assert(visible("1 already saved"))
+tap("Save batch")
+assert(#trips[2]==1 and visible("Choose farm spots"))
+""")
+print("1.5.0 single-map farm drafts, route order, map preview, trip capacity and duplicate handling passed.")
