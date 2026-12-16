@@ -183,6 +183,10 @@ M.file("home",function()
       rows[#rows+1]={"Plan shortage","Review stock, vendor prices and farm estimates for "..need.." remaining.",
         go(M.supplyRunOpen,2,id,v.resume)}
     end
+    if M.active.meter and M.itemDropOpen then
+      rows[#rows+1]={"Creature drop sources","Review recorded pickups and possible QuestieDB drops.",
+        go(M.itemDropOpen,id,v.resume)}
+    end
     local owners={}
     for character,snapshot in pairs(roster) do
       if character~=player then

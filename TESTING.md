@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.2.0 development package
+### 1.3.0 development package
+
+1. Run /mrf drop sources with a known material ID and with a pasted item link. Check an item that has a confirmed personal receipt in a saved run, an item listed only by QuestieDB, and an item with no matching source. Toggle the evidence filter and check both themes.
+2. Click a creature to inspect its drops, then choose Back to sources. Verify the selected item and page are restored. Check that the item that led you into a QuestieDB-only creature appears in the creature's list before building the optional full index.
+3. Open Creature drop sources from Item Locations and from a Supply Run shortage. Use Return to item to go back to each original panel. Verify the clue from a saved run shows the zone of the receipt. Repeat with QuestieDB disabled and during combat to check that local observations are still shown.
+
+### 1.2.0 live package
 
 1. On a character with recorded PvP results, run /mrf pvp review. Check the current and preceding periods against PvP Statistics → History. Try all three time windows and verify World versus BG / arena matches the recorded result types.
 2. Open a rival, zone and class breakdown. Click a row, compare Current and Prior, and open a result. Use Back to review to return to the same filtered results. Right-click a retained rival to open their profile.
 3. With the review open, verify a confirmed personal final blow or attributed PvP death updates the panel. Check both themes. With a short retained history, check the oldest dated result. On a character with at least 60 tracked results, verify that the panel flags affected windows when the oldest retained record falls inside them.
 
-### 1.1.0 live package
+### 1.1.0 regression checks
 
 1. Queue at least three actions. Enter Reorder, move one up with left-click and another down with right-click, then select Done ordering. Shift-click to mark an action done, hide completed actions, show all, and reopen the action. Reload and check ordering and completion.
 2. Turn on /mrf hud queue preview alongside the watched quest preview. Check the layout in both themes. Verify only the first two unfinished actions from enabled tools appear. Click one, Shift-click another, and check /mrf action next follows the same order. Enter combat and confirm preview clicks and the slash handoff are blocked. Disable the preview and verify the compact queue header is still visible.

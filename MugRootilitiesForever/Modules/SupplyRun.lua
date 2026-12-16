@@ -284,6 +284,10 @@ M.file("pack",function()
           rows[#rows+1]={"Compare zones","Rank this material by your recorded loot and time.",go(M.farmZonesOpen,selected)}
         end
       end
+      if M.active.meter and M.itemDropOpen then
+        rows[#rows+1]={"Creature drop sources","Check recorded receipts and QuestieDB even without saved farm runs.",
+          go(M.itemDropOpen,selected,v.resume)}
+      end
       catalogOfferRows(rows,selected,row.left)
       return rows,"Item sources","Hover for sources. Alt stock and saved merchant quotes are snapshots."
     elseif v.tab==3 then

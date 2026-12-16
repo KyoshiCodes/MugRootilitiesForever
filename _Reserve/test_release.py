@@ -5518,3 +5518,66 @@ function GetServerTime() return nil end
 M.refreshPvPReview();assert(visible("Time unavailable"))
 """)
 print("1.2.0 PvP period boundaries, retained coverage, scoped breakdowns, result navigation, and live refresh passed.")
+
+
+drops130=boot()
+drops130.execute(ui7+"""
+local combat,calls=false,0
+function InCombatLockdown() return combat end
+C_Item.GetItemInfo=function(id) return id==42 and "Wind Silk" or "Other item","item:"..id end
+LibQuestieDB={
+ Item={npcDrops=function(id)
+   assert(not combat);calls=calls+1
+   return id==42 and {7,9,9,"missing"} or {}
+ end},
+ Npc={name=function(id) if id==9 then return "Catalog Beast" end end}
+}
+local db=MRFCharacter.meter
+db.saved={{mobs={
+ a={id=7,name="Observed Beast",zone="Sand Dunes",n=2,drops={[42]=2}},
+ b={id=7,name="Observed Beast",zone="Dry Valley",n=4,drops={[42]=3}},
+ c={id=7,name="Observed Beast",zone="No item here",n=1,drops={[43]=1}},
+ d={id=8,name="Receipt Beast",zone="Woodland",n=2,drops={[42]=1}}
+}}}
+local function visible(text)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+cmd("drop sources |Hitem:42:0|h[Wind Silk]|h")
+assert(visible("3 creature sources") and visible("Observed ×5") and visible("Dry Valley, Sand Dunes"))
+assert(visible("Catalog Beast") and visible("Receipt Beast") and not visible("No item here"))
+assert(not visible("Build index"))
+tap("All sources")
+assert(visible("2 creature sources") and not visible("Catalog Beast"))
+for _,button in ipairs(frames) do
+  if button.kind=="Button" and button.x==480 and rawget(button,"text")=="Observed" and button:IsVisible() then
+    button.scripts.OnClick(button,"LeftButton");break
+  end
+end
+assert(visible("2 creature sources") and not visible("Receipt Beast"))
+tap("Catalog Beast")
+assert(visible("QuestieDB only") and visible("Wind Silk") and visible("Build index"))
+tap("Back to sources")
+assert(visible("Catalog Beast") and visible("2 creature sources"))
+local before=calls
+combat=true;fire("PLAYER_REGEN_DISABLED")
+assert(calls==before and visible("QuestieDB lookups resume after combat"))
+combat=false;fire("PLAYER_REGEN_ENABLED");assert(calls>before and visible("Catalog Beast"))
+LibQuestieDB=nil
+cmd("drop sources 42")
+assert(visible("QuestieDB is unavailable") and visible("Observed ×5") and not visible("Catalog Beast"))
+MRFPanelDrops:Hide()
+cmd("where 42");tap("Creature drop sources")
+assert(MRFPanelDrops:IsShown() and visible("Wind Silk"))
+tap("Return to item")
+assert(MRFPanelHub:IsShown() and visible("Your carried bags"))
+MRFPanelHub:Hide()
+M.packShortages=function() return {[42]=5},0 end
+M.supplyRunOpen(2,42)
+tap("Creature drop sources")
+assert(MRFPanelDrops:IsShown() and visible("Wind Silk"))
+tap("Return to item");assert(MRFPanelSupplyRun:IsShown() and visible("Short 5"))
+""")
+print("1.3.0 item-first drops, observed zones, optional provider, creature drill-down and round-trip handoffs passed.")

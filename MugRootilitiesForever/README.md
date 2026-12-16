@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.2.0 · WoW Forever · interface 16001**
+**1.3.0 · WoW Forever · interface 16001**
+
+### New in 1.3.0
+
+Open **/mrf drop sources ITEM** with an item ID or pasted link to find the creatures that may drop it. The list combines confirmed personal receipts from current and saved runs with possible drops from the installed QuestieDB. Observed entries show quantities and the zones where your runs recorded them. Pick a creature to open its normal drop list, or use **Creature drop sources** from Item Locations and Supply Run.
 
 ### New in 1.2.0
 

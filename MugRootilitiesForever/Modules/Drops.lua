@@ -3,6 +3,9 @@ local _,M=...
 M.file("meter",function()
   local R=M.read
   local index,ids,nextIndex,ticker,view,focus,matchName
+  local itemID,sourceCreature,returnToItem,sourcePage
+  local sourceFilter=1
+  local sourceFilters={"All sources","Observed","QuestieDB"}
   local function state()
     if ticker then return ("Indexing   %d%%"):format(math.floor((nextIndex-1)*100/#ids)) end
     return index and "QuestieDB ready" or "Local history"
@@ -51,17 +54,90 @@ M.file("meter",function()
     if not F.db.goals[id] then F.db.goals[id]=1; F.refresh() end
     M.say("Fieldbook goal   •   "..itemLabel(id))
   end
+  local function zoneList(zones)
+    local result={}
+    for zone in pairs(zones) do result[#result+1]=zone end
+    table.sort(result)
+    return result
+  end
+
+  local function itemSources(v,mobs)
+    if not itemID then
+      return {{"Find creature drop sources","Enter an item ID or paste an item link."}},"Item drop sources"
+    end
+    local library=LibQuestieDB
+    local available=library and library.Item and type(library.Item.npcDrops)=="function"
+    local combat=R(InCombatLockdown)
+    local possible=available and not combat and R(library.Item.npcDrops,itemID)
+    local sources={}
+    for _,id in ipairs(type(possible)=="table" and possible or {}) do
+      if type(id)=="number" and id>0 and id%1==0 then sources[id]=true end
+    end
+    for id,mob in pairs(mobs) do if mob.drops[itemID] and not sources[id] then sources[id]=false end end
+    local rows={}
+    for id,inDatabase in pairs(sources) do
+      local mob=mobs[id]
+      local quantity=mob and mob.drops[itemID]
+      if sourceFilter==1 or (sourceFilter==2 and quantity) or (sourceFilter==3 and inDatabase) then
+        local name=mob and mob.name
+        if not name or name:match("^NPC #") then
+          name=R(library and library.Npc and library.Npc.name,id) or name or ("NPC #"..id)
+        end
+        local note=quantity and ("Observed ×"..quantity..(inDatabase and "    •    QuestieDB" or "")) or "QuestieDB possible drop"
+        local areas=quantity and zoneList(mob.sourceZones) or {}
+        if #areas>0 then note=note.."    •    "..table.concat(areas,", ") end
+        rows[#rows+1]={M.icon(132155)..name,note,function()
+          sourceCreature={id=id,possible=inDatabase,item=itemID}
+          sourcePage=v.page
+          focus,matchName=id,name
+          v.select(2)
+        end,note.."\nNPC #"..id.."    •    Click to inspect this creature's drops.",quantity or 0,id}
+      end
+    end
+    table.sort(rows,function(a,b)
+      if a[5]~=b[5] then return a[5]>b[5] end
+      if a[1]~=b[1] then return a[1]<b[1] end
+      return a[6]<b[6]
+    end)
+    local count=#rows
+    if count==0 then rows[1]={"No matching creature sources","Try another item or switch the evidence filter."} end
+    local foot="Observed quantities are personal receipts. QuestieDB entries show possible drops."
+    if not available then foot="QuestieDB is unavailable. Showing locally recorded receipts."
+    elseif combat then foot="QuestieDB lookups resume after combat. Showing locally recorded receipts."
+    elseif type(possible)~="table" then foot="QuestieDB returned no usable source list. Showing locally recorded receipts." end
+    return rows,itemLabel(itemID).."    •    "..count.." creature sources",foot
+  end
+
   local function build(v)
+    local byItem=v.tab==5
+    v.index:SetShown(not byItem)
+    v.target:SetShown(not byItem)
+    v.meter:SetShown(not byItem)
+    v.input:SetShown(byItem)
+    v.find:SetShown(byItem)
+    v.sourceFilter:SetShown(byItem)
+    v.sourceFilter:SetText(sourceFilters[sourceFilter])
+    v.returnButton:SetShown(not not ((v.tab>=2 and v.tab<=4 and sourceCreature) or (byItem and returnToItem)))
+    v.returnButton:SetText(byItem and "Return to item" or "Back to sources")
+    if byItem and not itemID then return itemSources(v,{}) end
     local mobs={}
     local function scan(s)
       if not s then return end
       for _,r in pairs(s.mobs) do
-        local row=mobs[r.id] or {name=r.name,id=r.id,kills=0,drops={},zones={}}
+        local row=mobs[r.id] or {name=r.name,id=r.id,kills=0,drops={},zones={},sourceZones={}}
         mobs[r.id]=row
         row.kills=row.kills+r.n
         row.zones[r.zone]=true
         if not r.name:match("^NPC #") then row.name=r.name end
-        for id,n in pairs(r.drops) do row.drops[id]=(row.drops[id] or 0)+n end
+        if byItem then
+          local n=r.drops[itemID]
+          if n and n>0 then
+            row.drops[itemID]=(row.drops[itemID] or 0)+n
+            if r.zone then row.sourceZones[r.zone]=true end
+          end
+        else
+          for id,n in pairs(r.drops) do row.drops[id]=(row.drops[id] or 0)+n end
+        end
       end
     end
     local db=MRFCharacter.meter
@@ -69,26 +145,25 @@ M.file("meter",function()
       scan(db.pending)
       for _,s in ipairs(db.saved) do scan(s) end
     end
+    if byItem then return itemSources(v,mobs) end
     local list={}
     local top=state()
     v.index:SetText(ticker and "Cancel scan" or index and "Free index" or "Build index")
     if v.tab==1 then
       for _,mob in pairs(mobs) do
-        local zones={}
-        for area in pairs(mob.zones) do zones[#zones+1]=area end
-        table.sort(zones)
-        list[#list+1]={M.icon(132155)..mob.name.."   •   "..mob.kills.." group kills",table.concat(zones,", "),
-          function() focus,matchName=mob.id,mob.name; v.select(2) end,nil,mob.kills}
+        list[#list+1]={M.icon(132155)..mob.name.."   •   "..mob.kills.." group kills",table.concat(zoneList(mob.zones),", "),
+          function() sourceCreature=nil; focus,matchName=mob.id,mob.name; v.select(2) end,nil,mob.kills}
       end
       top=top.."    •    "..#list.." creatures in current and saved runs"
     elseif focus then
       local mob=mobs[focus] or {kills=0,drops={}}
       local possible=index and index[focus] or {}
+      local knownItem=sourceCreature and sourceCreature.id==focus and sourceCreature.possible and sourceCreature.item
       top=top.."   •   "..(matchName or "NPC #"..focus).."   •   "..mob.kills.." group kills"
       local function row(id,n)
         local label,price=itemLabel(id)
         local evidence=n and ("Observed ×"..n) or "QuestieDB only"
-        if n and possible[id] then evidence=evidence.."   •   QuestieDB" end
+        if n and (possible[id] or knownItem==id) then evidence=evidence.."   •   QuestieDB" end
         local vendor=price and price>0 and ("   •   "..price.." copper each") or ""
         if n and mob.kills>0 then evidence=evidence..("   •   %.2f units/kill"):format(n/mob.kills) end
         local goal=M.active.goals and M.goals.db and M.goals.db.goals[id]
@@ -98,6 +173,9 @@ M.file("meter",function()
       if v.tab~=3 then for id,n in pairs(mob.drops) do row(id,n) end end
       if v.tab~=4 then
         for id in pairs(possible) do if v.tab==3 or not mob.drops[id] then row(id,mob.drops[id]) end end
+        if knownItem and not possible[knownItem] and (v.tab==3 or not mob.drops[knownItem]) then
+          row(knownItem,mob.drops[knownItem])
+        end
       end
     else top=top.."    •    Target a creature or choose one in History." end
     table.sort(list,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end)
@@ -108,16 +186,68 @@ M.file("meter",function()
     local guid=R(UnitGUID,"target")
     local id=type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
     if not id then M.say("Select a creature with a visible ID."); return end
+    sourceCreature=nil
     focus,matchName=id,R(UnitName,"target")
     view.select(2)
   end
-  function M.dropOpen(id,name)
-    if not view then
-      view=M.sheet("Drops","MRF   /   Drop explorer",{"History","All drops","QuestieDB","Observed"},build)
-      view.index=M.btn(view.frame,275,489,112,"Build index",start)
-      M.btn(view.frame,392,489,93,"Target",selectTarget)
-      M.btn(view.frame,490,489,102,"Meter",function() view.frame:Hide(); M.action("meter") end)
+  local function findItem()
+    local id=M.itemInputID(view.input:GetText() or "")
+    if not id or id<1 or id>99999999 then
+      M.say("Enter one item ID or paste a WoW item link.")
+      return
     end
+    itemID,sourceCreature=id,nil
+    view.input:SetText(tostring(id))
+    view.input:ClearFocus()
+    R(C_Item and C_Item.RequestLoadItemDataByID,id)
+    view.select(5)
+  end
+
+  local function ensureView()
+    if view then return end
+    view=M.sheet("Drops","MRF   /   Drop explorer",{"History","All drops","QuestieDB","Observed","Item sources"},build)
+    view.index=M.btn(view.frame,275,489,112,"Build index",start)
+    view.target=M.btn(view.frame,392,489,93,"Target",selectTarget)
+    view.meter=M.btn(view.frame,490,489,102,"Meter",function() view.frame:Hide(); M.action("meter") end)
+    view.input=M.entry(view.frame,277,489,122,512)
+    view.input:SetText("")
+    view.input:SetScript("OnEnterPressed",findItem)
+    view.find=M.btn(view.frame,405,489,69,"Find item",findItem)
+    view.sourceFilter=M.btn(view.frame,480,489,112,"All sources",function()
+      sourceFilter=sourceFilter%#sourceFilters+1
+      view.select(5)
+    end)
+    view.returnButton=M.btn(view.frame,331,13,126,"Return to item",function()
+      if view.tab==5 and returnToItem then
+        local back=returnToItem
+        returnToItem=nil
+        view.frame:Hide()
+        back()
+      else
+        sourceCreature=nil
+        view.tab,view.page=5,sourcePage or 1
+        view.refresh()
+      end
+    end)
+    local events=CreateFrame("Frame")
+    for _,event in ipairs({"GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do events:RegisterEvent(event) end
+    events:SetScript("OnEvent",function(_,event,id)
+      if view.tab==5 and view.frame:IsVisible() and (event~="GET_ITEM_INFO_RECEIVED" or id==itemID) then view.refresh() end
+    end)
+  end
+
+  function M.itemDropOpen(input,onReturn)
+    ensureView()
+    returnToItem,sourceCreature,sourceFilter=onReturn,nil,1
+    itemID=nil
+    view.input:SetText(input and tostring(input) or "")
+    view.open(5)
+    if input then findItem() else view.input:SetFocus() end
+  end
+
+  function M.dropOpen(id,name)
+    ensureView()
+    returnToItem,sourceCreature=nil,nil
     focus,matchName=id,name
     view.open(id and 2 or 1)
     if not id and R(UnitExists,"target") and not R(UnitIsPlayer,"target") then selectTarget() end

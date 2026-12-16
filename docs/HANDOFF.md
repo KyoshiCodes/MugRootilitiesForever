@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.1.0 is live with a verified 1.0.0 backup. Keep 1.2.0 separate until requested.
+1.2.0 is live with a verified 1.1.0 backup. Keep 1.3.0 separate until requested.
+
+1.3.0 adds item-first searches in Drop Explorer and source links from Item Locations and Supply Run. The view aggregates attributed receipts per creature and lists only zones in which the selected item was observed. The direct QuestieDB item lookup is optional, pauses during combat and does not need the existing creature-to-item index. Creature navigation preserves the searched item and return page. No provider data enters SavedVariables.
 
 1.2.0 adds /mrf pvp review, also accessible from PvP Statistics, Dashboard and Readiness. It projects the existing 60-result history into current and preceding equal-length periods, scoped by PvP mode. It compares groups by opponent GUID, zone or class and opens the existing result detail with a return path. The window and scope are per-character preferences. Older undated results are counted in coverage but excluded from time windows. The review makes no changes to PvP capture or lifetime statistics.
 
