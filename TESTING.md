@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.1.0 development package
+### 1.2.0 development package
+
+1. On a character with recorded PvP results, run /mrf pvp review. Check the current and preceding periods against PvP Statistics → History. Try all three time windows and verify World versus BG / arena matches the recorded result types.
+2. Open a rival, zone and class breakdown. Click a row, compare Current and Prior, and open a result. Use Back to review to return to the same filtered results. Right-click a retained rival to open their profile.
+3. With the review open, verify a confirmed personal final blow or attributed PvP death updates the panel. Check both themes. With a short retained history, check the oldest dated result. On a character with at least 60 tracked results, verify that the panel flags affected windows when the oldest retained record falls inside them.
+
+### 1.1.0 live package
 
 1. Queue at least three actions. Enter Reorder, move one up with left-click and another down with right-click, then select Done ordering. Shift-click to mark an action done, hide completed actions, show all, and reopen the action. Reload and check ordering and completion.
 2. Turn on /mrf hud queue preview alongside the watched quest preview. Check the layout in both themes. Verify only the first two unfinished actions from enabled tools appear. Click one, Shift-click another, and check /mrf action next follows the same order. Enter combat and confirm preview clicks and the slash handoff are blocked. Disable the preview and verify the compact queue header is still visible.
 3. Run /mrf tools dungeon loot and press Enter for Dungeon Loot Review. Search for dungeon loot targets and verify the exact title wins. Try a description-only search and check that Favorites and Recent still open the intended panels.
 
-### 1.0.0 live package
+### 1.0.0 regression checks
 
 1. Run /mrf tools dungeon loot, press Enter, and confirm the first match opens. Search for Recipe check, right-click to favorite it, open it, then verify Favorites and Recent. Try multiple search words, Clear, a punctuation-only search and a query with no results.
 2. Open /mrf readiness in the open world, a dungeon and a battleground. Start or resume a farm outside an instance and verify the Farming tab opens. Compare watched turn-ins, Bag Desk priority shortages, dungeon Wishlist targets, the player scoreboard and the current farm session to their source panels.

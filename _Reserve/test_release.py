@@ -5458,3 +5458,63 @@ tap("Bag Desk supplies","RightButton")
 assert(not MRFCharacter.actionQueueDone.supplies and M.readinessQueueCount()==3)
 """)
 print("1.1.0 queue ordering, completion, dock previews, combat bounds and ranked tool search passed.")
+
+
+pvp120=boot()
+pvp120.execute(ui7+"""
+local now=1800000000
+local days=86400
+function GetServerTime() return now end
+local function event(guid,name,kind,mode,age,zone,class)
+ return {guid=guid,name=name,kind=kind,mode=mode,at=age and now-age,zone=zone,when="Fixture",class=class}
+end
+local rival,other="Player-2","Player-3"
+local stats=MRFCharacter.pvp.stats
+stats.recent={
+ event(rival,"Rival Guy","k","world",90,"Valley","WARRIOR"),
+ event(rival,"Rival Guy","d","world",120,"Valley","WARRIOR"),
+ event(other,"Other Player","k","bg",2*days,"Battleground","MAGE"),
+ event(rival,"Rival Guy","d","world",7*days,"Valley","WARRIOR"),
+ event(other,"Other Player","k","bg",8*days,"Battleground","MAGE"),
+ event(rival,"Rival Guy","d","world",9*days,"Valley","WARRIOR"),
+ event(rival,"Undated","k","world",nil,"Valley","WARRIOR"),
+ event(rival,"Future","k","world",-1,"Valley","WARRIOR")
+}
+local function visible(text)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+cmd("pvp review")
+assert(visible("2K / 1D vs 1K / 2D") and visible("2 undated or outside server time"))
+tap("Rival breakdown")
+assert(visible("Rival Guy") and visible("Current 1K / 1D    •    Prior 0K / 2D"))
+tap("Rival Guy")
+assert(visible("Clear filter") and visible("Current    •    7 days"))
+assert(not visible("Other Player") and not visible("Undated"))
+tap("Kill|r    ")
+assert(MRFPanelPvPStats:IsShown() and visible("Confirmed by PARTY_KILL"))
+tap("Back to review")
+assert(MRFPanelPvPReview:IsShown() and visible("Clear filter"))
+tap("Current  >")
+assert(visible("Preceding    •    7 days") and visible("Rival Guy") and not visible("Other Player"))
+tap("Clear filter");assert(visible("Other Player"))
+tap("All PvP  >")
+assert(visible("World") and not visible("Other Player"))
+tap("Zones");assert(visible("Valley") and not visible("Battleground"))
+tap("Classes");assert(visible("WARRIOR") and not visible("MAGE"))
+assert(MRFCharacter.pvpReview.mode==2)
+
+cmd("pvp review")
+assert(visible("1K / 1D vs 0K / 2D"))
+assert(M.statsKill("Player-4"))
+assert(visible("2K / 1D vs 0K / 2D"))
+stats.recent={}
+for i=1,60 do stats.recent[i]=event(rival,"Rival Guy","d","world",i,"Valley","WARRIOR") end
+M.refreshPvPReview()
+assert(visible("The retained history ends within these windows") and visible("Partial retention"))
+function GetServerTime() return nil end
+M.refreshPvPReview();assert(visible("Time unavailable"))
+""")
+print("1.2.0 PvP period boundaries, retained coverage, scoped breakdowns, result navigation, and live refresh passed.")

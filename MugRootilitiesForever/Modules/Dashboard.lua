@@ -244,6 +244,7 @@ M.file("home",function()
         tool("meter","recipecheck","Recipe check","Compare profession materials and plan bag shortages.",function() M.workshopOpen(nil,5) end)
       end
       tool("quests","questwatch","Watched quests","Review quest objectives and ready turn-ins.",function() M.actions.quests("Watched") end)
+      tool("pvp","pvpreview","PvP period review","Compare recent and preceding results by rival, class or zone.",M.pvpReviewOpen)
     end
     if v.tab==3 then
       local query=(v.search:GetText() or ""):lower():match("^%s*(.-)%s*$"):gsub("%s+"," ")

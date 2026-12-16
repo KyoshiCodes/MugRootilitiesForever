@@ -115,6 +115,7 @@ M.file("home",function()
     },
     {
       entry("pvpstats","Battleground performance","pvp",match,manual("lastMatchOpen")),
+      entry("pvpreview","PvP period review","pvp",nil,manual("pvpReviewOpen")),
       entry("radar","Threat radar","pvp",function()
         return db.pvp.alerts and "PvP Watch on    •    Inspect visible attackers" or "PvP Watch off    •    Open radar or review alerts"
       end,manual("radarOpen")),

@@ -5,10 +5,13 @@ M.file("pvp",function()
   local stats=db.stats or {all={},world={},bg={},recent={},streak=0,best=0,unresolved=0}
   db.stats=stats
   local view,selected,scope,filter=nil,nil,1,1
+  local returnToReview
   local login={}
   local scopes={stats.all,stats.world,stats.bg,login}
   function M.personalPvPStats(scope) return scopes[scope],stats end
   local labels={"All","World","BG / arena","This login"}
+  local recentLimit=60
+  function M.pvpResults() return stats.recent,recentLimit end
   local recentKills={}
   local function add(t,k) t[k]=(t[k] or 0)+1 end
   local function push(t,e,n)
@@ -82,7 +85,8 @@ M.file("pvp",function()
       push(r.duel.recent,{title=(kind=="k" and "Kill" or "Death").."    •    "..e.when,
         info=e.zone.."    •    "..(e.spell or (kind=="k" and "Personal final blow" or "Death recap"))},12)
     end
-    push(stats.recent,e,60)
+    push(stats.recent,e,recentLimit)
+    if M.refreshPvPReview then M.refreshPvPReview() end
     if M.updateKD then M.updateKD() end
     M.checkFeats()
     if view and view.frame:IsShown() then view.refresh() end
@@ -151,6 +155,7 @@ M.file("pvp",function()
     local top=labels[scope].."    •    "..totals(t)
     local foot="Personal final blows and player-attributed recap deaths since 0.11.0. HK and assists excluded."
     v.scope:SetShown(v.tab~=2); v.sort:SetShown(v.tab>=3 and v.tab<=5)
+    v.review:SetText(v.tab==2 and returnToReview and "Back to review" or "Period review")
     v.scope:SetText(labels[scope].."   >"); v.sort:SetText(filter==1 and "By kills" or "By deaths")
     local function detail(e) selected=e; v.select(2) end
     if v.tab==1 then
@@ -202,14 +207,19 @@ M.file("pvp",function()
     if rows[1][5] then table.sort(rows,function(a,b) if a[5]==b[5] then return a[1]<b[1] end return a[5]>b[5] end) end
     return rows,top,foot
   end
-  function M.statsOpen(tab,result)
+  function M.statsOpen(tab,result,onReturn)
     selected=result; scope=1; filter=1
+    returnToReview=onReturn
     if not view then
       view=M.sheet("PvPStats","MRF   /   PvP statistics",{"Summary","Details","Races","Classes","Zones","History","Nemeses"},build)
       view.scope=M.btn(view.frame,272,489,92,"All",function() selected=nil; scope=scope%#scopes+1; view.select(view.tab) end)
       view.sort=M.btn(view.frame,369,489,71,"By kills",function() filter=3-filter; view.select(view.tab) end)
       M.btn(view.frame,445,489,78,"Command",function() view.frame:Hide(); M.commandOpen() end)
       M.btn(view.frame,528,489,65,"HUD",function() view.frame:Hide(); M.kdOpen() end)
+      view.review=M.btn(view.frame,331,13,126,"Period review",function()
+        view.frame:Hide()
+        if view.tab==2 and returnToReview then returnToReview() else M.pvpReviewOpen() end
+      end)
     end
     view.open(tab or 1)
   end

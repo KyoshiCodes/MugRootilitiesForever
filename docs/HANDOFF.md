@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.0.0 is live with a verified 0.99.0 backup. Keep 1.1.0 separate until requested.
+1.1.0 is live with a verified 1.0.0 backup. Keep 1.2.0 separate until requested.
+
+1.2.0 adds /mrf pvp review, also accessible from PvP Statistics, Dashboard and Readiness. It projects the existing 60-result history into current and preceding equal-length periods, scoped by PvP mode. It compares groups by opponent GUID, zone or class and opens the existing result detail with a return path. The window and scope are per-character preferences. Older undated results are counted in coverage but excluded from time windows. The review makes no changes to PvP capture or lifetime statistics.
 
 1.1.0 adds manual completion and ordering to the readiness queue, a compact preview of the first two unfinished actions with enabled tools, and /mrf action next. Existing string IDs in actionQueue still work. Completion lives in actionQueueDone, the filter in hideDoneActions, and the opt-in preview in dock.queuePreview. Removing a queued entry clears its completion. Dashboard search prioritizes exact names and title matches, preserving the existing tool order for ties. Verify both themes and the combined watch and queue layout with TESTING.md.
 

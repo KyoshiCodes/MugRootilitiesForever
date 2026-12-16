@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.1.0 · WoW Forever · interface 16001**
+**1.2.0 · WoW Forever · interface 16001**
+
+### New in 1.2.0
+
+Open **/mrf pvp review** to compare the last 24 hours, 7 days or 30 days with the preceding period of the same length. Switch between all PvP, world PvP, and battlegrounds or arenas. Click a rival, zone or class to see the results behind that comparison. Right-click a rival to open their retained profile. The coverage row shows the oldest dated result, and partial windows are flagged when the 60-result history limit cuts into them.
 
 ### New in 1.1.0
 
