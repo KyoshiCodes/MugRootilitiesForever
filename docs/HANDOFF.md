@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.6.0 is live with a verified 1.5.0 backup. Keep 1.7.0 separate until requested.
+1.7.0 is live with a verified 1.6.0 backup. Keep 1.8.0 separate until requested.
+
+1.8.0 adds a Priority tab to Dungeon Targets, reachable through /mrf dungeon priority or Readiness. Alt-click a target or use the Loot Review button to toggle its mark. The boolean lives on the existing Wishlist item and follows it when the journal source is updated. Completed targets stay on the Completed tab until reopened. The priority view places current-instance targets first. See TESTING.md for the in-game checklist.
 
 1.7.0 adds a kit-specific mode to the existing live bank pick list. The Class Supply Kit provides the shortage set. Kit Restock subtracts unlocked live bank stock when available before calculating farm and auction needs. The scoped pick list refreshes as inventory changes, retains slot verification, and returns to Kit Restock. See TESTING.md for live bank UI and theme checks.
 

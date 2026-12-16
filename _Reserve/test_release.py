@@ -5780,3 +5780,53 @@ cmd("class bank")
 assert(MRFPanelCenter:IsShown() and visible("Open your bank outside combat"))
 """)
 print("1.7.0 kit-only bank picks, locked stacks, residual farming and auction estimates, and bank lifecycle passed.")
+
+
+dungeon180=boot()
+dungeon180.execute(ui7+"""
+local alt,shift=false,false
+function IsAltKeyDown() return alt end
+function IsShiftKeyDown() return shift end
+function GetInstanceInfo() return "Here Keep","party" end
+local names={[451]="Wanted Ring",[452]="Remote Cloak",[453]="Owned Boots",[454]="Ordinary Bracer"}
+local counts={[451]=0,[452]=0,[453]=1,[454]=0}
+C_Item.GetItemCount=function(id) return counts[id] end
+C_Item.GetItemInfo=function(id) return names[id],"item:"..id end
+M.rewardComparison=function() end
+for id,zone in pairs({[451]="Here Keep",[452]="Far Keep",[453]="Here Keep",[454]="Here Keep"}) do
+ assert(M.addWish(id,"Boss Previous",zone,"Dungeon Journal"))
+end
+local function visible(text)
+ for i,frame in ipairs(frames) do
+  local value=rawget(frame,"text")
+  if frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return i end
+ end
+end
+cmd("dungeon targets");alt=true;tap("Wanted Ring");alt=false
+assert(M.dungeonTarget(451).dungeonPriority and not M.dungeonTarget(451).done)
+M.toggleDungeonPriority(452);M.toggleDungeonPriority(453)
+cmd("dungeon priority")
+assert(visible("Priority dungeon targets") and visible("Wanted Ring")<visible("Remote Cloak"))
+assert(not visible("Owned Boots") and not visible("Ordinary Bracer"))
+tap("Show owned");assert(visible("Owned Boots"))
+shift=true;tap("Wanted Ring");shift=false
+assert(not visible("Wanted Ring") and M.dungeonTarget(451).done and M.dungeonTarget(451).dungeonPriority)
+tap("Completed");assert(visible("★|r  Wanted Ring"))
+shift=true;tap("Wanted Ring");shift=false
+cmd("dungeon priority");assert(visible("Wanted Ring"))
+local _,_,_,_,_,priority=M.dungeonReadiness()
+assert(priority==1)
+MRFPanelDungeonTargets:Hide()
+ForeverDungeonJournal_NS={GetItemSource=function() return {mode="bosses",dungeonName="Far Keep",bossName="New boss"} end}
+cmd("dungeon loot 451")
+assert(visible("Clear priority") and visible("Update source"))
+tap("Update source")
+assert(M.dungeonTarget(451).zone=="Far Keep" and M.dungeonTarget(451).dungeonPriority)
+tap("Clear priority");assert(not M.dungeonTarget(451).dungeonPriority)
+tap("Mark priority");assert(M.dungeonTarget(451).dungeonPriority)
+MRFPanelDungeonLoot:Hide()
+cmd("dungeon priority");assert(visible("Wanted Ring"))
+alt=true;tap("Remote Cloak");alt=false
+assert(not visible("Remote Cloak") and not M.dungeonTarget(452).dungeonPriority)
+""")
+print("1.8.0 dungeon priority filters, instance ordering, completion, source updates, and Loot Review controls passed.")

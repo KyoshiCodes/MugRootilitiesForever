@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.7.0 · WoW Forever · interface 16001**
+**1.8.0 · WoW Forever · interface 16001**
+
+### New in 1.8.0
+
+Alt-click a saved Dungeon Loot Target or choose **Mark priority** in Loot Review to add it to your shortlist. Open **/mrf dungeon priority** to see marked targets, with your current instance first. Use **Show owned** to include gear already carried or equipped. Readiness → Dungeons shows the count of marked targets that are needed or still need a count check.
 
 ### New in 1.7.0
 

@@ -54,6 +54,11 @@ M.file("home",function()
       current or "All saved dungeons",needed,unknown,owned,done)
   end
 
+  local function dungeonPriority()
+    local current,_,_,_,_,pending=M.dungeonReadiness()
+    return ("%s    •    %d priority needed or to check"):format(current or "All saved dungeons",pending)
+  end
+
   local function match()
     local _,kind=R(IsInInstance)
     if kind=="pvp" or kind=="arena" then
@@ -112,6 +117,7 @@ M.file("home",function()
     },
     {
       entry("dungeonloot","Dungeon loot targets","plan",dungeon,manual("dungeonTargetsOpen")),
+      entry("dungeonpriority","Priority dungeon targets","plan",dungeonPriority,manual("dungeonTargetsOpen",7)),
       entry("dungeonprep","Dungeon preparation","plan",condition,manual("fieldGuide",3)),
       entry("dungeonkit","Restock for dungeons","pack",supplies,manual("packOpen",7)),
       entry("dungeongear","Equipment comparison","plan",nil,manual("gearOpen"))

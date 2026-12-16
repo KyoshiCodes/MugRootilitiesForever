@@ -13,6 +13,11 @@ M.file("plan",function()
     if wish and wish.provider=="Dungeon Journal" and type(wish.zone)=="string" then return wish end
   end
 
+  function M.toggleDungeonPriority(id)
+    local wish=M.dungeonTarget(id)
+    if wish then wish.dungeonPriority=not wish.dungeonPriority or nil end
+  end
+
   function M.recordDungeonPickup(id,quantity,where,link)
     local wish=M.dungeonTarget(id)
     if not wish then return end
@@ -73,16 +78,17 @@ M.file("plan",function()
   function M.dungeonReadiness()
     local current=instance()
     local list=targets(current)
-    local known,unknown,owned,done=0,0,0,0
+    local known,unknown,owned,done,priority=0,0,0,0,0
     for _,entry in ipairs(list) do
       if not current or entry.here then
+        if entry.wish.dungeonPriority and entry.rank<3 then priority=priority+1 end
         if entry.rank==1 then known=known+1
         elseif entry.rank==2 then unknown=unknown+1
         elseif entry.rank==3 then owned=owned+1
         else done=done+1 end
       end
     end
-    return current,known,unknown,owned,done
+    return current,known,unknown,owned,done,priority
   end
 
   local function itemData(entry)
@@ -250,7 +256,8 @@ M.file("plan",function()
         if M.active.home then return sourceRows(sourceList) end
       end
     end
-    local canOrder=M.active.home and (v.tab<4 or selectedSource~=nil)
+    local priorityTab=v.tab==7
+    local canOrder=M.active.home and (v.tab<4 or selectedSource~=nil or priorityTab)
     v.mode:SetShown(not not (canOrder and v.tab~=6 and (v.tab~=2 or chosen~=nil)))
     v.order:SetShown(not not canOrder)
     local order=canOrder and db.dungeonTargetOrder or 1
@@ -286,6 +293,7 @@ M.file("plan",function()
     local filtered={}
     for _,entry in ipairs(all) do
       local scope=v.tab==3 or v.tab==2 and entry.wish.zone==chosen or v.tab==1 and entry.here
+        or priorityTab and entry.wish.dungeonPriority
       local visible=entry.wish.done and v.tab==5
         or not entry.wish.done and scope and (entry.rank<3 or db.dungeonTargetsOwned)
       if visible or (selectedSource and entry.source==selectedSource) then
@@ -295,6 +303,10 @@ M.file("plan",function()
       end
     end
     table.sort(filtered,function(a,b)
+      if priorityTab then
+        if (not not a.here)~=(not not b.here) then return not not a.here end
+        if a.rank~=b.rank then return a.rank<b.rank end
+      end
       if selectedSource and (a.rank==4)~=(b.rank==4) then return a.rank~=4 end
       if a.score~=b.score then
         if a.score==nil then return false end
@@ -307,7 +319,8 @@ M.file("plan",function()
     end)
     for _,entry in ipairs(filtered) do
       local detail=entry.state.."    •    "..entry.group.name.."    •    "..(entry.wish.detail or "Journal source")
-      local title=M.icon(entry.icon)..entry.name
+      local mark=entry.wish.dungeonPriority and "|cffffd477★|r  " or ""
+      local title=M.icon(entry.icon)..mark..entry.name
       if entry.score then
         local color=entry.score>0 and "|cff90d470" or entry.score<0 and "|cffffa07a" or "|cffffffff"
         title=title..("    %s%+.1f|r"):format(color,entry.score)
@@ -316,28 +329,32 @@ M.file("plan",function()
       rows[#rows+1]={title,detail,function(mouse)
         if mouse=="RightButton" then
           if M.openDungeonItemSource(entry.id) then v.frame:Hide() end
+        elseif R(IsAltKeyDown) then M.toggleDungeonPriority(entry.id)
         elseif R(IsShiftKeyDown) then entry.wish.done=not entry.wish.done or nil
         else review(entry.id,kind) end
-      end,tooltip.."\nShift-click to complete or reopen this target.",link=entry.link}
+      end,tooltip.."\nAlt-click to toggle priority. Shift-click to complete or reopen.",link=entry.link}
     end
     if #rows==first then
       if v.tab==1 and not current then
         rows[#rows+1]={"Outside a dungeon","Choose a dungeon to check its loot targets.",function() v.select(2) end}
       elseif v.tab==5 then
         rows[#rows+1]={"No completed targets","Shift-click a loot target to mark it complete."}
+      elseif priorityTab then
+        rows[#rows+1]={"No priority targets shown","Alt-click a saved target to prioritize it. Show owned to include carried gear."}
       elseif not next(groups) then
         rows[#rows+1]={"No dungeon sources saved","Review an item and save it to Wishlist with its journal source."}
       else rows[#rows+1]={"No matching targets","Choose Show owned or select a different dungeon."} end
     end
     local title=v.tab==1 and (current or "Current dungeon") or v.tab==2 and groups[chosen].name
-      or v.tab==5 and "Completed targets" or selectedSource and selectedSource.name or "All dungeon targets"
+      or v.tab==5 and "Completed targets" or priorityTab and "Priority dungeon targets"
+      or selectedSource and selectedSource.name or "All dungeon targets"
     return rows,title.."    •    "..#filtered.." shown"..sortNote,
-      "Click to review gear. Shift-click to complete or reopen. Right-click for the source."
+      "Click to review. Alt-click for priority. Shift-click to complete. Right-click for the source."
   end
 
   function M.dungeonTargetsOpen(tab,item)
     if not view then
-      view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets","Pickups","Completed","By source"},build)
+      view=M.sheet("DungeonTargets","Dungeon loot targets",{"Current dungeon","Choose dungeon","All targets","Pickups","Completed","By source","Priority"},build)
       view.mode=M.btn(view.frame,276,489,76,"Open only",function()
         if view.tab==4 then pickupID=nil
         else db.dungeonTargetsOwned=not db.dungeonTargetsOwned or nil end

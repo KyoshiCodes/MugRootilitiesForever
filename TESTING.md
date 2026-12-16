@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.7.0 development package
+### 1.8.0 development package
+
+1. Save loot targets for two different dungeons. Alt-click one target or choose Mark priority in Loot Review. Open /mrf dungeon priority and verify marked targets from the current instance appear first.
+2. Try Show owned, complete a marked item, reopen it, and clear its priority. Verify completion and priority persist across reloads. Check both themes and make sure the Loot Review item tooltip still opens.
+3. Change the saved journal source of a priority target and confirm its mark follows the item. Check the priority count in Readiness → Dungeons, including a marked target with an unavailable carried count.
+
+### 1.7.0 live package
 
 1. Set two Class Supply Kit shortages and one unrelated priority goal. With the bank closed, open Kit restock and Bank pick. Open the bank and confirm only kit shortages appear. Check a split stack and a locked stack.
 2. Click a stack to check the slot outline in the native bank or ElvUI. Shift-click to keep the list open and withdraw some items manually. Verify the pick quantities and return to Kit restock.
 3. Confirm farming and auction estimates use the shortage remaining after unlocked bank stock. Close the bank and verify the view returns to carried shortages. Check both themes and the existing /mrf bank pick command.
 
-### 1.6.0 live package
+### 1.6.0 regression checks
 
 1. Put items with different Bag Desk targets in your Class Supply Kit. Include a priority shortage, a filled target and an item with no target. Open /mrf class restock and confirm the states. Move items between your bags and bank to verify the carried counts update.
 2. Compare the cached auction subtotal with Auctionator, including a material with no cached quote. Open a shortage in Supply Run and use Kit restock to return. Open Farm kit shortages and confirm unrelated Bag Desk goals are excluded.

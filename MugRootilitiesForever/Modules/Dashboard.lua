@@ -239,6 +239,7 @@ M.file("home",function()
       tool("home","actionnext","Next queued action","Open the first unfinished action from an enabled tool.",M.nextQueuedAction)
       tool("plan","dungeonreview","Dungeon loot review","Compare gear and inspect current sources for an item.",M.dungeonLootOpen)
       tool("plan","dungeontargets","Dungeon loot targets","Open the Wishlist dungeon and boss views.",M.dungeonTargetsOpen)
+      tool("plan","dungeonpriority","Priority dungeon targets","Review marked Wishlist upgrades before a run.",function() M.dungeonTargetsOpen(7) end)
       tool("plan","classkit","Class supply kit","Check carried class supplies and personal restock targets.",function() M.fieldGuide(6) end)
       tool("plan","classrestock","Class kit restock","Review kit shortages, auction estimates and farm suggestions.",function() M.fieldGuide(7) end)
       if M.active.recipes then
