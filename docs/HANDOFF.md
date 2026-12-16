@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.96.0 is live with a verified 0.95.0 backup. Keep 0.97.0 separate until requested.
+0.97.0 is live with a verified 0.96.0 backup. Keep 0.98.0 separate until requested.
+
+0.98.0 adds Workshop → Recipe check. It compares fixed reagent IDs and counts by spell ID against the bundled recipes. The legacy reader uses the displayed profession rows. The schematic reader uses learned recipes and fixed basic slots. Incomplete and choice-based recipes are counted as unreadable. Scan results live only in the Workshop session. Confirm representative Alchemy, Tailoring and Enchanting recipes in the Forever client before updating the pinned data.
 
 0.97.0 adds source selection to Dungeon Loot Review. It combines the journal's indexed result with ItemDropSources and GetBossSharedLoot for items marked as shared. Alternate entries are looked up on review and kept in memory. Wishlist storage still records one selected source per item. Alternate navigation calls the installed journal's OpenSearchResult when its encounter and frame are available. Use item 252512 and the steps in TESTING.md to verify live selection and navigation.
 

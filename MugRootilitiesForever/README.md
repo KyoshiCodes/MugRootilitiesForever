@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.97.0 · WoW Forever · interface 16001**
+**0.98.0 · WoW Forever · interface 16001**
+
+### New in 0.98.0
+
+Open your profession, then open **/mrf workshop → Recipe check → Scan recipes**. Workshop compares readable reagent quantities with the bundled catalog. Hover over a changed recipe for every material difference. The scan is read-only and reports incomplete or variable material lists separately.
 
 ### New in 0.97.0
 

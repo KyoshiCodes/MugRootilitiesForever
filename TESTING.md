@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.97.0 development package
+### 0.98.0 development package
+
+1. Open a familiar learned profession and expand its recipe categories. Run /mrf workshop, open Recipe check, and click Scan recipes. Compare the checked count to the catalog recipes visible in the window.
+2. Use a character with an affected Alchemy or Tailoring recipe, such as Major Mana Potion or Runecloth Bag. Verify each difference by hovering over that recipe in MRF and comparing the listed quantities against the client. Test Enchanting too where the client exposes learned recipe schematics.
+3. Try a linked profession, a missing or uncached reagent link and a scan in combat. Incomplete or variable recipes should be reported as unreadable. Confirm the scan does not alter Fieldbook goals or Workshop margins, and check both themes.
+
+### 0.97.0 live package
 
 1. With Forever Dungeon Journal 3.0.11 loaded, run /mrf dungeon loot 252512. The installed data lists Brawler's Leather Helm under multiple encounters. Cycle the Source button and check that the listed dungeon and encounter change. Check both themes.
 2. Choose a different source and select Save to Wishlist or Update source. Start a new review for the same item and confirm the saved source is selected. Open the selected alternate with Open source and check the journal lands on that encounter. Verify Dungeon Targets groups the item under the saved source.
 3. Review a single-source item and confirm the cycle button is hidden. Try an item with no source, a review during combat, and a reload with the journal disabled. Verify older Wishlist and pickup records are readable.
 
-### 0.96.0 live package
+### 0.96.0 regression checks
 
 1. Review a known boss or quest item via /mrf dungeon loot ITEM. Save it to the Wishlist, mark it complete, then reopen Loot Review. Check that an unchanged source offers no update.
 2. If a saved Wishlist source differs from the journal result, check both labels in each theme. Select Update source, then verify the Wishlist and Dungeon Targets reflect the new source and completion is still marked. Verify older pickup records retain their recorded source.

@@ -5152,3 +5152,62 @@ tap("Save to Wishlist")
 assert(MRFCharacter.hub.wishes[44].zone=="Open dungeon")
 """)
 print("0.97.0 alternate and shared drops, explicit selection, exact navigation and optional provider fallbacks passed.")
+
+
+recipe98=boot()
+recipe98.execute(ui7+"""
+local linked,combat,close=false,false,false
+function IsTradeSkillLinked() return linked end
+function InCombatLockdown() return combat end
+function GetTradeSkillLine() return close and "UNKNOWN" or "Smelting" end
+function GetNumTradeSkills() return close and 0 or 5 end
+function GetTradeSkillRecipeLink(i)
+  return ({[2]="|Henchant:2657|h[Copper Bar]|h",[3]="spell:2659",[4]="spell:2659",[5]="spell:99999"})[i]
+end
+function GetTradeSkillNumReagents(i) return i==2 and 1 or 2 end
+function GetTradeSkillReagentItemLink(i,j)
+  if i==3 and j==2 then return nil end
+  return "item:"..(i==2 and 2770 or j==1 and 2840 or 3576)
+end
+function GetTradeSkillReagentInfo(i,j) return nil,nil,i==4 and j==2 and 2 or 1 end
+C_Item.GetItemInfo=function(id) return id==3576 and "Tin Bar" or "Test item" end
+local function visible(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+  end
+end
+local pinned=M.goals.recipes[2659]
+local original=pinned[6]
+assert(original==1)
+cmd("workshop");tap("Recipe check");tap("Scan recipes")
+assert(visible("2 checked") and visible("1 differ") and visible("0 unreadable"))
+assert(visible("Bronze Bar") and visible("Tin Bar  1 → 2"))
+assert(pinned[6]==original and not visible("Fee 5%"))
+linked=true;tap("Scan recipes")
+assert(visible("Open your own profession window") and not visible("Bronze Bar"))
+linked=false;combat=true;tap("Scan recipes")
+assert(visible("Scan your profession after combat"))
+combat=false;close=true;tap("Scan recipes")
+assert(visible("Open your profession, show learned recipes"))
+
+C_TradeSkillUI={
+  GetBaseProfessionInfo=function() return {professionName="Modern test"} end,
+  GetAllRecipeIDs=function() return {2657,2657,2659,99999} end,
+  GetRecipeInfo=function(id) return {learned=id~=99999} end,
+  GetRecipeSchematic=function(id,recraft)
+    assert(recraft==false)
+    if id==2657 then return {reagentSlotSchematics={
+      {reagentType=1,reagents={{itemID=2770}},quantityRequired=1},
+      {reagentType=2,reagents={{itemID=1}},quantityRequired=3}
+    }} end
+    return {reagentSlotSchematics={{reagentType=1,reagents={{itemID=3576},{itemID=2840}},quantityRequired=1}}}
+  end
+}
+tap("Scan recipes")
+assert(visible("1 checked") and visible("0 differ") and visible("1 unreadable"))
+assert(visible("No differences in readable recipes"))
+tap("Margins")
+assert(visible("Fee 5%") and visible("Capture"))
+""")
+print("0.98.0 recipe checks passed for legacy and schematic readers, duplicate rows, incomplete data, and read-only results.")

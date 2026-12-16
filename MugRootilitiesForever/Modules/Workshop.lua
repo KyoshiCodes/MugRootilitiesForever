@@ -2,6 +2,7 @@ local _,M=...
 M.file("meter",function()
   local db=MRFCharacter.meter
   local view,chosen,fee,recipes=nil,nil,5,nil
+  local recipeScan,scanMessage
   local function plan() return M.active.recipes and M.goals.db.plan or {} end
   local function price(n)
     if n==nil then return "Unknown" end
@@ -86,6 +87,24 @@ M.file("meter",function()
   M.workshopPlans=plan
   M.workshopFee=function() return fee end
   local function build(v)
+    local checking=v.tab==5
+    v.fee:SetShown(not checking)
+    v.capture:SetText(checking and "Scan recipes" or "Capture")
+    if checking then
+      local foot="Hover for all changes. Amounts shown as MRF catalog → Profession window."
+      if not recipeScan then
+        return {{"Scan your profession",scanMessage or "Open your profession window and click Scan recipes."}},
+          "Recipe catalog check",foot
+      end
+      local rows=recipeScan.rows
+      local top=("%s    •    %d checked    •    %d differ    •    %d unreadable"):format(
+        recipeScan.profession,recipeScan.checked,#rows,recipeScan.unreadable)
+      if #rows==0 then
+        return {{recipeScan.checked>0 and "No differences in readable recipes" or "No readable material lists",
+          "Show all learned recipes and scan again to check more of the catalog."}},top,foot
+      end
+      return rows,top,foot
+    end
     local rows={}
     local plans=plan()
     local top="Planned crafts    •    "..fee.."% assumed sale fee"
@@ -164,9 +183,15 @@ M.file("meter",function()
   end
   function M.workshopOpen(spell)
     if not view then
-      view=M.sheet("Workshop","MRF   /   Workshop",{"Margins","Chain","History","Market moves"},build)
+      view=M.sheet("Workshop","MRF   /   Workshop",{"Margins","Chain","History","Market moves","Recipe check"},build)
       view.fee=M.btn(view.frame,276,489,99,"",function() fee=fee==5 and 15 or fee==15 and 0 or 5; view.refresh() end)
-      M.btn(view.frame,380,489,100,"Capture",function() M.capturePrices(); view.refresh() end)
+      view.capture=M.btn(view.frame,380,489,100,"Capture",function()
+        if view.tab==5 then
+          recipeScan,scanMessage=M.checkRecipeCatalog()
+          view.page=1
+        else M.capturePrices() end
+        view.refresh()
+      end)
       M.btn(view.frame,485,489,111,"Craft desk",function() view.frame:Hide(); M.craftOpen() end)
     end
     chosen=type(spell)=="number" and spell or nil; view.open(chosen and 3 or 1)
