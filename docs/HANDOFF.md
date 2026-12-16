@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.99.0 is live with a verified 0.98.0 backup. Keep 1.0.0 separate until requested.
+1.0.0 is live with a verified 0.99.0 backup. Keep 1.1.0 separate until requested.
+
+1.1.0 adds manual completion and ordering to the readiness queue, a compact preview of the first two unfinished actions with enabled tools, and /mrf action next. Existing string IDs in actionQueue still work. Completion lives in actionQueueDone, the filter in hideDoneActions, and the opt-in preview in dock.queuePreview. Removing a queued entry clears its completion. Dashboard search prioritizes exact names and title matches, preserving the existing tool order for ties. Verify both themes and the combined watch and queue layout with TESTING.md.
 
 1.0.0 adds Dashboard search and recents, contextual Readiness, a persistent action queue, an optional compact Field Dock shortcut, and character-specific Addon Audit decisions. Dashboard still uses the existing module switches and favorites. Readiness reads the same quest, bag, dungeon, PvP and meter models as the individual panels. Character additions are recentTools, actionQueue, auditDecisions and dock.showQueue. Recent tools and queued actions each cap at 12. The audit records review choices without changing addon activation. Run the milestone checklist in TESTING.md before treating the client UI as verified.
 

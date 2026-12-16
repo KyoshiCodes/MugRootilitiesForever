@@ -1,6 +1,12 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.0.0 milestone package
+### 1.1.0 development package
+
+1. Queue at least three actions. Enter Reorder, move one up with left-click and another down with right-click, then select Done ordering. Shift-click to mark an action done, hide completed actions, show all, and reopen the action. Reload and check ordering and completion.
+2. Turn on /mrf hud queue preview alongside the watched quest preview. Check the layout in both themes. Verify only the first two unfinished actions from enabled tools appear. Click one, Shift-click another, and check /mrf action next follows the same order. Enter combat and confirm preview clicks and the slash handoff are blocked. Disable the preview and verify the compact queue header is still visible.
+3. Run /mrf tools dungeon loot and press Enter for Dungeon Loot Review. Search for dungeon loot targets and verify the exact title wins. Try a description-only search and check that Favorites and Recent still open the intended panels.
+
+### 1.0.0 live package
 
 1. Run /mrf tools dungeon loot, press Enter, and confirm the first match opens. Search for Recipe check, right-click to favorite it, open it, then verify Favorites and Recent. Try multiple search words, Clear, a punctuation-only search and a query with no results.
 2. Open /mrf readiness in the open world, a dungeon and a battleground. Start or resume a farm outside an instance and verify the Farming tab opens. Compare watched turn-ins, Bag Desk priority shortages, dungeon Wishlist targets, the player scoreboard and the current farm session to their source panels.
@@ -8,7 +14,7 @@
 4. Open /mrf audit → Compare. Review HunterForever and OneForAll separately. Record a decision, return to the list, and reload. Confirm that the decision persists locally and neither addon was enabled or disabled. Check both Classic and MerathilisUI styles.
 5. Smoke test the existing tools from 0.99.0 that you use most often. Verify Hunter ammo and pet tracking, the Wishlist and dungeon journal handoff, a saved session and its drop list, Trip Tasks, Workshop Recipe Check, and the PvP targeting HUD.
 
-### 0.99.0 live package
+### 0.99.0 regression checks
 
 1. With a learned recipe that differs from the bundled catalog, open your profession and scan in Workshop → Recipe check. Click the changed recipe. Check the comparison with no plan and again with a Fieldbook plan for several crafts.
 2. Move a reagent between bags and bank. Confirm carried counts, catalog and scanned shortages, and the purchase estimates update. Check a missing Auctionator quote and a reagent used only by one side.

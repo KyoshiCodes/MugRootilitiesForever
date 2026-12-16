@@ -114,12 +114,17 @@ M.file("home",function()
     if #recent>12 then table.remove(recent) end
   end
 
-  local function matches(row,query)
-    local text=(row[6].." "..row[1].." "..row[2]):lower()
+  local function searchRank(row,query)
+    local title=row.searchTitle:lower()
+    if title==query then return 4 end
+    if title:find(query,1,true)==1 then return 3 end
+    local text=(row[6].." "..title.." "..row[2]):lower()
+    local titleMatch=true
     for token in query:gmatch("%S+") do
-      if not text:find(token,1,true) then return false end
+      if not text:find(token,1,true) then return end
+      if not title:find(token,1,true) then titleMatch=false end
     end
-    return true
+    return titleMatch and 2 or 1
   end
 
   local function build(v)
@@ -159,7 +164,7 @@ M.file("home",function()
         remember(key)
         v.frame:Hide()
         if open then open() else M.action(k) end
-      end,nil,position[key],key}
+      end,nil,position[key],key,searchTitle=title or m.title}
     end
     tool("plan","training","Training","Class priorities and visible trainer offers.",function() M.buildOpen(4) end)
     tool("plan","gear","Bag upgrades","Review stats, enchants and sources.",M.gearOpen)
@@ -231,6 +236,8 @@ M.file("home",function()
       for _,m in ipairs(M.list) do if m.id~="home" and m.action then tool(m.id,m.id) end end
       tool("plan","dungeonprep","Dungeon prep","Open group tools, dungeon loot and encounter reminders.",function() M.fieldGuide(3) end)
       tool("home","readiness","Readiness","Adventure, dungeons, PvP and farming readiness with a saved action queue.",M.readinessOpen)
+      tool("home","actionnext","Next queued action","Open the first unfinished action from an enabled tool.",M.nextQueuedAction)
+      tool("plan","dungeonreview","Dungeon loot review","Compare gear and inspect current sources for an item.",M.dungeonLootOpen)
       tool("plan","dungeontargets","Dungeon loot targets","Open the Wishlist dungeon and boss views.",M.dungeonTargetsOpen)
       tool("plan","classkit","Class supply kit","Check carried class supplies and personal restock targets.",function() M.fieldGuide(6) end)
       if M.active.recipes then
@@ -239,11 +246,19 @@ M.file("home",function()
       tool("quests","questwatch","Watched quests","Review quest objectives and ready turn-ins.",function() M.actions.quests("Watched") end)
     end
     if v.tab==3 then
-      local query=(v.search:GetText() or ""):lower():match("^%s*(.-)%s*$")
+      local query=(v.search:GetText() or ""):lower():match("^%s*(.-)%s*$"):gsub("%s+"," ")
       if query~="" then
-        local filtered={}
-        for _,row in ipairs(rows) do if matches(row,query) then filtered[#filtered+1]=row end end
-        rows=filtered
+        local ranked={}
+        for i,row in ipairs(rows) do
+          local score=searchRank(row,query)
+          if score then ranked[#ranked+1]={row=row,score=score,index=i} end
+        end
+        table.sort(ranked,function(a,b)
+          if a.score~=b.score then return a.score>b.score end
+          return a.index<b.index
+        end)
+        rows={}
+        for i,result in ipairs(ranked) do rows[i]=result.row end
         v.firstTool=rows[1] and rows[1][3]
       end
       if #rows==0 then rows[1]={"No active tools match","Try a shorter search or check which modules are enabled."} end

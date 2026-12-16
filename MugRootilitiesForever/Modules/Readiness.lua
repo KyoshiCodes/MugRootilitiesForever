@@ -4,7 +4,9 @@ M.file("home",function()
   local db=MRFCharacter
   local queue=db.actionQueue or {}
   db.actionQueue=queue
-  local view
+  local completed=db.actionQueueDone or {}
+  db.actionQueueDone=completed
+  local view,arranging
   local titles={"Adventure","Dungeons","PvP","Farming","My queue"}
 
   local function manual(fn,tab)
@@ -147,48 +149,111 @@ M.file("home",function()
     for i,key in ipairs(queue) do if key==id then return i end end
   end
 
+  local function available(item)
+    return item and M.active[item.module] and (not item.needs or M.active[item.needs])
+  end
+
+  function M.readinessQueuePreview(limit)
+    local rows={}
+    if limit<=0 then return rows end
+    for _,key in ipairs(queue) do
+      local item=entries[key]
+      if not completed[key] and available(item) then
+        rows[#rows+1]={id=key,title=item.title,icon=M.byID[item.module].icon}
+        if #rows>=limit then break end
+      end
+    end
+    return rows
+  end
+
+  function M.toggleQueuedCompletion(key)
+    if not queued(key) then return false end
+    completed[key]=not completed[key] or nil
+    return true
+  end
+
+  function M.openQueuedAction(key)
+    local item=entries[key]
+    if R(InCombatLockdown) or not queued(key) or completed[key] or not available(item) then return false end
+    if view and view.frame:IsShown() then view.frame:Hide() end
+    item.open()
+    return true
+  end
+
+  function M.nextQueuedAction()
+    if R(InCombatLockdown) then M.say("Open the next action after combat."); return end
+    local nextAction=M.readinessQueuePreview(1)[1]
+    if nextAction then M.openQueuedAction(nextAction.id) else M.readinessOpen(5) end
+  end
+
   local function build(v)
     local rows,statuses={},{}
     local _,class=R(UnitClass,"player")
     local queueTab=v.tab==5
     v.queue:SetShown(not queueTab)
     v.queue:SetText("My queue ("..#queue..")")
+    v.arrange:SetShown(queueTab)
+    v.arrange:SetText(arranging and "Done ordering" or "Reorder")
+    v.filter:SetShown(queueTab and not arranging)
+    v.filter:SetText(db.hideDoneActions and "Show all" or "Hide done")
     local function add(item,key)
-      local available=item and M.active[item.module] and (not item.needs or M.active[item.needs])
-      if not available and not queueTab then return end
+      local ready=available(item)
+      if not ready and not queueTab then return end
       local title=item and item.title or "Unavailable action"
       local module=item and M.byID[item.module]
       local pos=queued(key)
       local status
-      if available and item.status then
+      if ready and item.status then
         if statuses[item.status]==nil then statuses[item.status]=R(item.status) or false end
         status=statuses[item.status]
       end
-      local note=available and (status or module.title) or "Enable its module to open this action."
-      rows[#rows+1]={M.icon(module and module.icon or M.logo)..(pos and "|cffefd27a◆|r  " or "")..title,
+      local note=ready and (status or module.title) or "Enable its module to open this action."
+      local mark=completed[key] and "|cff9ad873Done|r  " or pos and "|cffefd27a◆|r  " or ""
+      local help=queueTab and (arranging and "Click to move up. Right-click to move down."
+        or "Shift-click to mark done or reopen. Right-click to remove.") or
+        ("Right-click to "..(pos and "remove from" or "add to").." My queue.")
+      rows[#rows+1]={M.icon(module and module.icon or M.logo)..mark..title,
         note,function(mouse)
-          if mouse=="RightButton" then
-            local i=queued(key)
-            if i then table.remove(queue,i)
+          local i=queued(key)
+          if queueTab and arranging and i then
+            local to=i+(mouse=="RightButton" and 1 or -1)
+            if to>=1 and to<=#queue then
+              queue[i],queue[to]=queue[to],queue[i]
+              v.page=math.ceil(to/7)
+            end
+          elseif mouse=="RightButton" then
+            if i then table.remove(queue,i); completed[key]=nil
             elseif #queue<12 then queue[#queue+1]=key
             else M.say("Queue full. Remove an action first.") end
-          elseif available then
+          elseif queueTab and R(IsShiftKeyDown) then M.toggleQueuedCompletion(key)
+          elseif ready then
             v.frame:Hide()
             item.open()
           end
-        end,note.."\\nRight-click to "..(pos and "remove from" or "add to").." My queue."}
+        end,note.."\n"..help}
     end
     if queueTab then
-      for _,key in ipairs(queue) do add(entries[key],key) end
+      for _,key in ipairs(queue) do
+        if arranging or not db.hideDoneActions or not completed[key] then add(entries[key],key) end
+      end
     else
       for _,item in ipairs(sections[v.tab]) do add(item,item.id) end
     end
     if #rows==0 then
-      rows[1]=queueTab and {"No queued actions","Right-click an action on any activity tab to add it."}
+      rows[1]=queueTab and (#queue>0 and {"No open actions shown","Choose Show all to review completed actions."}
+        or {"No queued actions","Right-click an action on any activity tab to add it."})
         or {"No active tools here","Enable tools in Modules to populate this view."}
     end
-    local title=titles[v.tab]..(queueTab and ("    •    %d / 12 actions"):format(#queue) or "")
-    return rows,M.classBadge(class,title),"Click to open a tool. Right-click to add or remove a queued action."
+    local title=titles[v.tab]
+    local foot="Click to open a tool. Right-click to add or remove a queued action."
+    if queueTab then
+      local done=0
+      for _,key in ipairs(queue) do if completed[key] then done=done+1 end end
+      title=title..("    •    %d / 12 actions    •    %d done"):format(#queue,done)
+      foot=arranging and "Click to move up. Right-click to move down."
+        or "Click to open. Shift-click to mark done or reopen. Right-click to remove."
+    end
+    return rows,M.classBadge(class,title),foot
   end
 
   function M.readinessOpen(tab)
@@ -196,13 +261,22 @@ M.file("home",function()
       view=M.sheet("Readiness","MRF   /   Readiness",titles,build)
       M.btn(view.frame,331,13,126,"Dashboard",function() view.frame:Hide(); M.action("home") end)
       view.queue=M.btn(view.frame,276,489,143,"My queue",function() view.select(5) end)
-      M.btn(view.frame,431,489,160,"Refresh",view.refresh)
+      view.arrange=M.btn(view.frame,276,489,89,"Reorder",function()
+        arranging=not arranging
+        view.select(5)
+      end)
+      view.filter=M.btn(view.frame,372,489,90,"Hide done",function()
+        db.hideDoneActions=not db.hideDoneActions or nil
+        view.select(5)
+      end)
+      M.btn(view.frame,469,489,122,"Refresh",view.refresh)
       local elapsed=0
       view.frame:SetScript("OnUpdate",function(_,dt)
         elapsed=elapsed+dt
         if elapsed>=3 then elapsed=0; if view.frame:IsVisible() then view.refresh() end end
       end)
     end
+    arranging=nil
     view.open(tab or context())
   end
 end)

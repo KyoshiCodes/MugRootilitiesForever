@@ -5378,3 +5378,83 @@ tap("Clear decision")
 assert(not MRFCharacter.auditDecisions.HunterForever and changes==0)
 """)
 print("1.0.0 per-character overlap decisions and read-only addon review passed.")
+
+
+queue110=boot('MRFCharacter={enabled={pvp=false},actionQueue={"watched","supplies","training","rivals"},actionQueueDone={training=true}}')
+queue110.execute(ui7+"""
+local shift,combat=false,false
+function IsShiftKeyDown() return shift end
+function InCombatLockdown() return combat end
+local function visible(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+  end
+end
+local function finder()
+  for _,f in ipairs(frames) do
+    if f.kind=="EditBox" and f.parent==MRFPanelHome and f:IsVisible() then return f end
+  end
+end
+
+cmd("tools dungeon   loot")
+local search=assert(finder())
+search.scripts.OnEnterPressed(search)
+assert(MRFPanelDungeonLoot:IsShown() and MRFCharacter.recentTools[1]=="dungeonreview")
+MRFPanelDungeonLoot:Hide()
+cmd("tools dungeon loot targets")
+search=assert(finder());search.scripts.OnEnterPressed(search)
+assert(MRFPanelDungeonTargets:IsShown() and MRFCharacter.recentTools[1]=="dungeontargets")
+MRFPanelDungeonTargets:Hide()
+
+cmd("action queue")
+assert(visible("4 / 12 actions") and visible("1 done"))
+tap("Reorder")
+tap("Bag Desk supplies")
+assert(MRFCharacter.actionQueue[1]=="supplies")
+tap("Watched quests","RightButton")
+assert(MRFCharacter.actionQueue[2]=="training" and MRFCharacter.actionQueue[3]=="watched")
+tap("Done ordering")
+tap("Hide done")
+assert(not visible("Ability training") and MRFCharacter.hideDoneActions)
+tap("Show all")
+assert(visible("Ability training"))
+shift=true;tap("Ability training");shift=false
+assert(not MRFCharacter.actionQueueDone.training)
+shift=true;tap("Ability training");shift=false
+assert(MRFCharacter.actionQueueDone.training)
+local preview=M.readinessQueuePreview(3)
+assert(#preview==2 and preview[1].id=="supplies" and preview[2].id=="watched")
+local opened
+M.packOpen=function(tab) opened=tab end
+cmd("action next")
+assert(opened==7 and not MRFPanelReadiness:IsShown())
+
+M.questWatchSnapshot=function()
+  return {{id=1234,title="Quest fixture",ready=true,objectiveCount=0,next="Turn in"}}
+end
+fire("PLAYER_LOGIN")
+cmd("hud watch")
+assert(MRFFieldDock.height==236)
+cmd("hud queue preview")
+assert(MRFFieldDock.height==312 and visible("Bag Desk supplies") and visible("Quest fixture"))
+shift=true;tap("Bag Desk supplies");shift=false
+assert(MRFCharacter.actionQueueDone.supplies and MRFFieldDock.height==288)
+local watchOpened
+M.actions.quests=function(view) watchOpened=view end
+cmd("action next")
+assert(watchOpened=="Watched")
+watchOpened=nil
+combat=true
+cmd("action next");assert(not watchOpened)
+fire("PLAYER_REGEN_DISABLED");assert(MRFFieldDock.height==32)
+combat=false;fire("PLAYER_REGEN_ENABLED")
+assert(MRFFieldDock.height==288)
+cmd("hud queue preview")
+assert(MRFFieldDock.height==264 and not visible("Bag Desk supplies"))
+
+cmd("action queue")
+tap("Bag Desk supplies","RightButton")
+assert(not MRFCharacter.actionQueueDone.supplies and M.readinessQueueCount()==3)
+""")
+print("1.1.0 queue ordering, completion, dock previews, combat bounds and ranked tool search passed.")

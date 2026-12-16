@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**1.0.0 · WoW Forever · interface 16001**
+**1.1.0 · WoW Forever · interface 16001**
+
+### New in 1.1.0
+
+- **Work through your queue.** Open **/mrf action queue**, Shift-click to mark an action done or reopen it, and choose **Hide done** to focus on unfinished work. Use **Reorder** to move actions up with left-click or down with right-click. **/mrf action next** opens the first unfinished action with an enabled tool.
+- **Preview next actions.** **/mrf hud queue preview** shows up to two unfinished actions beneath the compact Field Dock. Click to open one or Shift-click to mark it done.
+- **Find tools by name.** Dashboard search ranks exact names and title matches above description matches. **/mrf tools dungeon loot** now opens Dungeon Loot Review when you press Enter.
 
 ### New in 1.0.0
 

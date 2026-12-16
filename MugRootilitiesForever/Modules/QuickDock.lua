@@ -36,7 +36,7 @@ function M.compactDock(parent,db)
   end
   local function tool(p,i) return tools[db.slots[p][i] or defaults[p][i]] end
   local auto,watchHeader,queueButton
-  local watchRows={}
+  local watchRows,queueRows={},{}
   local function drawWatch()
     local height=154
     local watched=db.watchQuests and M.active.quests and M.questWatchSnapshot()
@@ -65,6 +65,18 @@ function M.compactDock(parent,db)
       queueButton:SetPoint("TOPLEFT",8,-(height-4))
       queueButton:SetText(("My queue    •    %d actions"):format(M.readinessQueueCount()))
       height=height+28
+    end
+    local upcoming=showQueue and db.queuePreview and M.readinessQueuePreview(2) or {}
+    for i,button in ipairs(queueRows) do
+      local action=upcoming[i]
+      button.action=action
+      button:SetShown(action~=nil)
+      if action then
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT",8,-(height-4))
+        button:SetText(M.icon(action.icon,14)..action.title)
+        height=height+24
+      end
     end
     panel:SetHeight(height)
     if panel:IsVisible() then parent:SetHeight(32+height) end
@@ -118,6 +130,27 @@ function M.compactDock(parent,db)
     end
   end)
   queueButton:Hide()
+  for i=1,2 do
+    local button=M.btn(panel,8,150,294,"",function(self)
+      if R(InCombatLockdown) or not self.action then return end
+      local id=self.action.id
+      if R(IsShiftKeyDown) then
+        M.toggleQueuedCompletion(id)
+        drawWatch()
+      elseif M.openQueuedAction(id) and db.collapse then M.dock() end
+    end)
+    button:SetHeight(22)
+    button:Hide()
+    button:SetScript("OnEnter",function(self)
+      if not self.action then return end
+      GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+      GameTooltip:SetText(self.action.title)
+      GameTooltip:AddLine("Click to open. Shift-click to mark done.",1,1,1,true)
+      GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    queueRows[i]=button
+  end
   for i=1,3 do
     local button=M.control(panel)
     button:SetPoint("TOPLEFT",8,-(176+(i-1)*24))
@@ -171,6 +204,12 @@ function M.compactDock(parent,db)
       rows[#rows+1]={db.showQueue and "Action queue on dock    •    On" or "Action queue on dock    •    Off",
         "Show a compact queue shortcut under the other dock controls.",function()
           db.showQueue=not db.showQueue or nil
+          draw()
+        end}
+      rows[#rows+1]={db.queuePreview and "Next actions on dock    •    On" or "Next actions on dock    •    Off",
+        "Preview up to two unfinished actions from enabled tools.",function()
+          db.queuePreview=not db.queuePreview or nil
+          if db.queuePreview then db.showQueue=true end
           draw()
         end}
     end
