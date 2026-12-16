@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.98.0 development package
+### 0.99.0 development package
+
+1. With a learned recipe that differs from the bundled catalog, open your profession and scan in Workshop → Recipe check. Click the changed recipe. Check the comparison with no plan and again with a Fieldbook plan for several crafts.
+2. Move a reagent between bags and bank. Confirm carried counts, catalog and scanned shortages, and the purchase estimates update. Check a missing Auctionator quote and a reagent used only by one side.
+3. Open Item Locations from a reagent and Farm Routes from the confirmed scanned shortages. Verify the farm list uses the scanned bag need and that no shopping goals, craft plans or saved recipes were changed. Check both themes.
+
+### 0.98.0 live package
 
 1. Open a familiar learned profession and expand its recipe categories. Run /mrf workshop, open Recipe check, and click Scan recipes. Compare the checked count to the catalog recipes visible in the window.
 2. Use a character with an affected Alchemy or Tailoring recipe, such as Major Mana Potion or Runecloth Bag. Verify each difference by hovering over that recipe in MRF and comparing the listed quantities against the client. Test Enchanting too where the client exposes learned recipe schematics.
 3. Try a linked profession, a missing or uncached reagent link and a scan in combat. Incomplete or variable recipes should be reported as unreadable. Confirm the scan does not alter Fieldbook goals or Workshop margins, and check both themes.
 
-### 0.97.0 live package
+### 0.97.0 regression checks
 
 1. With Forever Dungeon Journal 3.0.11 loaded, run /mrf dungeon loot 252512. The installed data lists Brawler's Leather Helm under multiple encounters. Cycle the Source button and check that the listed dungeon and encounter change. Check both themes.
 2. Choose a different source and select Save to Wishlist or Update source. Start a new review for the same item and confirm the saved source is selected. Open the selected alternate with Open source and check the journal lands on that encounter. Verify Dungeon Targets groups the item under the saved source.

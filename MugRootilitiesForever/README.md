@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.98.0 · WoW Forever · interface 16001**
+**0.99.0 · WoW Forever · interface 16001**
+
+### New in 0.99.0
+
+In **Workshop → Recipe check**, click a changed recipe to compare the catalog and scanned requirements for your planned batch. With no Fieldbook plan, the comparison uses one craft. Workshop shows carried quantities, bag shortages and estimated purchase costs from cached Auctionator quotes. Click a reagent for Item Locations, or choose **Find farms for scanned shortages** to look up confirmed needs from the scanned recipe.
 
 ### New in 0.98.0
 

@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.97.0 is live with a verified 0.96.0 backup. Keep 0.98.0 separate until requested.
+0.98.0 is live with a verified 0.97.0 backup. Keep 0.99.0 separate until requested.
+
+0.99.0 lets you open a changed recipe from Workshop → Recipe check and compare both material lists for a batch. Quantity follows the current Fieldbook plan or defaults to one. Workshop refreshes carried bag counts on bag updates and reads cached Auctionator quotes. A missing count or a missing quote on an outstanding reagent makes that side's total unknown. Farm Routes receives only confirmed scanned shortages. Recipe tables and plans remain untouched. See TESTING.md for the client checks.
 
 0.98.0 adds Workshop → Recipe check. It compares fixed reagent IDs and counts by spell ID against the bundled recipes. The legacy reader uses the displayed profession rows. The schematic reader uses learned recipes and fixed basic slots. Incomplete and choice-based recipes are counted as unreadable. Scan results live only in the Workshop session. Confirm representative Alchemy, Tailoring and Enchanting recipes in the Forever client before updating the pinned data.
 

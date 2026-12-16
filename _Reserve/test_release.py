@@ -5211,3 +5211,54 @@ tap("Margins")
 assert(visible("Fee 5%") and visible("Capture"))
 """)
 print("0.98.0 recipe checks passed for legacy and schematic readers, duplicate rows, incomplete data, and read-only results.")
+
+
+recipe99=boot()
+recipe99.execute(ui7+"""
+function GetTradeSkillLine() return "Smelting" end
+function GetNumTradeSkills() return 1 end
+function GetTradeSkillRecipeLink() return "spell:2659" end
+function GetTradeSkillNumReagents() return 2 end
+function GetTradeSkillReagentItemLink(_,j) return "item:"..(j==1 and 2840 or 3576) end
+function GetTradeSkillReagentInfo(_,j) return nil,nil,j==1 and 1 or 2 end
+local names={[2840]="Copper Bar",[3576]="Tin Bar"}
+local counts={[2840]=3,[3576]=1}
+local quotes={[3576]=2000}
+C_Item.GetItemInfo=function(id) return names[id],"item:"..id end
+C_Item.GetItemCount=function(id,bank) assert(bank==false); return counts[id] end
+M.marketPrice=function(id) return quotes[id] end
+local route,located
+M.routesOpen=function(need) route=need end
+M.itemLocationSearch=function(id) located=id end
+local function visible(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+  end
+end
+M.goals.db.plan[2659]=3
+cmd("workshop");tap("Recipe check");tap("Scan recipes")
+tap("Bronze Bar")
+assert(visible("3 crafts") and visible("Required 3 → 6") and visible("Short 2 → 5"))
+assert(visible("Copper Bar") and visible("0.4000g → 1.0000g"))
+tap("Back to recipe results")
+assert(visible("1 differ") and visible("Tin Bar  1 → 2"))
+tap("Bronze Bar")
+counts[3576]=4
+fire("BAG_UPDATE_DELAYED")
+assert(visible("Short 0 → 2") and visible("0.0000g → 0.4000g"))
+quotes[3576]=nil
+counts[2840]=nil
+fire("BAG_UPDATE_DELAYED")
+assert(visible("Short ? → ?") and visible("Unknown → Unknown"))
+tap("Find farms for scanned shortages")
+assert(route[3576]==2 and route[2840]==nil and not MRFPanelWorkshop:IsShown())
+assert(M.goals.db.plan[2659]==3 and M.goals.recipes[2659][6]==1)
+cmd("workshop");tap("Recipe check");tap("Scan recipes")
+M.goals.db.plan[2659]=nil
+tap("Bronze Bar")
+assert(visible("1 craft") and visible("No confirmed scanned shortages"))
+tap("Tin Bar")
+assert(located=="3576" and not MRFPanelWorkshop:IsShown())
+""")
+print("0.99.0 batch reagent review, live bag counts, complete quotes, and scoped handoffs passed.")

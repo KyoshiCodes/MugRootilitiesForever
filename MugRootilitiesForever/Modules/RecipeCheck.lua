@@ -46,7 +46,7 @@ M.file("meter",function()
   local function differences(recipe,live)
     local pinned={}
     for i=3,#recipe,2 do add(pinned,recipe[i],recipe[i+1]) end
-    local ids,lines={},{}
+    local ids,lines,materials={},{},{}
     for id in pairs(pinned) do ids[id]=true end
     for id in pairs(live) do ids[id]=true end
     local sorted={}
@@ -54,12 +54,13 @@ M.file("meter",function()
     table.sort(sorted)
     for _,id in ipairs(sorted) do
       local a,b=pinned[id] or 0,live[id] or 0
+      materials[#materials+1]={id=id,pinned=a,live=b}
       if a~=b then
         local name=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or ("Item #"..id)
         lines[#lines+1]=("%s  %d → %d"):format(name,a,b)
       end
     end
-    return lines
+    return lines,materials
   end
 
   function M.checkRecipeCatalog()
@@ -84,10 +85,10 @@ M.file("meter",function()
       if seen[spell]==false then unreadable=unreadable-1 end
       seen[spell]=true
       checked=checked+1
-      local delta=differences(recipe,live)
+      local delta,materials=differences(recipe,live)
       if #delta>0 then
         changed[#changed+1]={recipe[1],delta[1]..(#delta>1 and ("    •    +%d more"):format(#delta-1) or ""),
-          nil,"MRF catalog → Profession window\\n"..table.concat(delta,"\\n"),spell}
+          nil,"MRF catalog → Profession window\n"..table.concat(delta,"\n"),spell,materials=materials}
       end
     end
 

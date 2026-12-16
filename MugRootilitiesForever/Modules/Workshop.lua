@@ -2,7 +2,8 @@ local _,M=...
 M.file("meter",function()
   local db=MRFCharacter.meter
   local view,chosen,fee,recipes=nil,nil,5,nil
-  local recipeScan,scanMessage
+  local recipeScan,scanMessage,recipeDetail,resultPage
+  local R=M.read
   local function plan() return M.active.recipes and M.goals.db.plan or {} end
   local function price(n)
     if n==nil then return "Unknown" end
@@ -86,12 +87,58 @@ M.file("meter",function()
   end
   M.workshopPlans=plan
   M.workshopFee=function() return fee end
+  local function recipeNeeds(v,detail)
+    local crafts=plan()[detail[5]] or 1
+    local bags=C_Item and C_Item.GetItemCount or GetItemCount
+    local totals,complete,needed={0,0},{true,true},{}
+    local rows={{"Back to recipe results","Return to the latest profession scan.",function()
+      recipeDetail=nil
+      v.page=resultPage
+    end}}
+    for _,material in ipairs(detail.materials) do
+      local id=material.id
+      local item,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+      local have=R(bags,id,false)
+      if type(have)~="number" then have=nil end
+      local a,b=material.pinned*crafts,material.live*crafts
+      local unit=M.marketPrice(id)
+      local missing={}
+      for side,want in ipairs({a,b}) do
+        local short=want==0 and 0 or have and math.max(0,want-have) or nil
+        missing[side]=short
+        if short==nil or (short>0 and not unit) then complete[side]=false
+        elseif short>0 then totals[side]=totals[side]+short*unit end
+      end
+      if missing[2] and missing[2]>0 then needed[id]=missing[2] end
+      local required=("Required %d → %d    •    Carried %s    •    Short %s → %s"):format(
+        a,b,have or "?",missing[1] or "?",missing[2] or "?")
+      local tooltip=required.."\nMRF catalog → Profession scan    •    Unit quote "..price(unit)
+      local open=M.active.home and function()
+        v.frame:Hide()
+        M.itemLocationSearch(tostring(id))
+      end or nil
+      rows[#rows+1]={M.icon(icon)..(item or ("Item #"..id)),required,open,tooltip,link=link}
+    end
+    local estimate="Estimated to buy    "..price(complete[1] and totals[1] or nil).." → "..price(complete[2] and totals[2] or nil)
+    if next(needed) then
+      table.insert(rows,2,{"Find farms for scanned shortages",estimate,function()
+        v.frame:Hide()
+        M.routesOpen(needed)
+      end,"Uses confirmed bag shortages from the scanned recipe. Missing counts are omitted."})
+    else
+      table.insert(rows,2,{"No confirmed scanned shortages",estimate})
+    end
+    local quantity=crafts==1 and "1 craft" or (crafts.." crafts")
+    return rows,detail[1].."    •    "..quantity,
+      "MRF catalog → Profession scan. Counts use carried bags. Costs use cached quotes."
+  end
   local function build(v)
     local checking=v.tab==5
     v.fee:SetShown(not checking)
     v.capture:SetText(checking and "Scan recipes" or "Capture")
     if checking then
-      local foot="Hover for all changes. Amounts shown as MRF catalog → Profession window."
+      if recipeDetail then return recipeNeeds(v,recipeDetail) end
+      local foot="Click for batch shortages. Hover for per-craft changes."
       if not recipeScan then
         return {{"Scan your profession",scanMessage or "Open your profession window and click Scan recipes."}},
           "Recipe catalog check",foot
@@ -102,6 +149,12 @@ M.file("meter",function()
       if #rows==0 then
         return {{recipeScan.checked>0 and "No differences in readable recipes" or "No readable material lists",
           "Show all learned recipes and scan again to check more of the catalog."}},top,foot
+      end
+      for _,row in ipairs(rows) do
+        row[3]=function()
+          recipeDetail,resultPage=row,v.page
+          v.page=1
+        end
       end
       return rows,top,foot
     end
@@ -188,11 +241,17 @@ M.file("meter",function()
       view.capture=M.btn(view.frame,380,489,100,"Capture",function()
         if view.tab==5 then
           recipeScan,scanMessage=M.checkRecipeCatalog()
+          recipeDetail=nil
           view.page=1
         else M.capturePrices() end
         view.refresh()
       end)
       M.btn(view.frame,485,489,111,"Craft desk",function() view.frame:Hide(); M.craftOpen() end)
+      local inventory=CreateFrame("Frame")
+      inventory:RegisterEvent("BAG_UPDATE_DELAYED")
+      inventory:SetScript("OnEvent",function()
+        if recipeDetail and view.tab==5 and view.frame:IsVisible() then view.refresh() end
+      end)
     end
     chosen=type(spell)=="number" and spell or nil; view.open(chosen and 3 or 1)
   end
