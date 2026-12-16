@@ -38,6 +38,7 @@ M.file("home",function()
     if bankMarker then bankMarker:Hide() end
     if M.refreshItemLocations then M.refreshItemLocations() end
     if M.refreshSupplySources then M.refreshSupplySources() end
+    if event~="BAG_UPDATE_DELAYED" and M.refreshKitRestock then M.refreshKitRestock() end
     if view and view.frame:IsVisible() and (view.tab==4 and transferMode=="priority" or view.tab==2 and (bankItem or bankPick)) then
       view.refresh()
     end
@@ -62,6 +63,18 @@ M.file("home",function()
     if not bankOpen or R(InCombatLockdown) then return end
     local containers=bankContainers()
     return R(M.scanContainers,containers)
+  end
+
+  function M.liveBankPickStock(selection)
+    if not bankOpen or R(InCombatLockdown) then return end
+    local containers=bankContainers()
+    local _,locations=R(M.scanContainers,containers,selection)
+    if not locations then return end
+    local stock={}
+    for _,loc in ipairs(locations) do
+      if not loc.locked then stock[loc.id]=(stock[loc.id] or 0)+loc.count end
+    end
+    return stock
   end
 
   function M.captureBank()
@@ -147,16 +160,18 @@ M.file("home",function()
     view.select(2)
   end
 
-  local function openBankPick(from)
-    bankItem,bankPick,bankReturn=nil,true,from
+  local function openBankPick(from,kind)
+    bankItem,bankPick,bankReturn=nil,kind or "priority",from
     view.select(2)
   end
 
   local function bankBack(v,label)
-    return {bankReturn==4 and "Back to priority transfers" or "Back to bank snapshot",label,function()
+    local kit=bankPick=="kit"
+    return {kit and "Back to kit restock" or bankReturn==4 and "Back to priority transfers" or "Back to bank snapshot",label,function()
       local tab=bankReturn or 2
       bankItem,bankPick,bankReturn=nil,nil,nil
-      v.select(tab)
+      if kit then v.frame:Hide(); M.fieldGuide(7)
+      else v.select(tab) end
     end}
   end
 
@@ -200,8 +215,9 @@ M.file("home",function()
   end
 
   local function bankPickRows(v)
-    local title="Live bank pick list"
-    local rows={bankBack(v,"Pick up priority supplies from this character's bank.")}
+    local kit=bankPick=="kit"
+    local title=kit and "Class kit bank pick list" or "Live bank pick list"
+    local rows={bankBack(v,kit and "Pick up supplies for your Class Supply Kit." or "Pick up priority supplies from this character's bank.")}
     if not M.active.pack then
       rows[2]={"Enable Bag Desk","Bag Desk provides carried counts and supply targets."}
       return rows,title
@@ -210,10 +226,13 @@ M.file("home",function()
       rows[2]={"Open your bank outside combat","The pick list uses current bank slots."}
       return rows,title
     end
-    local needed,unknown=priorityShortages()
+    local needed,unknown
+    if kit then needed,unknown=M.classKitShortages()
+    else needed,unknown=priorityShortages() end
     local counts=unknown>0 and ("    •    "..unknown.." bag counts to check") or ""
     if not next(needed) then
-      rows[2]={"No confirmed priority shortages","Set supply goals and mark priority items in Bag Desk."}
+      rows[2]=kit and {"No confirmed kit shortages","Choose kit items and set carried targets in Bag Desk."}
+        or {"No confirmed priority shortages","Set supply goals and mark priority items in Bag Desk."}
       return rows,title..counts
     end
     local containers,first=bankContainers()
@@ -494,6 +513,12 @@ M.file("home",function()
   function M.bankPriorityPick()
     M.centerOpen(2)
     openBankPick()
+  end
+
+  function M.classKitBank()
+    if not M.classKitShortages then return end
+    M.centerOpen(2)
+    openBankPick(nil,"kit")
   end
 
   function M.bankLocations(id)

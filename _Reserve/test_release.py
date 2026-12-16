@@ -5723,3 +5723,60 @@ tap("Restock class kit")
 assert(MRFPanelFieldGuide:IsShown() and visible("Kit supply 105"))
 """)
 print("1.6.0 class kit restock, live shortages, partial quotes, scope, and sourcing handoffs passed.")
+
+
+kit170=boot('class="HUNTER";MRFCharacter={classSupplyKit={101,103,104}}')
+kit170.execute(ui7+"""
+local combat=false
+function InCombatLockdown() return combat end
+function GetNumBankSlots() return 0 end
+BANK_CONTAINER=-1
+local count={[101]=2,[103]=0,[104]=1,[200]=0}
+local stacks={
+ {itemID=101,stackCount=2,hyperlink="item:101"},
+ {itemID=103,stackCount=4,hyperlink="item:103",isLocked=true},
+ {itemID=200,stackCount=12,hyperlink="item:200"}
+}
+C_Item.GetItemCount=function(id) return count[id] end
+C_Item.GetItemInfo=function(id) return "Kit fixture "..id,"item:"..id end
+C_Container.GetContainerNumSlots=function(id) return id==-1 and 3 or 0 end
+C_Container.GetContainerItemInfo=function(id,slot) return id==-1 and stacks[slot] or nil end
+C_Container.PickupContainerItem=function() error("Kit bank list must not move inventory") end
+M.marketPrice=function(id) return id==101 and 125 end
+assert(M.setPackTarget(101,5) and M.setPackTarget(103,4) and M.setPackTarget(200,8))
+M.toggleShoppingPriority(200)
+local function visible(text)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+cmd("class restock")
+assert(visible("0.0375g auction subtotal") and not visible("Bank 2"))
+tap("Bank pick")
+assert(visible("Class kit bank pick list") and visible("Open your bank outside combat"))
+fire("BANKFRAME_OPENED")
+assert(visible("Kit fixture 101    •    Take 2") and visible("Kit fixture 103    •    Locked") and not visible("Kit fixture 200"))
+tap("Back to kit restock")
+assert(visible("Bank 2    •    Left 1") and visible("0.0125g auction subtotal") and visible("1 unpriced"))
+local farming
+M.routesOpen=function(need) farming=need end
+tap("Farm kit shortages")
+assert(farming[101]==1 and farming[103]==4 and farming[200]==nil)
+cmd("class restock")
+stacks[2].isLocked=false
+fire("PLAYERBANKSLOTS_CHANGED")
+assert(visible("Bank 4    •    Left 0") and not visible("1 unpriced"))
+stacks[1].stackCount=3
+fire("PLAYERBANKSLOTS_CHANGED")
+assert(visible("Bank covers kit shortages"))
+combat=true;fire("PLAYER_REGEN_DISABLED")
+assert(visible("0.0375g auction subtotal") and not visible("Bank covers kit shortages"))
+combat=false;fire("PLAYER_REGEN_ENABLED")
+assert(visible("Bank covers kit shortages"))
+fire("BANKFRAME_CLOSED")
+assert(visible("0.0375g auction subtotal"))
+cmd("class bank")
+assert(MRFPanelCenter:IsShown() and visible("Open your bank outside combat"))
+""")
+print("1.7.0 kit-only bank picks, locked stacks, residual farming and auction estimates, and bank lifecycle passed.")

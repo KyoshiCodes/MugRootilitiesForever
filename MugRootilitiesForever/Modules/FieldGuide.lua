@@ -57,6 +57,15 @@ M.file("plan",function()
     return summary
   end
 
+  function M.classKitShortages()
+    local entries,summary=inspectKit()
+    local needed={}
+    for _,entry in ipairs(entries) do
+      if entry.state=="short" then needed[entry.id]=entry.need end
+    end
+    return needed,summary.unknown
+  end
+
   local function kitRows(v)
     local rows={}
     for index,entry in ipairs(inspectKit()) do
@@ -89,25 +98,38 @@ M.file("plan",function()
       rows[2]={"Enable Bag Desk","Kit restock uses its item targets and shopping priority."}
       return rows,top
     end
-    local needs,total,quoted= {},0,0
+    local selection={}
+    for _,entry in ipairs(entries) do
+      if entry.state=="short" then selection[entry.id]=true end
+    end
+    local bank=next(selection) and R(M.liveBankPickStock,selection)
+    local needs,total,quoted,toSource={},0,0,0
     local actionable={}
     local rank={short=1,unknown=2,untracked=3}
     for _,entry in ipairs(entries) do
       if entry.state~="ready" then actionable[#actionable+1]=entry end
       if entry.state=="short" then
-        needs[entry.id]=entry.need
-        local price=M.active.meter and R(M.marketPrice,entry.id)
-        if price then total,quoted=total+price*entry.need,quoted+1 end
+        entry.bank=bank and math.min(entry.need,bank[entry.id] or 0)
+        entry.left=entry.need-(entry.bank or 0)
+        if entry.left>0 then
+          needs[entry.id]=entry.left
+          toSource=toSource+1
+          local price=M.active.meter and R(M.marketPrice,entry.id)
+          if price then total,quoted=total+price*entry.left,quoted+1 end
+        end
       end
     end
-    if summary.short>0 then
-      local unpriced=summary.short-quoted
+    if toSource>0 then
+      local unpriced=toSource-quoted
       local estimate=quoted>0 and ("%.4fg auction subtotal"):format(total/10000) or "No cached auction estimates"
       if quoted>0 and unpriced>0 then estimate=estimate.."    •    "..unpriced.." unpriced" end
       rows[#rows+1]={M.active.meter and "Farm kit shortages" or "Kit shortages",estimate,M.active.meter and function()
         v.frame:Hide()
         M.routesOpen(needs)
-      end or nil,"Uses confirmed shortages in carried bags. Prices come from cached Auctionator quotes."}
+      end or nil,bank and "Uses shortages after available bank stock. Prices are cached Auctionator quotes."
+        or "Uses confirmed shortages in carried bags. Prices are cached Auctionator quotes."}
+    elseif summary.short>0 then
+      rows[#rows+1]={"Bank covers kit shortages","Open Bank pick to locate the stacks."}
     elseif #entries>0 and #actionable==0 then
       rows[#rows+1]={"Kit targets met","All kit items have reached their carried targets."}
     elseif #entries==0 then
@@ -126,6 +148,9 @@ M.file("plan",function()
       if entry.priority then label=label.."    •    |cffffd477Priority|r" end
       local note=entry.state=="short" and ("Short %d    •    %d / %d carried"):format(entry.need,entry.count,entry.target.want)
         or entry.state=="unknown" and ("Carried count unavailable    •    Target "..entry.target.want) or "Set a Bag Desk target"
+      if entry.bank and entry.bank>0 then
+        note=note..("    •    Bank %d    •    Left %d"):format(entry.bank,entry.left)
+      end
       local action
       if entry.state=="short" then
         action=function() v.frame:Hide(); M.supplyRunOpen(2,item,v.resume,"Kit restock") end
@@ -135,13 +160,15 @@ M.file("plan",function()
       rows[#rows+1]={label,note,action,note.."\n"..(entry.state=="short" and "Click for Supply Run." or "Open Item Locations to review the target."),link=link}
     end
     top=top..("    •    %d short    •    %d ready    •    %d to check"):format(summary.short,summary.ready,summary.unknown+summary.untracked)
-    return rows,top,"Select a shortage for Supply Run. Counts use carried bags."
+    return rows,top,bank and "Open Bank pick to collect supplies. Farm and auction estimates use the remaining shortages."
+      or "Select a shortage for Supply Run. Open your bank to include its live stock."
   end
 
   local function build(v)
     local kitTab=v.tab==6
     local restock=v.tab==7
     v.kitRestock:SetShown(kitTab)
+    v.kitBank:SetShown(not not (restock and M.active.home and M.active.pack))
     v.planner:SetShown(not kitTab and not restock)
     v.refreshButton:SetShown(not kitTab and not restock)
     v.kitInput:SetShown(kitTab)
@@ -249,6 +276,10 @@ M.file("plan",function()
     end
     return list,top,footer
   end
+  function M.refreshKitRestock()
+    if view and view.tab==7 and view.frame:IsVisible() then view.refresh() end
+  end
+
   function M.fieldGuide(tab)
     if not roles[id] then M.say("No field guide for this class."); return end
     if not view then
@@ -258,6 +289,10 @@ M.file("plan",function()
         if view.tab==3 then M.dungeonLootOpen() else M.planOpen() end
       end)
       view.kitRestock=M.btn(view.frame,331,13,126,"Restock kit",function() view.select(7) end)
+      view.kitBank=M.btn(view.frame,280,489,134,"Bank pick",function()
+        view.frame:Hide()
+        M.classKitBank()
+      end)
       view.kitInput=M.entry(view.frame,280,489,199,512)
       local function addToKit()
         local item=M.itemInputID(view.kitInput:GetText() or "")

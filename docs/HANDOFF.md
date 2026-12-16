@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.5.0 is live with a verified 1.4.0 backup. Keep 1.6.0 separate until requested.
+1.6.0 is live with a verified 1.5.0 backup. Keep 1.7.0 separate until requested.
+
+1.7.0 adds a kit-specific mode to the existing live bank pick list. The Class Supply Kit provides the shortage set. Kit Restock subtracts unlocked live bank stock when available before calculating farm and auction needs. The scoped pick list refreshes as inventory changes, retains slot verification, and returns to Kit Restock. See TESTING.md for live bank UI and theme checks.
 
 1.6.0 adds /mrf class restock and the Kit restock tab in Class Field Guide. It reads existing kit entries, Bag Desk targets and bag counts. It ranks priority shortages first, reports a cached auction subtotal, and links to scoped Farm Routes or per-item Supply Run with a return path. Readiness uses the same counts. Verify live bags, optional adapters and both themes using TESTING.md.
 

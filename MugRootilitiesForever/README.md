@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.6.0 · WoW Forever · interface 16001**
+**1.7.0 · WoW Forever · interface 16001**
+
+### New in 1.7.0
+
+Open your bank, then choose **Bank pick** from **/mrf class restock** or run **/mrf class bank**. The pick list shows which live stacks cover your kit shortages and how many items to withdraw. Click to outline a stack, or Shift-click to keep the list open. Kit Restock uses unlocked bank stock to show what remains to buy or farm.
 
 ### New in 1.6.0
 
