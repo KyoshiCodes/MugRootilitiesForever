@@ -33,11 +33,15 @@ M.file("plan",function()
     end)
     zone=plain(zone)
     if not zone then return nil,"No dungeon name was available from the journal." end
-    local detail
-    if mode=="bosses" then detail=(trash and "Trash" or "Boss").."    •    "..(plain(boss) or "See journal")
-    elseif mode=="quests" then detail="Quest    •    "..(plain(quest) or "See journal")
+    local name,detail
+    if mode=="bosses" then
+      name=plain(boss)
+      detail=(trash and "Trash" or "Boss").."    •    "..(name or "See journal")
+    elseif mode=="quests" then
+      name=plain(quest)
+      detail="Quest    •    "..(name or "See journal")
     else detail="See the journal for source details." end
-    return {zone=zone,detail=detail}
+    return {zone=zone,detail=detail,named=name~=nil}
   end
 
   function M.openDungeonItemSource(id)
@@ -56,8 +60,12 @@ M.file("plan",function()
     return itemID and hub and hub.wishes and hub.wishes[itemID]
   end
 
-  local function canSave(saved)
-    return itemID and M.active.home and (not saved or source and saved.provider~="Dungeon Journal")
+  local function saveAction(saved)
+    if not itemID or not M.active.home then return end
+    if not saved then return "Save to Wishlist" end
+    if not source then return end
+    if saved.provider~="Dungeon Journal" then return "Attach source" end
+    if source.named and (saved.zone~=source.zone or saved.detail~=source.detail) then return "Update source" end
   end
 
   local function render()
@@ -82,13 +90,22 @@ M.file("plan",function()
       end
     end
     local saved=wish()
+    local action=saveAction(saved)
     view.title:SetText(title)
     view.source:SetText(info)
     view.estimate:SetText(estimate or "")
     view.changes:SetText(changes)
-    view.status:SetText(saved and "In your Wishlist." or "Stat estimates use your equipped gear and class priorities.")
-    view.save:SetText(saved and source and saved.provider~="Dungeon Journal" and "Attach source" or "Save to Wishlist")
-    view.save:SetEnabled(not not canSave(saved))
+    local status="Stat estimates use your equipped gear and class priorities."
+    if action=="Update source" then
+      status="Saved source: "..(saved.zone or "Unknown dungeon").."    •    "..(saved.detail or "See journal")
+    elseif saved then
+      if not source then status="Your saved Wishlist entry is still available."
+      elseif saved.provider=="Dungeon Journal" and not source.named then status="Keeping your saved source. The journal did not return a boss or quest name."
+      else status="In your Wishlist." end
+    end
+    view.status:SetText(status)
+    view.save:SetText(action or "Save to Wishlist")
+    view.save:SetEnabled(action~=nil)
     view.wishlist:SetEnabled(not not M.active.home)
     local journal=provider()
     view.journal:SetEnabled(source~=nil and journal~=nil and type(journal.OpenItemSource)=="function")
@@ -128,9 +145,10 @@ M.file("plan",function()
       view.source=M.label(f,22,158,562,"")
       view.estimate=M.flat(f,22,205,565)
       view.changes=M.flat(f,22,228,565,"GameFontHighlightSmall")
-      view.status=M.flat(f,22,268,565,"GameFontHighlightSmall")
+      view.status=M.label(f,22,268,565,"","GameFontHighlightSmall")
+      if view.status.SetMaxLines then view.status:SetMaxLines(2) end
       view.save=M.btn(f,22,303,135,"Save to Wishlist",function()
-        if canSave(wish()) and M.addWish(itemID,source and source.detail,source and source.zone,
+        if saveAction(wish()) and M.addWish(itemID,source and source.detail,source and source.zone,
           source and "Dungeon Journal") then render() end
       end)
       view.journal=M.btn(f,168,303,135,"Open source",function()

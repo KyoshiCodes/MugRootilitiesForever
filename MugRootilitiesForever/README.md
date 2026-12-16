@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.95.0 · WoW Forever · interface 16001**
+**0.96.0 · WoW Forever · interface 16001**
+
+### New in 0.96.0
+
+Open **Dungeon loot review** from a saved Dungeon Target or use **/mrf dungeon loot ITEM**. **Review item** looks up the current Forever Dungeon Journal source. If it differs from your saved source, compare the two and choose **Update source**. Your completion flag and earlier pickup records keep their original values.
 
 ### New in 0.95.0
 

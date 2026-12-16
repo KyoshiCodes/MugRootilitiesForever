@@ -1,12 +1,22 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.95.0 development package
+### 0.96.0 development package
+
+1. Review a known boss or quest item via /mrf dungeon loot ITEM. Save it to the Wishlist, mark it complete, then reopen Loot Review. Check that an unchanged source offers no update.
+2. If a saved Wishlist source differs from the journal result, check both labels in each theme. Select Update source, then verify the Wishlist and Dungeon Targets reflect the new source and completion is still marked. Verify older pickup records retain their recorded source.
+3. Reload with Forever Dungeon Journal disabled. Review the saved item and confirm the unavailable message and the saved Wishlist entry. Re-enable the journal, and check Open source on one boss and one quest item.
+
+### December 16 provider retests
+
+Check GearQuest hunts and scored gear, one Mastercraft personal material goal, and one OneForAll craft queue in MRF. Verify Shortest Path handoff and cancel after the ForeverCore update. See [the provider review](docs/ADDON-REVIEW-0.96.md) for scope and version details.
+
+### 0.95.0 live package
 
 1. Open /mrf class kit, add an item by ID and another by link, and check duplicate handling. Move items between bags and bank and verify carried counts update.
 2. Give an item a Bag Desk target and confirm its shortage and progress in the kit. Click through to Item Locations, toggle its priority with Shift-click, and remove it from the kit. Check the Bag Desk target and priority.
 3. Reload and confirm the kit is retained for the character. Open the standard Supplies and Dungeon tabs and check the layout in both themes.
 
-### 0.94.0 live package
+### 0.94.0 regression checks
 
 1. On a Warlock, open Class Planner → Pet care with and without an active demon. Confirm the demon name, family, health and level. Toggle autocast on the pet bar and verify the panel updates.
 2. Carry Soul Shards, Healthstones of different ranks, and a Soulstone. Check the counts, set a Bag Desk shard goal, and verify the shortage and Item Locations shortcut. Move stones to the bank and verify the carried counts update.

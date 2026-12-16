@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.94.0 is live with a verified 0.93.0 backup. Keep 0.95.0 separate until requested.
+0.95.0 is live with a verified 0.94.0 backup. Keep 0.96.0 separate until requested.
+
+0.96.0 lets users compare a saved dungeon source with Forever Dungeon Journal and explicitly update it. The original Wishlist entry, completion and historical pickups are preserved. See the [December 16 addon review](ADDON-REVIEW-0.96.md) and TESTING.md. The priority follow-up is validating recipe discrepancies in the installed profession UI before refreshing the pinned catalog.
 
 0.95.0 adds /mrf class kit and the Supply kit tab in Class Field Guide. Each character can keep up to 12 item IDs. The kit reads carried counts and Bag Desk targets, opens Item Locations, and shares shopping priority. Removing an item removes only the kit entry. Verify in-game counts and themes using TESTING.md.
 

@@ -5037,3 +5037,44 @@ tap("Kit item 951");assert(shown(MRFPanelHub,"Item locations"))
 cmd("guide");assert(shown(panel,"Preparation") and not input:IsVisible())
 """)
 print("0.95.0 class supply kit tracking, counts, Bag Desk integration and navigation passed.")
+
+
+source96=boot()
+source96.execute(ui7+"""
+local result={mode="bosses",dungeonName="Test dungeon",bossName="Original boss"}
+ForeverDungeonJournal_NS={GetItemSource=function() return result end}
+C_Item.GetItemInfo=function(id) return "Test item","item:"..id end
+M.rewardComparison=function() end
+local function visible(text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+  end
+end
+cmd("dungeon loot 42");tap("Save to Wishlist")
+local wishes=MRFCharacter.hub.wishes
+local saved=wishes[42]
+saved.done=true
+assert(M.recordDungeonPickup(42,1,"Instance","item:42"))
+local old=MRFCharacter.dungeonPickupHistory[1]
+assert(not visible("Update source"))
+
+result={mode="quests",dungeonName="New dungeon",questName="New quest"}
+tap("Review item")
+assert(visible("New dungeon") and visible("Saved source: Test dungeon") and visible("Original boss"))
+assert(saved.zone=="Test dungeon" and visible("Update source"))
+tap("Update source")
+assert(wishes[42]==saved and saved.done and saved.zone=="New dungeon" and saved.detail:find("New quest",1,true))
+assert(old.source=="Test dungeon" and old.sourceDetail:find("Original boss",1,true))
+assert(not visible("Update source"))
+assert(M.recordDungeonPickup(42,1,"New dungeon","item:42"))
+assert(MRFCharacter.dungeonPickupHistory[1].source=="New dungeon")
+
+result={mode="bosses",dungeonName="Unknown source"}
+tap("Review item");assert(visible("Keeping your saved source") and not visible("Update source"))
+result=nil
+tap("Review item");assert(visible("No source was found") and not visible("Update source"))
+ForeverDungeonJournal_NS=nil
+tap("Review item");assert(visible("Enable Forever Dungeon Journal") and saved.zone=="New dungeon")
+""")
+print("0.96.0 explicit Wishlist source updates, completion and pickup history preservation, and provider fallbacks passed.")
