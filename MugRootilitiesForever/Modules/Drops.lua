@@ -6,6 +6,28 @@ M.file("meter",function()
   local itemID,sourceCreature,returnToItem,sourcePage
   local sourceFilter=1
   local sourceFilters={"All sources","Observed","QuestieDB"}
+  local spotLimit=180
+  local mapSpots={}
+
+  local function spotKey(id,map,x,y)
+    return ("%d/%d/%d/%d"):format(id,map,math.min(19,math.floor(x*20)),math.min(19,math.floor(y*20)))
+  end
+
+  -- Share the meter's confirmed receipt path. Each cell keeps its first receipt point.
+  function M.recordItemSpot(run,id,map,x,y,n,zone)
+    if type(map)~="number" or map<1 then return end
+    run.itemSpots=run.itemSpots or {}
+    local key=spotKey(id,map,x,y)
+    local spot=run.itemSpots[key]
+    if not spot then
+      local count=run.itemSpotCount or 0
+      if count>=spotLimit then run.itemSpotsCapped=true; return end
+      spot={id=id,map=map,x=x,y=y,zone=zone,n=0}
+      run.itemSpots[key]=spot
+      run.itemSpotCount=count+1
+    end
+    spot.n=spot.n+n
+  end
   local function state()
     if ticker then return ("Indexing   %d%%"):format(math.floor((nextIndex-1)*100/#ids)) end
     return index and "QuestieDB ready" or "Local history"
@@ -108,17 +130,72 @@ M.file("meter",function()
     return rows,itemLabel(itemID).."    •    "..count.." creature sources",foot
   end
 
+  local function spots(v)
+    mapSpots={}
+    if not itemID then
+      return {{"Find recorded farm spots","Enter an item ID or paste an item link."}},"Farm spots"
+    end
+    local groups,limited={},0
+    local db=MRFCharacter.meter
+    local function collect(run)
+      if not run then return end
+      if run.itemSpotsCapped then limited=limited+1 end
+      for key,record in pairs(run.itemSpots or {}) do
+        if record.id==itemID then
+          local spot=groups[key]
+          if not spot then
+            spot={map=record.map,x=record.x,y=record.y,zone=record.zone,n=0,runs=0,layer="F",key=key}
+            groups[key]=spot
+            mapSpots[#mapSpots+1]={r=spot}
+          end
+          spot.n=spot.n+record.n
+          spot.runs=spot.runs+1
+        end
+      end
+    end
+    collect(db.pending)
+    for _,run in ipairs(db.saved) do collect(run) end
+    local here=R(C_Map and C_Map.GetBestMapForUnit,"player")
+    table.sort(mapSpots,function(a,b)
+      local x,y=a.r,b.r
+      if (x.map==here)~=(y.map==here) then return x.map==here end
+      if x.n~=y.n then return x.n>y.n end
+      return x.key<y.key
+    end)
+    local rows={}
+    local label=itemLabel(itemID)
+    for _,entry in ipairs(mapSpots) do
+      local spot=entry.r
+      local coordinates=("%.1f, %.1f"):format(spot.x*100,spot.y*100)
+      spot.name=spot.zone.." farm spot ("..coordinates..")"
+      spot.detail=("%d attributed units    •    %d sessions"):format(spot.n,spot.runs)
+      rows[#rows+1]={M.icon(132155)..spot.zone.."    •    "..coordinates,spot.detail,function()
+        if M.active.travel and R(IsAltKeyDown) then M.itinerarySave(spot)
+        else M.navigateStop(spot) end
+      end,spot.detail.."\nRecorded at the player position. Click for directions. Alt-click to save to the active itinerary."}
+    end
+    v.spotMap:SetEnabled(#rows>0)
+    if #rows==0 then rows[1]={"No recorded spots for this item","Record an attributable pickup with Session Meter and a readable map position."} end
+    local foot=limited>0 and ("%d sessions reached the location limit. Counts reflect retained spots."):format(limited)
+      or "Pins show player positions for attributed pickups. Alt-click a row to save it."
+    local count=#mapSpots
+    return rows,label.."    •    "..count..(count==1 and " recorded spot" or " recorded spots"),foot
+  end
+
   local function build(v)
-    local byItem=v.tab==5
+    local byItem=v.tab>=5
     v.index:SetShown(not byItem)
     v.target:SetShown(not byItem)
     v.meter:SetShown(not byItem)
     v.input:SetShown(byItem)
     v.find:SetShown(byItem)
-    v.sourceFilter:SetShown(byItem)
+    v.sourceFilter:SetShown(v.tab==5)
     v.sourceFilter:SetText(sourceFilters[sourceFilter])
+    v.spotMap:SetShown(v.tab==6)
+    v.spotMap:SetEnabled(false)
     v.returnButton:SetShown(not not ((v.tab>=2 and v.tab<=4 and sourceCreature) or (byItem and returnToItem)))
     v.returnButton:SetText(byItem and "Return to item" or "Back to sources")
+    if v.tab==6 then return spots(v) end
     if byItem and not itemID then return itemSources(v,{}) end
     local mobs={}
     local function scan(s)
@@ -200,12 +277,12 @@ M.file("meter",function()
     view.input:SetText(tostring(id))
     view.input:ClearFocus()
     R(C_Item and C_Item.RequestLoadItemDataByID,id)
-    view.select(5)
+    view.select(view.tab==6 and 6 or 5)
   end
 
   local function ensureView()
     if view then return end
-    view=M.sheet("Drops","MRF   /   Drop explorer",{"History","All drops","QuestieDB","Observed","Item sources"},build)
+    view=M.sheet("Drops","MRF   /   Drop explorer",{"History","All drops","QuestieDB","Observed","Item sources","Farm spots"},build)
     view.index=M.btn(view.frame,275,489,112,"Build index",start)
     view.target=M.btn(view.frame,392,489,93,"Target",selectTarget)
     view.meter=M.btn(view.frame,490,489,102,"Meter",function() view.frame:Hide(); M.action("meter") end)
@@ -217,8 +294,11 @@ M.file("meter",function()
       sourceFilter=sourceFilter%#sourceFilters+1
       view.select(5)
     end)
+    view.spotMap=M.btn(view.frame,480,489,112,"Show map",function()
+      if #mapSpots>0 and M.drawMap(mapSpots) then view.frame:Hide() end
+    end)
     view.returnButton=M.btn(view.frame,331,13,126,"Return to item",function()
-      if view.tab==5 and returnToItem then
+      if view.tab>=5 and returnToItem then
         local back=returnToItem
         returnToItem=nil
         view.frame:Hide()
@@ -232,8 +312,12 @@ M.file("meter",function()
     local events=CreateFrame("Frame")
     for _,event in ipairs({"GET_ITEM_INFO_RECEIVED","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do events:RegisterEvent(event) end
     events:SetScript("OnEvent",function(_,event,id)
-      if view.tab==5 and view.frame:IsVisible() and (event~="GET_ITEM_INFO_RECEIVED" or id==itemID) then view.refresh() end
+      if view.tab>=5 and view.frame:IsVisible() and (event~="GET_ITEM_INFO_RECEIVED" or id==itemID) then view.refresh() end
     end)
+  end
+
+  function M.refreshDropSpots(id)
+    if view and view.tab==6 and itemID==id and view.frame:IsVisible() then view.refresh() end
   end
 
   function M.itemDropOpen(input,onReturn)

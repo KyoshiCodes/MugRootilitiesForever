@@ -5581,3 +5581,60 @@ assert(MRFPanelDrops:IsShown() and visible("Wind Silk"))
 tap("Return to item");assert(MRFPanelSupplyRun:IsShown() and visible("Short 5"))
 """)
 print("1.3.0 item-first drops, observed zones, optional provider, creature drill-down and round-trip handoffs passed.")
+
+
+spots140=boot()
+spots140.execute(ui7+"""
+local x,y,extra,id,n=.21,.42,nil,42,3
+C_Map={GetBestMapForUnit=function() return 51 end,GetPlayerMapPosition=function()
+ return {GetXY=function() return x,y end}
+end}
+function GetRealZoneText() return "Receipt Valley" end
+function GetNumLootItems() return 1 end
+function GetLootSlotLink() return "item:"..id end
+function GetLootSourceInfo() return "Creature-0-1-2-3-7-111",n,extra end
+C_Item.GetItemInfo=function(item) return "Material "..item end
+local function visible(text)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+local function receipt()
+ fire("LOOT_OPENED");fire("CHAT_MSG_LOOT","You receive loot: |Hitem:"..id.."|h[Material]|hx"..n..".")
+end
+cmd("meter");tap("Start");MRFPanelMeter:Hide()
+receipt()
+local run=MRFCharacter.meter.pending
+assert(run.itemSpotCount==1 and run.itemSpots["42/51/4/8"].n==3)
+cmd("drop sources 42");tap("Farm spots")
+assert(visible("1 recorded spot") and visible("21.0, 42.0") and visible("3 attributed units"))
+x=.22;receipt()
+assert(visible("6 attributed units") and visible("21.0, 42.0"))
+x=.51;extra=true;receipt();extra=nil
+assert(run.itemSpotCount==1 and visible("6 attributed units"))
+id=43;receipt();id=42
+assert(run.itemSpotCount==2 and visible("1 recorded spot"))
+receipt()
+assert(run.itemSpotCount==3 and visible("2 recorded spots"))
+run.itemSpotCount=180
+x=.72;receipt()
+assert(visible("2 recorded spots") and visible("reached the location limit"))
+x=.21;receipt()
+assert(run.itemSpots["42/51/4/8"].n==9)
+local mapped,directed,staged
+M.drawMap=function(stops) mapped=stops;return true end
+M.navigateStop=function(stop) directed=stop end
+M.itinerarySave=function(stop) staged=stop end
+local alt=false
+function IsAltKeyDown() return alt end
+tap("21.0, 42.0");assert(directed.id==nil and directed.map==51 and directed.n==9)
+alt=true;tap("51.0, 42.0");assert(staged.x==.51 and staged.n==3)
+tap("Show map")
+assert(#mapped==2 and mapped[1].r.n==9 and mapped[1].r.layer=="F")
+MRFCharacter.meter.pending=nil
+MRFCharacter.meter.saved={run,{mobs={}}}
+cmd("drop sources 42");tap("Farm spots")
+assert(visible("2 recorded spots") and visible("9 attributed units"))
+""")
+print("1.4.0 attributed item spots, live updates, bounded storage, and map and itinerary handoffs passed.")

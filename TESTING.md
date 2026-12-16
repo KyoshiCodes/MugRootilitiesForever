@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.3.0 development package
+### 1.4.0 development package
+
+1. Start Session Meter, loot a single creature, then run /mrf drop sources ITEM and open Farm spots. Verify the item and coordinates. Repeat in the same area, then a different area. Confirm the quantities update and points group by map cell.
+2. Open Show map and click a point for directions with Guide & Travel and Shortest Path enabled. Alt-click a row to save it, then inspect the active itinerary. Check both themes and a map with multiple clusters.
+3. Save the run and reload. Verify the recorded points remain, along with existing item sources and run data. Compare a run from before 1.4.0 and a pickup from a mixed-source loot window to the normal item history.
+
+### 1.3.0 live package
 
 1. Run /mrf drop sources with a known material ID and with a pasted item link. Check an item that has a confirmed personal receipt in a saved run, an item listed only by QuestieDB, and an item with no matching source. Toggle the evidence filter and check both themes.
 2. Click a creature to inspect its drops, then choose Back to sources. Verify the selected item and page are restored. Check that the item that led you into a QuestieDB-only creature appears in the creature's list before building the optional full index.
 3. Open Creature drop sources from Item Locations and from a Supply Run shortage. Use Return to item to go back to each original panel. Verify the clue from a saved run shows the zone of the receipt. Repeat with QuestieDB disabled and during combat to check that local observations are still shown.
 
-### 1.2.0 live package
+### 1.2.0 regression checks
 
 1. On a character with recorded PvP results, run /mrf pvp review. Check the current and preceding periods against PvP Statistics → History. Try all three time windows and verify World versus BG / arena matches the recorded result types.
 2. Open a rival, zone and class breakdown. Click a row, compare Current and Prior, and open a result. Use Back to review to return to the same filtered results. Right-click a retained rival to open their profile.

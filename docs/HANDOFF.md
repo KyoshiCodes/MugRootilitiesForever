@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.2.0 is live with a verified 1.1.0 backup. Keep 1.3.0 separate until requested.
+1.3.0 is live with a verified 1.2.0 backup. Keep 1.4.0 separate until requested.
+
+1.4.0 adds Farm spots to the item view in Drop Explorer. Session Meter records the first valid player coordinate and aggregate quantity per item and map cell on its existing single-creature receipt path. Storage is capped at 180 item cells per run and the view reports when retained runs hit that limit. Data from earlier runs remains available in Item sources. Farm spots reuses MRF map pins, directions and manual itinerary staging. Verify pickup attribution, both themes and live map behavior using TESTING.md.
 
 1.3.0 adds item-first searches in Drop Explorer and source links from Item Locations and Supply Run. The view aggregates attributed receipts per creature and lists only zones in which the selected item was observed. The direct QuestieDB item lookup is optional, pauses during combat and does not need the existing creature-to-item index. Creature navigation preserves the searched item and return page. No provider data enters SavedVariables.
 

@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.3.0 · WoW Forever · interface 16001**
+**1.4.0 · WoW Forever · interface 16001**
+
+### New in 1.4.0
+
+Open **/mrf drop sources ITEM → Farm spots** to see mapped places where Session Meter attributed that item to a single creature. Rows show recorded units and the number of contributing sessions. Use **Show map** to view the pins, click a row for directions, or Alt-click to save it to the active itinerary. Pins use the recorded player position at pickup.
 
 ### New in 1.3.0
 

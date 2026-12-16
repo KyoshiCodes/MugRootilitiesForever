@@ -247,6 +247,10 @@ M.file("meter",function()
         if map and x and y and x>=0 and y>=0 and x<=1 and y<=1 and x+y>0 then
           if not r.map then r.map,r.x,r.y,r.at=map,x,y,seconds(current) end
           if M.receiptCell then M.receiptCell(current,map,x,y,n,r.zone) end
+          if M.recordItemSpot then
+            M.recordItemSpot(current,id,map,x,y,n,r.zone)
+            M.refreshDropSpots(id)
+          end
         end
       end
     end
