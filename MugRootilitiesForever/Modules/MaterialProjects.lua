@@ -1,0 +1,228 @@
+local _,M=...
+M.file("home",function()
+  local R=M.read
+  local char=MRFCharacter
+  char.materialProjects=char.materialProjects or {active=1,lists={{items={}},{items={}},{items={}}}}
+  local db=char.materialProjects
+  local view
+  local limit=12
+
+  local function active()
+    return db.lists[db.active]
+  end
+
+  local function title()
+    return active().name or ("Project "..db.active)
+  end
+
+  local function valid(id,quantity)
+    return type(id)=="number" and id%1==0 and id>0 and id<=99999999
+      and type(quantity)=="number" and quantity%1==0 and quantity>0 and quantity<=100000
+  end
+
+  local function size(items)
+    local count=0
+    for _ in pairs(items) do count=count+1 end
+    return count
+  end
+
+  local function countItem(id)
+    local n=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
+    if type(n)=="number" and n>=0 then return n end
+  end
+
+  function M.materialProjectProgress()
+    local items=active().items
+    local ready,total,unknown=0,0,0
+    for id,want in pairs(items) do
+      total=total+1
+      local carried=countItem(id)
+      if not carried then unknown=unknown+1
+      elseif carried>=want then ready=ready+1 end
+    end
+    return title(),ready,total,unknown
+  end
+
+  function M.materialProjectShortages()
+    local needed,unknown={},0
+    for id,want in pairs(active().items) do
+      local carried=countItem(id)
+      if not carried then unknown=unknown+1
+      elseif carried<want then needed[id]=want-carried end
+    end
+    return needed,unknown
+  end
+
+  local function add(id,quantity)
+    if not valid(id,quantity) then M.say("Enter an item ID or item link and a target from 1 to 100,000."); return end
+    local items=active().items
+    if not items[id] and size(items)>=limit then M.say("Project full. Remove a material to make space."); return end
+    items[id]=quantity
+    R(C_Item and C_Item.RequestLoadItemDataByID,id)
+    return true
+  end
+
+  function M.importMaterialProject(materials)
+    local items=active().items
+    local count=size(items)
+    for id,quantity in pairs(materials) do
+      if not valid(id,quantity) then M.say("This batch has a material quantity outside the project limit."); return false end
+      if not items[id] then count=count+1 end
+    end
+    if count>limit then M.say("This batch needs more space. Choose a different project or remove materials."); return false end
+    for id,quantity in pairs(materials) do items[id]=math.max(items[id] or 0,quantity) end
+    for id in pairs(materials) do R(C_Item and C_Item.RequestLoadItemDataByID,id) end
+    if view and view.frame:IsVisible() then view.refresh() end
+    M.say("Scanned material targets added to "..title()..".")
+    return true
+  end
+
+  local function itemData(id)
+    local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id)
+    return name or ("Item #"..id),link,icon
+  end
+
+  local function materials(v)
+    local list,rows={},{}
+    for id,want in pairs(active().items) do
+      local name,link,icon=itemData(id)
+      list[#list+1]={id=id,want=want,name=name,link=link,icon=icon}
+    end
+    table.sort(list,function(a,b)
+      if a.name~=b.name then return a.name<b.name end
+      return a.id<b.id
+    end)
+    for _,entry in ipairs(list) do
+      local id,want=entry.id,entry.want
+      local carried=countItem(id)
+      local note=("Carried %s / %d"):format(carried or "?",want)
+      if carried and carried>=want then note=note.."    •    Ready" end
+      rows[#rows+1]={M.icon(entry.icon)..entry.name,note,function(mouse)
+        if mouse=="RightButton" then
+          active().items[id]=nil
+          if v.input:GetText()==tostring(id) then v.input:SetText(""); v.quantity:SetText("") end
+        else
+          v.input:SetText(tostring(id))
+          v.quantity:SetText(tostring(want))
+          v.quantity:SetFocus()
+        end
+      end,"Click to edit the target. Right-click to remove the material.",link=entry.link,
+        progress=carried and math.min(1,carried/want)}
+    end
+    if #rows==0 then rows[1]={"Add project materials","Enter an item ID or link and the total quantity you want to carry."} end
+    return rows,"Enter an item and quantity to save a target. Click a row to edit. Right-click to remove."
+  end
+
+  local function sources(v)
+    local needs,unknown=M.materialProjectShortages()
+    local bank=next(needs) and R(M.liveBankPickStock,needs)
+    local rows,residual,order={},{},{}
+    local quoted,unpriced,bankUnits=0,0,0
+    for id,need in pairs(needs) do
+      local fromBank=bank and math.min(need,bank[id] or 0) or 0
+      local remaining=need-fromBank
+      bankUnits=bankUnits+fromBank
+      if remaining>0 then
+        residual[id]=remaining
+        local unit=M.active.meter and R(M.marketPrice,id)
+        if unit then quoted=quoted+unit*remaining else unpriced=unpriced+1 end
+      end
+      order[#order+1]={id=id,need=need,fromBank=fromBank,remaining=remaining}
+    end
+    table.sort(order,function(a,b)
+      if a.remaining~=b.remaining then return a.remaining>b.remaining end
+      return a.id<b.id
+    end)
+    if next(needs) then
+      rows[#rows+1]={"Project bank pick",bank and (bankUnits.." items available in unlocked stacks") or "Open your bank for live slot locations.",function()
+        v.frame:Hide(); M.materialProjectBank()
+      end}
+    end
+    if next(residual) then
+      local estimate=quoted>0 and ("%.4fg quoted subtotal"):format(quoted/10000) or "No cached auction estimate"
+      if unpriced>0 then estimate=estimate.."    •    "..unpriced.." unpriced" end
+      rows[#rows+1]={M.active.meter and "Find farms for project" or "Remaining sources",estimate,M.active.meter and function()
+        v.frame:Hide(); M.routesOpen(residual)
+      end or nil}
+    end
+    for _,entry in ipairs(order) do
+      local id=entry.id
+      local name,link,icon=itemData(id)
+      local note=("Short %d"):format(entry.need)
+      if bank then note=note..("    •    Bank %d    •    Left %d"):format(entry.fromBank,entry.remaining) end
+      rows[#rows+1]={M.icon(icon)..name,note,function(mouse)
+        if mouse=="RightButton" then
+          if M.active.meter then v.frame:Hide(); M.itemDropOpen(id,v.resume) end
+        else v.frame:Hide(); M.itemLocationSearch(tostring(id)) end
+      end,"Click for Item Locations. Right-click for creature drops when Drop Explorer is enabled.",link=link}
+    end
+    if #rows==0 then
+      rows[1]=unknown>0 and {"No confirmed shortages","Check the items with unreadable carried counts."}
+        or {"No project shortages","Add materials or review the carried targets."}
+    end
+    return rows,unknown.." counts to check. "..(bank and "Estimates use shortages after unlocked bank stock." or "Open your bank to include live stock.")
+  end
+
+  local function build(v)
+    local edit,settings=v.tab==1,v.tab==3
+    v.selector:SetText("List "..db.active.."  >")
+    v.input:SetShown(edit)
+    v.quantity:SetShown(edit)
+    v.save:SetShown(edit)
+    v.name:SetShown(settings)
+    v.rename:SetShown(settings)
+    local rows,foot
+    if edit then rows,foot=materials(v)
+    elseif settings then
+      rows={{"Project name","Set a name for the current list. An empty name restores its default."},
+        {"Switch projects","Use the list selector to open another character-specific list."}}
+    else rows,foot=sources(v) end
+    local name,ready,total=M.materialProjectProgress()
+    return rows,("%s    •    %d / %d materials ready"):format(name,ready,total),foot
+  end
+
+  function M.materialProjectOpen(tab)
+    if not view then
+      view=M.sheet("MaterialProjects","MRF   /   Material projects",{"Materials","Sources","Settings"},build)
+      view.selector=M.btn(view.frame,331,13,126,"List",function()
+        db.active=db.active%#db.lists+1
+        view.input:SetText(""); view.quantity:SetText("")
+        view.name:SetText(active().name or "")
+        view.select(view.tab)
+      end)
+      view.input=M.entry(view.frame,279,489,116,512)
+      view.quantity=M.entry(view.frame,405,489,70,6)
+      local function save()
+        local id=M.itemInputID(view.input:GetText() or "")
+        if add(id,tonumber(view.quantity:GetText())) then
+          view.input:SetText(""); view.quantity:SetText("")
+          view.input:ClearFocus(); view.quantity:ClearFocus()
+          view.refresh()
+        end
+      end
+      view.input:SetScript("OnEnterPressed",function() view.quantity:SetFocus() end)
+      view.quantity:SetScript("OnEnterPressed",save)
+      view.save=M.btn(view.frame,483,489,108,"Save target",save)
+      view.name=M.entry(view.frame,279,489,190,24)
+      local function rename()
+        local value=(view.name:GetText() or ""):gsub("[%c|]",""):match("^%s*(.-)%s*$")
+        active().name=value~="" and value or nil
+        view.name:SetText(value)
+        view.name:ClearFocus()
+        view.refresh()
+      end
+      view.rename=M.btn(view.frame,483,489,108,"Save name",rename)
+      view.name:SetScript("OnEnterPressed",rename)
+      local events=CreateFrame("Frame")
+      for _,event in ipairs({"BAG_UPDATE_DELAYED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED",
+          "PLAYERBANKBAGSLOTS_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED","GET_ITEM_INFO_RECEIVED"}) do
+        events:RegisterEvent(event)
+      end
+      events:SetScript("OnEvent",function(_,event,id)
+        if view.frame:IsVisible() and (event~="GET_ITEM_INFO_RECEIVED" or active().items[id]) then view.refresh() end
+      end)
+    end
+    view.input:SetText(""); view.quantity:SetText(""); view.name:SetText(active().name or "")
+    view.open(tab or 1)
+  end
+end)

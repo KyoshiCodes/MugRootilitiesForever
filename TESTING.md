@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.9.0 development package
+### 2.0.0 milestone package
+
+1. Use /mrf project to add an item link and quantity, edit a target, name the list in Settings, and switch to another list. Reload to check that the lists, names and active selection persist for the character.
+2. In Workshop → Recipe check, scan a changed recipe and add the full material batch to the active project. Check a material already on the list with a larger target. Try importing into a list with insufficient space and confirm the saved targets are preserved.
+3. Check Sources with the bank open and closed. Try unlocked stock, a locked stack, a missing quote and an unreadable carried count. Confirm bank picks exclude unrelated materials and Farm Routes receives only the remaining confirmed quantities. Right-click a source for Drop Explorer and use Return to item to return.
+4. Toggle /mrf hud project alongside your usual previews. Verify the count updates after moving a material, clicking opens Sources, and the compact dock folds in combat. Check both themes and the Farming Readiness shortcut. Smoke test your existing kit, dungeon, PvP and farm workflows.
+
+### 1.9.0 live package
 
 1. Mark three loot targets in one instance and one in another. Enable /mrf hud dungeon inside the first instance. Check the total, the two-item preview, the header shortcut, and the item click. Leave the instance or enter combat and verify the preview folds away.
 2. Enable Loot Receipt and receive a priority target and an ordinary target. Confirm the marked item ranks first in the receipt. Clear its priority, then check that the saved Pickups row still shows the original mark.
 3. Check both themes with watched quests and the action queue visible. Confirm the dock height follows the visible previews. Check that an owned priority item leaves the dungeon preview after bags refresh.
 
-### 1.8.0 live package
+### 1.8.0 regression checks
 
 1. Save loot targets for two different dungeons. Alt-click one target or choose Mark priority in Loot Review. Open /mrf dungeon priority and verify marked targets from the current instance appear first.
 2. Try Show owned, complete a marked item, reopen it, and clear its priority. Verify completion and priority persist across reloads. Check both themes and make sure the Loot Review item tooltip still opens.

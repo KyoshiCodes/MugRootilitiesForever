@@ -35,7 +35,7 @@ function M.compactDock(parent,db)
     return 1
   end
   local function tool(p,i) return tools[db.slots[p][i] or defaults[p][i]] end
-  local auto,watchHeader,queueButton,dungeonHeader
+  local auto,watchHeader,queueButton,dungeonHeader,projectButton
   local watchRows,queueRows,dungeonRows={},{},{}
   local function drawWatch()
     local height=154
@@ -97,6 +97,15 @@ function M.compactDock(parent,db)
         button:SetText(M.icon(target.icon,14)..target.name)
         height=height+24
       end
+    end
+    local name,ready,materials
+    if db.showProject and M.active.home then name,ready,materials=M.materialProjectProgress() end
+    projectButton:SetShown(materials~=nil and materials>0)
+    if materials and materials>0 then
+      projectButton:ClearAllPoints()
+      projectButton:SetPoint("TOPLEFT",8,-(height-4))
+      projectButton:SetText(M.icon(134708,14)..("%s    •    %d / %d ready"):format(name,ready,materials))
+      height=height+28
     end
     panel:SetHeight(height)
     if panel:IsVisible() then parent:SetHeight(32+height) end
@@ -224,6 +233,13 @@ function M.compactDock(parent,db)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)
     dungeonRows[i]=button
   end
+  projectButton=M.btn(panel,8,150,294,"Material project",function()
+    if not R(InCombatLockdown) and M.active.home then
+      if db.collapse then M.dock() end
+      M.materialProjectOpen(2)
+    end
+  end)
+  projectButton:Hide()
   local elapsed=0
   panel:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt
@@ -265,6 +281,13 @@ function M.compactDock(parent,db)
       rows[#rows+1]={db.dungeonLoot and "Dungeon priority preview    •    On" or "Dungeon priority preview    •    Off",
         "Show up to two priority loot targets in the current instance.",function()
           db.dungeonLoot=not db.dungeonLoot or nil
+          draw()
+        end}
+    end
+    if M.active.home then
+      rows[#rows+1]={db.showProject and "Material project shortcut    •    On" or "Material project shortcut    •    Off",
+        "Show readiness for the active material project.",function()
+          db.showProject=not db.showProject or nil
           draw()
         end}
     end

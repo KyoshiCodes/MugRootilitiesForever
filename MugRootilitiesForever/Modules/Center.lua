@@ -166,11 +166,12 @@ M.file("home",function()
   end
 
   local function bankBack(v,label)
-    local kit=bankPick=="kit"
-    return {kit and "Back to kit restock" or bankReturn==4 and "Back to priority transfers" or "Back to bank snapshot",label,function()
+    local kit,project=bankPick=="kit",bankPick=="project"
+    return {project and "Back to project sources" or kit and "Back to kit restock" or bankReturn==4 and "Back to priority transfers" or "Back to bank snapshot",label,function()
       local tab=bankReturn or 2
       bankItem,bankPick,bankReturn=nil,nil,nil
       if kit then v.frame:Hide(); M.fieldGuide(7)
+      elseif project then v.frame:Hide(); M.materialProjectOpen(2)
       else v.select(tab) end
     end}
   end
@@ -215,10 +216,11 @@ M.file("home",function()
   end
 
   local function bankPickRows(v)
-    local kit=bankPick=="kit"
-    local title=kit and "Class kit bank pick list" or "Live bank pick list"
-    local rows={bankBack(v,kit and "Pick up supplies for your Class Supply Kit." or "Pick up priority supplies from this character's bank.")}
-    if not M.active.pack then
+    local kit,project=bankPick=="kit",bankPick=="project"
+    local title=project and "Project bank pick list" or kit and "Class kit bank pick list" or "Live bank pick list"
+    local rows={bankBack(v,project and "Pick up materials for the active project."
+      or kit and "Pick up supplies for your Class Supply Kit." or "Pick up priority supplies from this character's bank.")}
+    if not project and not M.active.pack then
       rows[2]={"Enable Bag Desk","Bag Desk provides carried counts and supply targets."}
       return rows,title
     end
@@ -227,11 +229,13 @@ M.file("home",function()
       return rows,title
     end
     local needed,unknown
-    if kit then needed,unknown=M.classKitShortages()
+    if project then needed,unknown=M.materialProjectShortages()
+    elseif kit then needed,unknown=M.classKitShortages()
     else needed,unknown=priorityShortages() end
     local counts=unknown>0 and ("    •    "..unknown.." bag counts to check") or ""
     if not next(needed) then
-      rows[2]=kit and {"No confirmed kit shortages","Choose kit items and set carried targets in Bag Desk."}
+      rows[2]=project and {"No confirmed project shortages","Review targets and carried counts in the active project."}
+        or kit and {"No confirmed kit shortages","Choose kit items and set carried targets in Bag Desk."}
         or {"No confirmed priority shortages","Set supply goals and mark priority items in Bag Desk."}
       return rows,title..counts
     end
@@ -513,6 +517,11 @@ M.file("home",function()
   function M.bankPriorityPick()
     M.centerOpen(2)
     openBankPick()
+  end
+
+  function M.materialProjectBank()
+    M.centerOpen(2)
+    openBankPick(nil,"project")
   end
 
   function M.classKitBank()

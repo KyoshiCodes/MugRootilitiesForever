@@ -1,6 +1,13 @@
 # Mug Rootilities Forever (MRF)
 
-**1.9.0 · WoW Forever · interface 16001**
+**2.0.0 · WoW Forever · interface 16001**
+
+### New in 2.0.0
+
+- **Save material projects.** Open **/mrf project** to manage three named lists per character. Enter an item ID or link and the quantity you want to carry. Click a material to edit it or right-click to remove it.
+- **Turn a recipe scan into a project.** Open a changed recipe in **Workshop → Recipe check**, then choose **Add scanned materials to project**. This copies the full scanned quantities for the batch and keeps the larger target for any material already on the active list.
+- **Work through the shortages.** Open **/mrf project sources** for current bank stacks, cached auction quotes, item locations and farm suggestions. With the bank open, farming and purchase estimates use the shortfall after unlocked bank stock.
+- **Keep progress on screen.** **/mrf hud project** adds an optional shortcut to the compact Field Dock. Farming Readiness can also open project sources.
 
 ### New in 1.9.0
 

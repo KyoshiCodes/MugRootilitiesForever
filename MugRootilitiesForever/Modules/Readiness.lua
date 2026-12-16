@@ -137,7 +137,11 @@ M.file("home",function()
       entry("runcompare","Saved run comparison","meter",function() return #db.meter.saved.." saved runs" end,manual("runCompareOpen")),
       entry("farmroutes","Farm route suggestions","meter",nil,manual("routesOpen")),
       entry("farmcraft","Recipe and restock check","meter",crafts,function() M.workshopOpen(nil,5) end,"recipes"),
-      entry("farmsupplies","Farming supplies","pack",supplies,manual("packOpen",7))
+      entry("farmsupplies","Farming supplies","pack",supplies,manual("packOpen",7)),
+      entry("materialproject","Material project","home",function()
+        local name,ready,total=M.materialProjectProgress()
+        return ("%s    •    %d / %d materials ready"):format(name,ready,total)
+      end,manual("materialProjectOpen",2))
     }
   }
   local entries={}

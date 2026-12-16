@@ -5891,3 +5891,77 @@ assert(MRFCharacter.dungeonPickupHistory[1].priority)
 assert(not M.dungeonTarget(451).done)
 """)
 print("1.9.0 contextual loot dock, live counts, priority receipts and retained pickup marks passed.")
+
+
+project200=boot('MRFCharacter={enabled={pack=false}}')
+project200.execute(ui7+"""
+BANK_CONTAINER=-1
+function GetNumBankSlots() return 0 end
+local stacks={{itemID=101,stackCount=3},{itemID=102,stackCount=8,isLocked=true},{itemID=200,stackCount=5}}
+local carried={[101]=2,[102]=0,[103]=9,[2840]=1,[3576]=1}
+C_Container.GetContainerNumSlots=function(id) return id==-1 and 3 or 0 end
+C_Container.GetContainerItemInfo=function(id,slot) return id==-1 and stacks[slot] or nil end
+C_Item.GetItemCount=function(id) return carried[id] end
+C_Item.GetItemInfo=function(id) return "Material "..id,"item:"..id end
+M.marketPrice=function(id) return id==101 and 250 or nil end
+local function visible(text,root)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  local parent=f
+  while root and type(parent)=="table" and parent~=root do parent=rawget(parent,"parent") end
+  if (not root or parent==root) and f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+local function inputs()
+ local result={}
+ for _,f in ipairs(frames) do
+  if f.kind=="EditBox" and f.parent==MRFPanelMaterialProjects and f:IsVisible() then result[#result+1]=f end
+ end
+ return result
+end
+assert(M.importMaterialProject({[101]=6,[102]=8}))
+assert(M.importMaterialProject({[101]=3}))
+local over={}
+for id=110,120 do over[id]=1 end
+assert(not M.importMaterialProject(over))
+assert(not M.importMaterialProject({[101]=100001}))
+cmd("project")
+local fields=inputs();fields[1]:SetText("|Hitem:103:0|h[Supply]|h");fields[2]:SetText("9")
+tap("Save target")
+assert(visible("1 / 3 materials ready"))
+tap("Settings");inputs()[1]:SetText("  Bank test  ");tap("Save name")
+tap("List 1");assert(visible("Project 2") and not visible("Bank test"))
+tap("List 2");tap("List 3");assert(visible("Bank test"))
+cmd("project sources");assert(visible("0.1000g quoted subtotal") and visible("1 unpriced"))
+fire("BANKFRAME_OPENED");assert(visible("Bank 3    •    Left 1") and visible("0.0250g quoted subtotal"))
+tap("Project bank pick")
+assert(visible("Material 101    •    Take 3") and visible("Material 102    •    Locked") and not visible("Material 200"))
+tap("Back to project sources")
+local farming
+M.routesOpen=function(needs) farming=needs end
+tap("Find farms for project")
+assert(farming[101]==1 and farming[102]==8 and farming[103]==nil and farming[200]==nil)
+fire("BANKFRAME_CLOSED")
+fire("PLAYER_LOGIN");cmd("hud project")
+assert(visible("Bank test    •    1 / 3 ready",MRFFieldDock))
+tap("Bank test    •    1 / 3 ready");assert(MRFPanelMaterialProjects:IsShown())
+tap("Materials");tap("Material 103","RightButton")
+local _,ready,total=M.materialProjectProgress()
+assert(ready==0 and total==2)
+MRFPanelMaterialProjects:Hide()
+
+function GetTradeSkillLine() return "Smelting" end
+function GetNumTradeSkills() return 1 end
+function GetTradeSkillRecipeLink() return "spell:2659" end
+function GetTradeSkillNumReagents() return 2 end
+function GetTradeSkillReagentItemLink(_,j) return "item:"..(j==1 and 2840 or 3576) end
+function GetTradeSkillReagentInfo(_,j) return nil,nil,j==1 and 1 or 2 end
+M.goals.db.plan[2659]=3
+cmd("workshop");tap("Recipe check");tap("Scan recipes");tap("Bronze Bar");tap("Add scanned materials to project")
+assert(MRFPanelMaterialProjects:IsShown())
+local short=M.materialProjectShortages()
+assert(short[2840]==2 and short[3576]==5)
+assert(MRFCharacter.materialProjects.lists[1].items[3576]==6)
+assert(M.goals.db.plan[2659]==3 and M.goals.recipes[2659][6]==1)
+""")
+print("2.0.0 named material projects, atomic recipe import, live bank picks, scoped farming and dock progress passed.")

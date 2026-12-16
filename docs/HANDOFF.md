@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.8.0 is live with a verified 1.7.0 backup. Keep 1.9.0 separate until requested.
+1.9.0 is live with a verified 1.8.0 backup. Keep 2.0.0 separate until requested.
+
+2.0.0 adds Material Projects under Dashboard. The materialProjects saved field stores three named lists with up to 12 item targets each. Workshop can merge a complete scanned batch into the selected list, using the larger existing target and rejecting over-capacity imports as a whole. Sources calculates the remaining need after unlocked live personal bank stock, shares the bank pick UI, and passes a scoped shortage set to Farm Routes. The active project can appear in Farming Readiness and the compact Field Dock. Verify persistence, bank highlights, client sourcing and both themes with TESTING.md.
 
 1.9.0 adds an opt-in dungeon priority preview to the compact dock. It shows up to two needed or unread-count targets in the current instance, with a link to Loot Review and the full shortlist. The existing combat-folding rules still apply. Loot Receipt ranks priority pickups first, and retained pickup records capture the mark at receipt time. See TESTING.md for both themes and live bag updates.
 

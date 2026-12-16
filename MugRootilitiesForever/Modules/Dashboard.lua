@@ -248,6 +248,7 @@ M.file("home",function()
       tool("quests","questwatch","Watched quests","Review quest objectives and ready turn-ins.",function() M.actions.quests("Watched") end)
       tool("pvp","pvpreview","PvP period review","Compare recent and preceding results by rival, class or zone.",M.pvpReviewOpen)
       tool("meter","itemsources","Creature drop sources","Find which creatures may drop an item using local receipts and QuestieDB.",M.itemDropOpen)
+      tool("home","materialprojects","Material projects","Plan a batch, check bank stock and find material sources.",M.materialProjectOpen)
     end
     if v.tab==3 then
       local query=(v.search:GetText() or ""):lower():match("^%s*(.-)%s*$"):gsub("%s+"," ")

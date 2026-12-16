@@ -90,7 +90,7 @@ M.file("meter",function()
   local function recipeNeeds(v,detail)
     local crafts=plan()[detail[5]] or 1
     local bags=C_Item and C_Item.GetItemCount or GetItemCount
-    local totals,complete,needed={0,0},{true,true},{}
+    local totals,complete,needed,project={0,0},{true,true},{},{}
     local rows={{"Back to recipe results","Return to the latest profession scan.",function()
       recipeDetail=nil
       v.page=resultPage
@@ -101,6 +101,7 @@ M.file("meter",function()
       local have=R(bags,id,false)
       if type(have)~="number" then have=nil end
       local a,b=material.pinned*crafts,material.live*crafts
+      if b>0 then project[id]=b end
       local unit=M.marketPrice(id)
       local missing={}
       for side,want in ipairs({a,b}) do
@@ -127,6 +128,12 @@ M.file("meter",function()
       end,"Uses confirmed bag shortages from the scanned recipe. Missing counts are omitted."})
     else
       table.insert(rows,2,{"No confirmed scanned shortages",estimate})
+    end
+    if M.active.home and next(project) then
+      local name=M.materialProjectProgress()
+      table.insert(rows,3,{"Add scanned materials to project",name.."    •    Uses the full scanned batch quantities.",function()
+        if M.importMaterialProject(project) then v.frame:Hide(); M.materialProjectOpen(1) end
+      end})
     end
     local quantity=crafts==1 and "1 craft" or (crafts.." crafts")
     return rows,detail[1].."    •    "..quantity,
