@@ -35,14 +35,33 @@ M.file("plan",function()
   MRFCharacter.classSupplyKit=kit
   local kitLimit=12
 
-  local function kitRows(v)
-    local rows={}
+  local function inspectKit()
+    local entries,summary={},{total=#kit,short=0,ready=0,unknown=0,untracked=0}
     local goals=M.active.pack and M.packTargets() or {}
     local countItem=C_Item and C_Item.GetItemCount or GetItemCount
     for index,item in ipairs(kit) do
-      local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,item)
       local count=R(countItem,item,false)
+      if type(count)~="number" then count=nil end
       local target=goals[item]
+      local need=count and target and math.max(0,target.want-count)
+      local state=not target and "untracked" or count==nil and "unknown" or need>0 and "short" or "ready"
+      summary[state]=summary[state]+1
+      entries[index]={id=item,count=count,target=target,need=need,state=state,
+        priority=M.active.pack and M.shoppingPriority(item)}
+    end
+    return entries,summary
+  end
+
+  function M.classKitReadiness()
+    local _,summary=inspectKit()
+    return summary
+  end
+
+  local function kitRows(v)
+    local rows={}
+    for index,entry in ipairs(inspectKit()) do
+      local item,count,target=entry.id,entry.count,entry.target
+      local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,item)
       local note=count~=nil and (count.." carried") or "Carried count unavailable"
       if target then
         note=note.."    •    Target "..target.want
@@ -50,8 +69,7 @@ M.file("plan",function()
           note=note.."    •    "..(count<target.want and ("Short "..(target.want-count)) or "Ready")
         end
       end
-      local priority=M.active.pack and M.shoppingPriority(item)
-      rows[#rows+1]={M.icon(icon)..(name or ("Item #"..item))..(priority and "    •    |cffffd477Priority|r" or ""),note,function(mouse)
+      rows[#rows+1]={M.icon(icon)..(name or ("Item #"..item))..(entry.priority and "    •    |cffffd477Priority|r" or ""),note,function(mouse)
         if mouse=="RightButton" then table.remove(kit,index)
         elseif M.active.pack and R(IsShiftKeyDown) then M.toggleShoppingPriority(item)
         elseif M.active.home then v.frame:Hide(); M.itemLocationSearch(tostring(item)) end
@@ -63,13 +81,73 @@ M.file("plan",function()
       "Targets come from Bag Desk. Removing a kit item preserves its target and priority."
   end
 
+  local function restockRows(v)
+    local entries,summary=inspectKit()
+    local rows={{"Supply kit contents","Review carried items or add a new one.",function() v.select(6) end}}
+    local top=M.classBadge(id,name).."    •    Kit restock"
+    if not M.active.pack then
+      rows[2]={"Enable Bag Desk","Kit restock uses its item targets and shopping priority."}
+      return rows,top
+    end
+    local needs,total,quoted= {},0,0
+    local actionable={}
+    local rank={short=1,unknown=2,untracked=3}
+    for _,entry in ipairs(entries) do
+      if entry.state~="ready" then actionable[#actionable+1]=entry end
+      if entry.state=="short" then
+        needs[entry.id]=entry.need
+        local price=M.active.meter and R(M.marketPrice,entry.id)
+        if price then total,quoted=total+price*entry.need,quoted+1 end
+      end
+    end
+    if summary.short>0 then
+      local unpriced=summary.short-quoted
+      local estimate=quoted>0 and ("%.4fg auction subtotal"):format(total/10000) or "No cached auction estimates"
+      if quoted>0 and unpriced>0 then estimate=estimate.."    •    "..unpriced.." unpriced" end
+      rows[#rows+1]={M.active.meter and "Farm kit shortages" or "Kit shortages",estimate,M.active.meter and function()
+        v.frame:Hide()
+        M.routesOpen(needs)
+      end or nil,"Uses confirmed shortages in carried bags. Prices come from cached Auctionator quotes."}
+    elseif #entries>0 and #actionable==0 then
+      rows[#rows+1]={"Kit targets met","All kit items have reached their carried targets."}
+    elseif #entries==0 then
+      rows[#rows+1]={"No supplies in this kit","Add items in the Supply kit tab."}
+    end
+    table.sort(actionable,function(a,b)
+      if a.state~=b.state then return rank[a.state]<rank[b.state] end
+      local p,q=not not a.priority,not not b.priority
+      if p~=q then return p end
+      return a.id<b.id
+    end)
+    for _,entry in ipairs(actionable) do
+      local item=entry.id
+      local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,item)
+      local label=M.icon(icon)..(name or ("Item #"..item))
+      if entry.priority then label=label.."    •    |cffffd477Priority|r" end
+      local note=entry.state=="short" and ("Short %d    •    %d / %d carried"):format(entry.need,entry.count,entry.target.want)
+        or entry.state=="unknown" and ("Carried count unavailable    •    Target "..entry.target.want) or "Set a Bag Desk target"
+      local action
+      if entry.state=="short" then
+        action=function() v.frame:Hide(); M.supplyRunOpen(2,item,v.resume,"Kit restock") end
+      elseif M.active.home then
+        action=function() v.frame:Hide(); M.itemLocationSearch(tostring(item)) end
+      end
+      rows[#rows+1]={label,note,action,note.."\n"..(entry.state=="short" and "Click for Supply Run." or "Open Item Locations to review the target."),link=link}
+    end
+    top=top..("    •    %d short    •    %d ready    •    %d to check"):format(summary.short,summary.ready,summary.unknown+summary.untracked)
+    return rows,top,"Select a shortage for Supply Run. Counts use carried bags."
+  end
+
   local function build(v)
     local kitTab=v.tab==6
-    v.planner:SetShown(not kitTab)
-    v.refreshButton:SetShown(not kitTab)
+    local restock=v.tab==7
+    v.kitRestock:SetShown(kitTab)
+    v.planner:SetShown(not kitTab and not restock)
+    v.refreshButton:SetShown(not kitTab and not restock)
     v.kitInput:SetShown(kitTab)
     v.kitAdd:SetShown(kitTab)
     if kitTab then return kitRows(v) end
+    if restock then return restockRows(v) end
     local role=M.levelPath and M.levelPath.role or "Solo"
     local p=roles[id]
     local list={}
@@ -174,11 +252,12 @@ M.file("plan",function()
   function M.fieldGuide(tab)
     if not roles[id] then M.say("No field guide for this class."); return end
     if not view then
-      view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets","Encounters","Supply kit"},build)
+      view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets","Encounters","Supply kit","Kit restock"},build)
       view.planner=M.btn(view.frame,300,489,140,"Planner",function()
         view.frame:Hide()
         if view.tab==3 then M.dungeonLootOpen() else M.planOpen() end
       end)
+      view.kitRestock=M.btn(view.frame,331,13,126,"Restock kit",function() view.select(7) end)
       view.kitInput=M.entry(view.frame,280,489,199,512)
       local function addToKit()
         local item=M.itemInputID(view.kitInput:GetText() or "")
@@ -200,7 +279,7 @@ M.file("plan",function()
       events:RegisterEvent("BAG_UPDATE_DELAYED")
       events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
       events:SetScript("OnEvent",function(_,event,item)
-        if view.tab~=6 or not view.frame:IsVisible() then return end
+        if (view.tab~=6 and view.tab~=7) or not view.frame:IsVisible() then return end
         if event=="BAG_UPDATE_DELAYED" then view.refresh(); return end
         for _,saved in ipairs(kit) do
           if saved==item then view.refresh(); return end

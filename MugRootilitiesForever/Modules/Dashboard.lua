@@ -240,6 +240,7 @@ M.file("home",function()
       tool("plan","dungeonreview","Dungeon loot review","Compare gear and inspect current sources for an item.",M.dungeonLootOpen)
       tool("plan","dungeontargets","Dungeon loot targets","Open the Wishlist dungeon and boss views.",M.dungeonTargetsOpen)
       tool("plan","classkit","Class supply kit","Check carried class supplies and personal restock targets.",function() M.fieldGuide(6) end)
+      tool("plan","classrestock","Class kit restock","Review kit shortages, auction estimates and farm suggestions.",function() M.fieldGuide(7) end)
       if M.active.recipes then
         tool("meter","recipecheck","Recipe check","Compare profession materials and plan bag shortages.",function() M.workshopOpen(nil,5) end)
       end

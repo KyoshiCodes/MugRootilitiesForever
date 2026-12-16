@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.5.0 development package
+### 1.6.0 development package
+
+1. Put items with different Bag Desk targets in your Class Supply Kit. Include a priority shortage, a filled target and an item with no target. Open /mrf class restock and confirm the states. Move items between your bags and bank to verify the carried counts update.
+2. Compare the cached auction subtotal with Auctionator, including a material with no cached quote. Open a shortage in Supply Run and use Kit restock to return. Open Farm kit shortages and confirm unrelated Bag Desk goals are excluded.
+3. Open Readiness and check the kit summary and its restock action. Check both themes and repeat with Bag Desk or Session Meter disabled.
+
+### 1.5.0 live package
 
 1. With at least two mapped spots for an item, run /mrf drop sources ITEM. Right-click two spots on the same map. Check their selection marks and try choosing a spot on another map.
 2. Open Farm trip and compare nearest-first and selection order. Use Map batch to confirm the selected pins match the preview. Check both themes and reopen the farm trip after inspecting the map.
 3. Save the batch to a nearly full itinerary. Confirm the preview reports which stops fit and which were already saved. Save the overflow to a different itinerary. Verify both destinations and their stop order in Itinerary.
 
-### 1.4.0 live package
+### 1.4.0 regression checks
 
 1. Start Session Meter, loot a single creature, then run /mrf drop sources ITEM and open Farm spots. Verify the item and coordinates. Repeat in the same area, then a different area. Confirm the quantities update and points group by map cell.
 2. Open Show map and click a point for directions with Guide & Travel and Shortest Path enabled. Alt-click a row to save it, then inspect the active itinerary. Check both themes and a map with multiple clusters.

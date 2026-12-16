@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.4.0 is live with a verified 1.3.0 backup. Keep 1.5.0 separate until requested.
+1.5.0 is live with a verified 1.4.0 backup. Keep 1.6.0 separate until requested.
+
+1.6.0 adds /mrf class restock and the Kit restock tab in Class Field Guide. It reads existing kit entries, Bag Desk targets and bag counts. It ranks priority shortages first, reports a cached auction subtotal, and links to scoped Farm Routes or per-item Supply Run with a return path. Readiness uses the same counts. Verify live bags, optional adapters and both themes using TESTING.md.
 
 1.5.0 adds Farm trip to Drop Explorer. A transient, same-map selection of up to 12 recorded spots can be previewed in nearest-first or selection order, then added to a chosen itinerary. Capacity and duplicate detection use the same itinerary functions as Errand Planner. Saving consumes handled stops and retains overflow in the draft. See TESTING.md for the client map and navigation checks.
 

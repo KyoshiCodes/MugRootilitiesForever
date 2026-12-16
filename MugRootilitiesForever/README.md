@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.5.0 · WoW Forever · interface 16001**
+**1.6.0 · WoW Forever · interface 16001**
+
+### New in 1.6.0
+
+Open **/mrf class restock** to see which Class Supply Kit items are below their Bag Desk targets. The view shows carried shortages, cached Auctionator estimates, and items that need a target or a readable count. Click a shortage for Supply Run, or use **Farm kit shortages** to find saved farms for just those items. Readiness also shows the kit's status and opens the same restock view.
 
 ### New in 1.5.0
 

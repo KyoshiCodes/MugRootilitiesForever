@@ -5686,3 +5686,40 @@ tap("Save batch")
 assert(#trips[2]==1 and visible("Choose farm spots"))
 """)
 print("1.5.0 single-map farm drafts, route order, map preview, trip capacity and duplicate handling passed.")
+
+
+restock160=boot('class="HUNTER";MRFCharacter={classSupplyKit={101,102,103,104,105}}')
+restock160.execute(ui7+"""
+local counts={[101]=2,[102]=8,[104]=1,[105]=0,[200]=0}
+C_Item.GetItemCount=function(id,bank) assert(bank==false or bank==nil); return counts[id] end
+C_Item.GetItemInfo=function(id) return "Kit supply "..id,"item:"..id end
+for id,n in pairs({[101]=5,[102]=5,[103]=4,[105]=2,[200]=8}) do assert(M.setPackTarget(id,n)) end
+M.toggleShoppingPriority(101)
+M.marketPrice=function(id) return id==101 and 125 or nil end
+local function visible(text)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+cmd("class kit");tap("Restock kit")
+assert(visible("2 short") and visible("1 ready") and visible("2 to check"))
+assert(visible("0.0375g auction subtotal") and visible("1 unpriced"))
+assert(visible("Kit supply 101") and visible("Kit supply 103") and not visible("Kit supply 200") and not visible("Kit supply 102"))
+tap("Kit supply 101")
+assert(MRFPanelSupplyRun:IsShown() and visible("Short 3"))
+tap("Kit restock")
+assert(MRFPanelFieldGuide:IsShown() and visible("Farm kit shortages"))
+counts[101]=5;fire("BAG_UPDATE_DELAYED")
+assert(visible("1 short") and visible("2 ready") and visible("No cached auction estimates"))
+local farming
+M.routesOpen=function(needs) farming=needs end
+tap("Farm kit shortages")
+assert(farming[105]==2 and farming[101]==nil and farming[103]==nil and farming[200]==nil)
+assert(M.packManualTarget(101)==5 and M.shoppingPriority(101) and #MRFCharacter.classSupplyKit==5)
+cmd("readiness")
+assert(visible("Restock class kit") and visible("1 short    •    2 ready"))
+tap("Restock class kit")
+assert(MRFPanelFieldGuide:IsShown() and visible("Kit supply 105"))
+""")
+print("1.6.0 class kit restock, live shortages, partial quotes, scope, and sourcing handoffs passed.")

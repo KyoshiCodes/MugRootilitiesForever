@@ -38,7 +38,9 @@ M.file("home",function()
   end
 
   local function classKit()
-    return ("%d personal supply items    •    Open for carried counts and targets"):format(#(db.classSupplyKit or {}))
+    local status=M.classKitReadiness()
+    if not M.active.pack then return ("%d personal supply items"):format(status.total) end
+    return ("%d short    •    %d ready    •    %d to check"):format(status.short,status.ready,status.unknown+status.untracked)
   end
 
   local function trip()
@@ -102,6 +104,7 @@ M.file("home",function()
       end,function() M.errandsOpen(2,nil,true) end),
       entry("supplies","Bag Desk supplies","pack",supplies,manual("packOpen",7)),
       entry("classkit","Class supply kit","plan",classKit,manual("fieldGuide",6)),
+      entry("classrestock","Restock class kit","plan",classKit,manual("fieldGuide",7),"pack"),
       entry("itinerary","Active trip tasks","travel",trip,manual("tripTasksOpen")),
       entry("training","Ability training","plan",function()
         return M.levelPath and M.levelPath.title or "Review class training recommendations"

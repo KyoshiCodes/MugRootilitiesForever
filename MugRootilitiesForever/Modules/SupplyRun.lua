@@ -4,7 +4,7 @@ M.file("pack",function()
   local char=MRFCharacter
   char.supplyRun=char.supplyRun or {catalog={}}
   local catalog=char.supplyRun.catalog
-  local view,selected,merchantOpen,confirmedDelete,returnToItem
+  local view,selected,merchantOpen,confirmedDelete,returnToItem,returnLabel
   local maxOffers,maxVendors=200,24
   local marker,markedButton,markedPage,markerUntil
   local defaultPageSize=10
@@ -244,7 +244,7 @@ M.file("pack",function()
     local short,unknown=M.packShortages()
     local current=v.tab<=3 and currentOffers() or {}
     local rows={}
-    v.back:SetText(v.tab==2 and returnToItem and "Item locations" or "Bag Desk")
+    v.back:SetText(v.tab==2 and returnToItem and returnLabel or "Bag Desk")
     if v.tab==1 then
       for _,row in ipairs(M.supplyPlan(short,current)) do
         local title,link=item(row.id)
@@ -317,9 +317,9 @@ M.file("pack",function()
     end
   end
 
-  function M.supplyRunOpen(tab,id,onReturn)
+  function M.supplyRunOpen(tab,id,onReturn,backLabel)
     if id then selected=id end
-    returnToItem=onReturn
+    returnToItem,returnLabel=onReturn,backLabel or "Item locations"
     if not view then
       view=M.sheet("SupplyRun","MRF   /   Supply Run",{"Checklist","Item sources","Merchant","Catalog"},build)
       view.back=M.btn(view.frame,277,489,100,"Bag Desk",function()
