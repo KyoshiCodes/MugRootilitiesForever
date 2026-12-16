@@ -53,13 +53,15 @@ M.file("receipt",function()
   end
 
   local function eligible(entries,targets)
-    local pinned,other={},{}
+    local priority,pinned,other={},{},{}
     for _,entry in ipairs(entries) do
-      if dungeonTarget(entry.id) then pinned[#pinned+1]=entry
+      if entry.priority then priority[#priority+1]=entry
+      elseif dungeonTarget(entry.id) then pinned[#pinned+1]=entry
       elseif not db.goalsOnly or targets[entry.id] then other[#other+1]=entry end
     end
-    for _,entry in ipairs(other) do pinned[#pinned+1]=entry end
-    return pinned
+    for _,entry in ipairs(pinned) do priority[#priority+1]=entry end
+    for _,entry in ipairs(other) do priority[#priority+1]=entry end
+    return priority
   end
 
   local function paintReceipt(targets)
@@ -73,12 +75,14 @@ M.file("receipt",function()
       row.button:SetShown(i<=count)
       row.entry=entry
       if entry then
-        row.title:SetText(label(entry.id).."    +"..entry.n)
+        local mark=entry.priority and "|cffffd477★|r  " or ""
+        row.title:SetText(mark..label(entry.id).."    +"..entry.n)
         local target=targets[entry.id]
         local note,fraction=entry.zone,nil
         if target then note,fraction=progress(entry.id,target.want) end
         local wish=dungeonTarget(entry.id)
         if wish then note="Dungeon target    •    "..(target and note or wish.zone) end
+        if entry.priority then note="Priority pickup    •    "..note end
         row.note:SetText(note)
         row.fill:SetShown(fraction and fraction>0 or false)
         if fraction and fraction>0 then row.fill:SetWidth(294*fraction) end
@@ -178,16 +182,19 @@ M.file("receipt",function()
     local id,n,link=M.personalLoot(text)
     if not id or not rememberLine(line) then return end
     local zone=R(GetRealZoneText or GetZoneText) or "Unknown zone"
+    local wish=dungeonTarget(id)
+    local priority=wish and wish.dungeonPriority
     local tracked=M.recordDungeonPickup and M.recordDungeonPickup(id,n,zone,link)
     for _,entry in ipairs(pending) do
       if entry.id==id and entry.link==link then
         entry.n=entry.n+n
         entry.tracked=entry.tracked or tracked
+        entry.priority=entry.priority or priority
         return
       end
     end
     if #pending>=limit then table.remove(pending,1) end
-    pending[#pending+1]={id=id,n=n,link=link,zone=zone,tracked=tracked,
+    pending[#pending+1]={id=id,n=n,link=link,zone=zone,tracked=tracked,priority=priority,
       when=R(date,"%H:%M") or "Recent"}
     if scheduled then return end
     scheduled=true
@@ -205,7 +212,9 @@ M.file("receipt",function()
         local wish=dungeonTarget(entry.id)
         local note=target and progress(entry.id,target.want) or "No Bag Desk target"
         if wish then note="Dungeon target    •    "..(target and note or wish.zone) end
-        rows[#rows+1]={label(entry.id).."    +"..entry.n,entry.when.."    •    "..entry.zone.."    •    "..note,
+        if entry.priority then note="Priority pickup    •    "..note end
+        local mark=entry.priority and "|cffffd477★|r  " or ""
+        rows[#rows+1]={mark..label(entry.id).."    +"..entry.n,entry.when.."    •    "..entry.zone.."    •    "..note,
           function(mouse)
             if mouse=="RightButton" and entry.tracked then
               v.frame:Hide(); M.dungeonTargetsOpen(4,entry.id)

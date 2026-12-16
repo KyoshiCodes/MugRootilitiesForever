@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**1.8.0 · WoW Forever · interface 16001**
+**1.9.0 · WoW Forever · interface 16001**
+
+### New in 1.9.0
+
+Toggle **/mrf hud dungeon** to preview up to two priority loot targets from your current instance in the compact Field Dock. Click an item for Loot Review or the header for the full shortlist. Priority pickups appear first in the Loot Receipt HUD, and saved dungeon pickup history records whether an item was marked when you received it.
 
 ### New in 1.8.0
 

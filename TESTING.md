@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 1.8.0 development package
+### 1.9.0 development package
+
+1. Mark three loot targets in one instance and one in another. Enable /mrf hud dungeon inside the first instance. Check the total, the two-item preview, the header shortcut, and the item click. Leave the instance or enter combat and verify the preview folds away.
+2. Enable Loot Receipt and receive a priority target and an ordinary target. Confirm the marked item ranks first in the receipt. Clear its priority, then check that the saved Pickups row still shows the original mark.
+3. Check both themes with watched quests and the action queue visible. Confirm the dock height follows the visible previews. Check that an owned priority item leaves the dungeon preview after bags refresh.
+
+### 1.8.0 live package
 
 1. Save loot targets for two different dungeons. Alt-click one target or choose Mark priority in Loot Review. Open /mrf dungeon priority and verify marked targets from the current instance appear first.
 2. Try Show owned, complete a marked item, reopen it, and clear its priority. Verify completion and priority persist across reloads. Check both themes and make sure the Loot Review item tooltip still opens.
 3. Change the saved journal source of a priority target and confirm its mark follows the item. Check the priority count in Readiness → Dungeons, including a marked target with an unavailable carried count.
 
-### 1.7.0 live package
+### 1.7.0 regression checks
 
 1. Set two Class Supply Kit shortages and one unrelated priority goal. With the bank closed, open Kit restock and Bank pick. Open the bank and confirm only kit shortages appear. Check a split stack and a locked stack.
 2. Click a stack to check the slot outline in the native bank or ElvUI. Shift-click to keep the list open and withdraw some items manually. Verify the pick quantities and return to Kit restock.

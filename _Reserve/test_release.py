@@ -5830,3 +5830,64 @@ alt=true;tap("Remote Cloak");alt=false
 assert(not visible("Remote Cloak") and not M.dungeonTarget(452).dungeonPriority)
 """)
 print("1.8.0 dungeon priority filters, instance ordering, completion, source updates, and Loot Review controls passed.")
+
+
+dungeon190=boot('MRFCharacter={receipt={hud=true,goalsOnly=true,seconds=6}}')
+dungeon190.execute(ui7+"""
+local zone,kind,combat="Preview Keep","party",false
+function GetInstanceInfo() return zone,kind end
+function GetRealZoneText() return zone end
+function InCombatLockdown() return combat end
+local counts={[451]=0,[452]=0,[453]=1,[454]=0,[455]=0,[456]=0}
+local names={[451]="Amber Ring",[452]="Bronze Cloak",[453]="Carried Boots",[454]="Ordinary Bracer",[455]="Far Mantle",[456]="Copper Gloves"}
+C_Item.GetItemCount=function(id) return counts[id] end
+C_Item.GetItemInfo=function(id) return names[id],"item:"..id,nil,nil,nil,nil,nil,nil,nil,123 end
+M.rewardComparison=function() end
+for id,name in pairs(names) do
+ assert(M.addWish(id,"Boss Fixture",id==455 and "Elsewhere" or zone,"Dungeon Journal"))
+ if id~=454 then M.toggleDungeonPriority(id) end
+end
+local function visible(text,within)
+ for i,frame in ipairs(frames) do
+  local value=rawget(frame,"text")
+  local parent=frame
+  while within and type(parent)=="table" and parent~=within do parent=rawget(parent,"parent") end
+  if (not within or parent==within) and frame:IsVisible() and type(value)=="string" and value:find(text,1,true) then return frame,i end
+ end
+end
+fire("PLAYER_LOGIN");cmd("hud compact")
+assert(MRFFieldDock.height==186 and not visible("Priority loot here",MRFFieldDock))
+cmd("hud dungeon")
+assert(MRFFieldDock.height==262)
+assert(visible("Priority loot here    •    3",MRFFieldDock) and visible("Amber Ring",MRFFieldDock) and visible("Bronze Cloak",MRFFieldDock))
+assert(not visible("Copper Gloves",MRFFieldDock) and not visible("Far Mantle",MRFFieldDock))
+local dockPanel=visible("Amber Ring",MRFFieldDock).parent
+tap("Amber Ring")
+assert(MRFPanelDungeonLoot:IsShown())
+MRFPanelDungeonLoot:Hide()
+combat=true;fire("PLAYER_REGEN_DISABLED")
+assert(MRFFieldDock.height==32)
+combat=false;fire("PLAYER_REGEN_ENABLED")
+assert(MRFFieldDock.height==262)
+kind=nil;dockPanel.scripts.OnUpdate(dockPanel,2)
+assert(MRFFieldDock.height==186 and not visible("Priority loot here",MRFFieldDock))
+kind="party";counts[451]=1;dockPanel.scripts.OnUpdate(dockPanel,2)
+assert(visible("Priority loot here    •    2",MRFFieldDock) and visible("Copper Gloves",MRFFieldDock))
+tap("Priority loot here");assert(MRFPanelDungeonTargets:IsShown())
+MRFPanelDungeonTargets:Hide()
+local flush
+C_Timer.After=function(delay,fn) if delay==.2 then flush=fn end end
+fire("CHAT_MSG_LOOT","You receive loot: |Hitem:454|h[Ordinary]|h.")
+fire("CHAT_MSG_LOOT","You receive loot: |Hitem:451|h[Priority]|h.")
+assert(flush);flush()
+local receipt=MRFLootReceipt
+local _,first=visible("Amber Ring",receipt)
+local _,second=visible("Ordinary Bracer",receipt)
+assert(first and second and first<second and visible("Priority pickup",receipt))
+M.toggleDungeonPriority(451)
+cmd("dungeon pickups 451")
+assert(visible("Priority at pickup",MRFPanelDungeonTargets))
+assert(MRFCharacter.dungeonPickupHistory[1].priority)
+assert(not M.dungeonTarget(451).done)
+""")
+print("1.9.0 contextual loot dock, live counts, priority receipts and retained pickup marks passed.")

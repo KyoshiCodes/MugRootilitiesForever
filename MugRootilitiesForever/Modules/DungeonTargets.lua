@@ -24,6 +24,7 @@ M.file("plan",function()
     db.dungeonPickupHistory=db.dungeonPickupHistory or {}
     local list=db.dungeonPickupHistory
     table.insert(list,1,{id=id,quantity=quantity,where=where,source=wish.zone,sourceDetail=wish.detail,link=link,
+      priority=wish.dungeonPriority and not wish.done or nil,
       when=R(date,"%Y-%m-%d %H:%M") or "Recent"})
     if #list>historyLimit then table.remove(list) end
     if view and view.frame:IsVisible() and view.tab==4 and (not pickupID or pickupID==id) then view.refresh() end
@@ -94,6 +95,27 @@ M.file("plan",function()
   local function itemData(entry)
     local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.id)
     entry.name,entry.link,entry.icon=name or ("Item #"..entry.id),link,icon
+  end
+
+  function M.dungeonPriorityPreview(limit)
+    local current=instance()
+    local preview,total={},0
+    if not current or not M.active.home then return preview,total end
+    local list=targets(current)
+    for _,entry in ipairs(list) do
+      if entry.here and entry.wish.dungeonPriority and entry.rank<3 then
+        total=total+1
+        itemData(entry)
+        preview[#preview+1]=entry
+      end
+    end
+    table.sort(preview,function(a,b)
+      if a.rank~=b.rank then return a.rank<b.rank end
+      if a.name~=b.name then return a.name<b.name end
+      return a.id<b.id
+    end)
+    for i=#preview,limit+1,-1 do preview[i]=nil end
+    return preview,total
   end
 
   local function evaluate(entry,priority,kind)
@@ -213,7 +235,9 @@ M.file("plan",function()
         local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,record.id)
         local source=record.source..(record.sourceDetail and ("    •    "..record.sourceDetail) or "")
         local location=record.when.."    •    Received in "..record.where
-        rows[#rows+1]={M.icon(icon)..(name or ("Item #"..record.id)).."    +"..record.quantity,location,function(mouse)
+        local mark=record.priority and "|cffffd477★|r  " or ""
+        if record.priority then location=location.."    •    Priority at pickup" end
+        rows[#rows+1]={M.icon(icon)..mark..(name or ("Item #"..record.id)).."    +"..record.quantity,location,function(mouse)
           if mouse=="RightButton" then pickupID=record.id; view.select(4)
           else review(record.id) end
         end,location.."\nWishlist source at pickup    •    "..source,link=record.link or link}

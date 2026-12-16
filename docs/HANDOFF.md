@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-1.7.0 is live with a verified 1.6.0 backup. Keep 1.8.0 separate until requested.
+1.8.0 is live with a verified 1.7.0 backup. Keep 1.9.0 separate until requested.
+
+1.9.0 adds an opt-in dungeon priority preview to the compact dock. It shows up to two needed or unread-count targets in the current instance, with a link to Loot Review and the full shortlist. The existing combat-folding rules still apply. Loot Receipt ranks priority pickups first, and retained pickup records capture the mark at receipt time. See TESTING.md for both themes and live bag updates.
 
 1.8.0 adds a Priority tab to Dungeon Targets, reachable through /mrf dungeon priority or Readiness. Alt-click a target or use the Loot Review button to toggle its mark. The boolean lives on the existing Wishlist item and follows it when the journal source is updated. Completed targets stay on the Completed tab until reopened. The priority view places current-instance targets first. See TESTING.md for the in-game checklist.
 

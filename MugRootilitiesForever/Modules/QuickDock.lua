@@ -35,8 +35,8 @@ function M.compactDock(parent,db)
     return 1
   end
   local function tool(p,i) return tools[db.slots[p][i] or defaults[p][i]] end
-  local auto,watchHeader,queueButton
-  local watchRows,queueRows={},{}
+  local auto,watchHeader,queueButton,dungeonHeader
+  local watchRows,queueRows,dungeonRows={},{},{}
   local function drawWatch()
     local height=154
     local watched=db.watchQuests and M.active.quests and M.questWatchSnapshot()
@@ -75,6 +75,26 @@ function M.compactDock(parent,db)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT",8,-(height-4))
         button:SetText(M.icon(action.icon,14)..action.title)
+        height=height+24
+      end
+    end
+    local dungeon,total={},0
+    if db.dungeonLoot and M.active.plan and M.active.home then dungeon,total=M.dungeonPriorityPreview(2) end
+    dungeonHeader:SetShown(total>0)
+    if total>0 then
+      dungeonHeader:ClearAllPoints()
+      dungeonHeader:SetPoint("TOPLEFT",8,-(height-4))
+      dungeonHeader:SetText(("Priority loot here    •    %d"):format(total))
+      height=height+28
+    end
+    for i,button in ipairs(dungeonRows) do
+      local target=dungeon[i]
+      button.target=target
+      button:SetShown(target~=nil)
+      if target then
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT",8,-(height-4))
+        button:SetText(M.icon(target.icon,14)..target.name)
         height=height+24
       end
     end
@@ -176,6 +196,34 @@ function M.compactDock(parent,db)
     end)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)
   end
+  dungeonHeader=M.btn(panel,8,150,294,"Priority loot here",function()
+    if not R(InCombatLockdown) and M.active.plan and M.active.home then
+      if db.collapse then M.dock() end
+      M.dungeonTargetsOpen(7)
+    end
+  end)
+  dungeonHeader:Hide()
+  for i=1,2 do
+    local button=M.btn(panel,8,150,294,"",function(self)
+      local target=self.target
+      if not target or R(InCombatLockdown) or not M.active.plan then return end
+      if db.collapse then M.dock() end
+      M.dungeonLootOpen(target.id)
+    end)
+    button:SetHeight(22)
+    button:Hide()
+    button:SetScript("OnEnter",function(self)
+      local target=self.target
+      if not target then return end
+      GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+      if target.link then GameTooltip:SetHyperlink(target.link) else GameTooltip:SetText(target.name) end
+      GameTooltip:AddLine(target.wish.detail or "Journal source",1,.85,.4,true)
+      GameTooltip:AddLine(target.state.."    •    Click for Loot Review.",1,1,1,true)
+      GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    dungeonRows[i]=button
+  end
   local elapsed=0
   panel:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt
@@ -210,6 +258,13 @@ function M.compactDock(parent,db)
         "Preview up to two unfinished actions from enabled tools.",function()
           db.queuePreview=not db.queuePreview or nil
           if db.queuePreview then db.showQueue=true end
+          draw()
+        end}
+    end
+    if M.active.plan and M.active.home then
+      rows[#rows+1]={db.dungeonLoot and "Dungeon priority preview    •    On" or "Dungeon priority preview    •    Off",
+        "Show up to two priority loot targets in the current instance.",function()
+          db.dungeonLoot=not db.dungeonLoot or nil
           draw()
         end}
     end

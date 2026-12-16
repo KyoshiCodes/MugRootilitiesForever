@@ -144,6 +144,9 @@ M.file("hud",function()
     elseif arg=="watch" and M.active.quests then
       db.watchQuests=not db.watchQuests or nil
       if db.watchQuests then db.compact,db.open,db.hidden=true,true,false end
+    elseif arg=="dungeon" and M.active.plan and M.active.home then
+      db.dungeonLoot=not db.dungeonLoot or nil
+      if db.dungeonLoot then db.compact,db.open,db.hidden=true,true,false end
     elseif (arg=="queue" or arg=="queue preview") and M.active.home then
       if arg=="queue preview" then
         db.queuePreview=not db.queuePreview or nil
