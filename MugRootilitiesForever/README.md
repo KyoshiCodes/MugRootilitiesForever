@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.94.0 · WoW Forever · interface 16001**
+**0.95.0 · WoW Forever · interface 16001**
+
+### New in 0.95.0
+
+Open **/mrf class kit** or the **Supply kit** tab in Class Field Guide. Add up to 12 items per character by ID or pasted link. Each row shows how many you carry and any Bag Desk target or shortage. Click an item for its locations, Shift-click to toggle shopping priority, and right-click to remove it from the kit. Its Bag Desk target and priority stay saved.
 
 ### New in 0.94.0
 

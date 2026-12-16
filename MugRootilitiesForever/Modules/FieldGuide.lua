@@ -31,7 +31,45 @@ M.file("plan",function()
     ["Lower Blackrock Spire"]="lbrs",["Upper Blackrock Spire"]="ubrs",["Scholomance"]="scholo"
   }
   local view
+  local kit=MRFCharacter.classSupplyKit or {}
+  MRFCharacter.classSupplyKit=kit
+  local kitLimit=12
+
+  local function kitRows(v)
+    local rows={}
+    local goals=M.active.pack and M.packTargets() or {}
+    local countItem=C_Item and C_Item.GetItemCount or GetItemCount
+    for index,item in ipairs(kit) do
+      local name,link,_,_,_,_,_,_,_,icon=R(C_Item and C_Item.GetItemInfo or GetItemInfo,item)
+      local count=R(countItem,item,false)
+      local target=goals[item]
+      local note=count~=nil and (count.." carried") or "Carried count unavailable"
+      if target then
+        note=note.."    •    Target "..target.want
+        if count~=nil then
+          note=note.."    •    "..(count<target.want and ("Short "..(target.want-count)) or "Ready")
+        end
+      end
+      local priority=M.active.pack and M.shoppingPriority(item)
+      rows[#rows+1]={M.icon(icon)..(name or ("Item #"..item))..(priority and "    •    |cffffd477Priority|r" or ""),note,function(mouse)
+        if mouse=="RightButton" then table.remove(kit,index)
+        elseif M.active.pack and R(IsShiftKeyDown) then M.toggleShoppingPriority(item)
+        elseif M.active.home then v.frame:Hide(); M.itemLocationSearch(tostring(item)) end
+      end,"Click for Item Locations. Shift-click for priority. Right-click to remove from the kit.",link=link,
+        progress=target and count and math.min(1,count/target.want)}
+    end
+    if #rows==0 then rows[1]={"No supplies in this kit","Paste an item link or enter an item ID to add it."} end
+    return rows,M.classBadge(id,name).."    •    Supply kit    •    "..#kit.." / "..kitLimit,
+      "Targets come from Bag Desk. Removing a kit item preserves its target and priority."
+  end
+
   local function build(v)
+    local kitTab=v.tab==6
+    v.planner:SetShown(not kitTab)
+    v.refreshButton:SetShown(not kitTab)
+    v.kitInput:SetShown(kitTab)
+    v.kitAdd:SetShown(kitTab)
+    if kitTab then return kitRows(v) end
     local role=M.levelPath and M.levelPath.role or "Solo"
     local p=roles[id]
     local list={}
@@ -136,10 +174,37 @@ M.file("plan",function()
   function M.fieldGuide(tab)
     if not roles[id] then M.say("No field guide for this class."); return end
     if not view then
-      view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets","Encounters"},build)
+      view=M.sheet("FieldGuide","MRF   /   Class field guide",{"Rotation","Supplies","Dungeons","Pets","Encounters","Supply kit"},build)
       view.planner=M.btn(view.frame,300,489,140,"Planner",function()
         view.frame:Hide()
         if view.tab==3 then M.dungeonLootOpen() else M.planOpen() end
+      end)
+      view.kitInput=M.entry(view.frame,280,489,199,512)
+      local function addToKit()
+        local item=M.itemInputID(view.kitInput:GetText() or "")
+        if not item or item<1 or item>99999999 then M.say("Enter an item ID or paste a WoW item link."); return end
+        for _,saved in ipairs(kit) do
+          if saved==item then M.say("This item is already in your supply kit."); return end
+        end
+        if #kit>=kitLimit then M.say("Remove a kit item to make space."); return end
+        kit[#kit+1]=item
+        R(C_Item and C_Item.RequestLoadItemDataByID,item)
+        view.kitInput:SetText("")
+        view.kitInput:ClearFocus()
+        view.page=math.ceil(#kit/7)
+        view.refresh()
+      end
+      view.kitInput:SetScript("OnEnterPressed",addToKit)
+      view.kitAdd=M.btn(view.frame,488,489,101,"Add item",addToKit)
+      local events=CreateFrame("Frame")
+      events:RegisterEvent("BAG_UPDATE_DELAYED")
+      events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+      events:SetScript("OnEvent",function(_,event,item)
+        if view.tab~=6 or not view.frame:IsVisible() then return end
+        if event=="BAG_UPDATE_DELAYED" then view.refresh(); return end
+        for _,saved in ipairs(kit) do
+          if saved==item then view.refresh(); return end
+        end
       end)
       view.refreshButton=M.btn(view.frame,450,489,140,"Refresh",function()
         if view.tab==3 then view.frame:Hide(); M.dungeonTargetsOpen() else view.refresh() end

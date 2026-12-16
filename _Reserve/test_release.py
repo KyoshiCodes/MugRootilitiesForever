@@ -4999,3 +4999,41 @@ assert(shown(panel,"No active demon") and shown(panel,"Soulstones") and not show
 withoutPack94=boot('class="WARLOCK";MRFCharacter={enabled={pack=false,home=false}}')
 withoutPack94.execute('M.planOpen(4);assert(MRFPanelPlanner:IsShown() and #M.warlockSupplies()==3)')
 print("0.94.0 Warlock demon status, stone ranks, shard targets, action refresh and optional modules passed.")
+
+
+kit95=boot('class="MAGE";MRFCharacter={classSupplyKit={950}}')
+kit95.execute(ui7+"""
+local count=2
+function IsShiftKeyDown() return shift95==true end
+C_Item.GetItemCount=function(id) return id==950 and count or 0 end
+C_Item.GetItemInfo=function(id) return "Kit item "..id,"item:"..id end
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+assert(M.setPackTarget(950,5))
+cmd("class kit")
+local panel=MRFPanelFieldGuide
+assert(shown(panel,"Kit item 950") and shown(panel,"Short 3"))
+count=5;fire("BAG_UPDATE_DELAYED");assert(shown(panel,"Ready"))
+local input
+for _,f in ipairs(frames) do if f.parent==panel and f.kind=="EditBox" then input=f end end
+input:SetText("|Hitem:951:0|h[Second]|h");tap("Add item")
+assert(#MRFCharacter.classSupplyKit==2)
+input:SetText("951");input.scripts.OnEnterPressed(input);assert(#MRFCharacter.classSupplyKit==2)
+shift95=true;tap("Kit item 950");shift95=false
+assert(M.shoppingPriority(950))
+tap("Kit item 950","RightButton")
+assert(M.packManualTarget(950)==5 and M.shoppingPriority(950) and #MRFCharacter.classSupplyKit==1)
+tap("Kit item 951");assert(shown(MRFPanelHub,"Item locations"))
+cmd("guide");assert(shown(panel,"Preparation") and not input:IsVisible())
+""")
+print("0.95.0 class supply kit tracking, counts, Bag Desk integration and navigation passed.")

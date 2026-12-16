@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.93.0 is live with a verified 0.92.0 backup. Keep 0.94.0 separate until requested.
+0.94.0 is live with a verified 0.93.0 backup. Keep 0.95.0 separate until requested.
+
+0.95.0 adds /mrf class kit and the Supply kit tab in Class Field Guide. Each character can keep up to 12 item IDs. The kit reads carried counts and Bag Desk targets, opens Item Locations, and shares shopping priority. Removing an item removes only the kit entry. Verify in-game counts and themes using TESTING.md.
 
 0.94.0 adds active demon status and visible pet action settings to Warlock Pet care. The Planner and Field Guide share carried counts for Soul Shards, Healthstones and Soulstones. The shard shortage follows the Bag Desk target when available. Click a supply in Pet care to open Item Locations. Verify live demon changes and both themes using TESTING.md.
 

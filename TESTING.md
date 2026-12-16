@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.94.0 development package
+### 0.95.0 development package
+
+1. Open /mrf class kit, add an item by ID and another by link, and check duplicate handling. Move items between bags and bank and verify carried counts update.
+2. Give an item a Bag Desk target and confirm its shortage and progress in the kit. Click through to Item Locations, toggle its priority with Shift-click, and remove it from the kit. Check the Bag Desk target and priority.
+3. Reload and confirm the kit is retained for the character. Open the standard Supplies and Dungeon tabs and check the layout in both themes.
+
+### 0.94.0 live package
 
 1. On a Warlock, open Class Planner → Pet care with and without an active demon. Confirm the demon name, family, health and level. Toggle autocast on the pet bar and verify the panel updates.
 2. Carry Soul Shards, Healthstones of different ranks, and a Soulstone. Check the counts, set a Bag Desk shard goal, and verify the shortage and Item Locations shortcut. Move stones to the bank and verify the carried counts update.
 3. Check Field Guide → Supplies and Pets. Verify optional module behavior and Hunter Pet care after switching characters. Check both themes.
 
-### 0.93.0 live package
+### 0.93.0 regression checks
 
 1. On a hunter with an active pet, carry compatible food of two levels and an incompatible item. Open Class Planner → Pet care. Check the total, full-benefit count, and reserve cycle. Move food in or out and verify the counts update.
 2. Swap pets, level a pet, and enter or leave combat. Verify the reserve updates when readable and explains when a pet, bags, or compatibility data are unavailable.
