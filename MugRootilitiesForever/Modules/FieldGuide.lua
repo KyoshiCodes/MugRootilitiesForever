@@ -73,6 +73,10 @@ M.file("plan",function()
           local title,note=M.hunterFoodReserve()
           row(title,note,link(function() M.planOpen(4) end))
         end
+      elseif id=="WARLOCK" and M.warlockSupplies then
+        for _,supply in ipairs(M.warlockSupplies()) do
+          row(M.icon(supply.icon)..supply.title,supply.note,link(function() M.planOpen(4) end))
+        end
       end
       if M.active.meter then row("Shopping list","Compare known shortages with cached Auctionator prices.",link(M.economyOpen)) end
       footer="Counts cover only the suggested potion tier for your level. Check item restrictions."
@@ -119,7 +123,7 @@ M.file("plan",function()
           if M.active.hunter then row("Hunter tools","Pet training and beast locations.",link(function() M.action("hunter") end)) end
         else
           row("Demon selection","Check Voidwalker for solo threat or Felhunter for Spell Lock. Coordinate with the group.")
-          row("Shard reserve","Check soul shards for resummoning and group utility before entering.")
+          row("Demon and stone checks","Review your demon, carried supplies and pet actions.",link(function() M.planOpen(4) end))
         end
         for i=1,10 do
           local action,icon,_,active,auto,enabled=R(GetPetActionInfo,i)

@@ -35,9 +35,82 @@ M.file("plan",function()
     return title,note,foods
   end
 
+  local function petStatus(fallback)
+    local hp,max=read(UnitHealth,"pet"),read(UnitHealthMax,"pet")
+    local lv=read(UnitLevel,"pet")
+    local state=read(UnitIsDead,"pet") and (id=="WARLOCK" and "Resummon your demon" or "Revive your pet") or
+      hp and max and max>0 and ("Health "..math.floor(hp*100/max).."%") or "Health unknown"
+    local title=(read(UnitName,"pet") or fallback).."    •    "..(read(UnitCreatureFamily,"pet") or "Companion")
+    if lv and lv>0 then
+      title=title.."    •    Lv "..lv
+      if id=="HUNTER" and lv<UnitLevel("player") then state=state.."    •    Below your level. Bring it along for XP." end
+    end
+    return title,state
+  end
+
+  local healthstones={5512,19004,19005,5511,19006,19007,5509,19008,19009,5510,19010,19011,9421,19012,19013,22103,22104,22105}
+  local soulstones={5232,16892,16893,16895,16896,22116}
+
+  local function carriedSupply(name,ids)
+    local countItem=C_Item and C_Item.GetItemCount or GetItemCount
+    local total,unknown,found=0,false,nil
+    for _,item in ipairs(ids) do
+      local count=read(countItem,item,false)
+      if type(count)~="number" or count<0 then unknown=true
+      elseif count>0 then total=total+count; found=item end
+    end
+    local note=unknown and (total>0 and (total.." confirmed    •    Some counts unavailable") or "Carried count unavailable")
+        or total.." carried"
+    local _,_,_,_,_,_,_,_,_,icon=read(C_Item and C_Item.GetItemInfo or GetItemInfo,found or ids[1])
+    return {title=name,note=note,item=found,icon=icon,total=not unknown and total or nil}
+  end
+
+  function M.warlockSupplies()
+    local shard=carriedSupply("Soul shards",{6265})
+    shard.item=6265
+    local target=M.active.pack and M.packTargets()[6265]
+    if target then
+      shard.note=shard.note.."    •    Target "..target.want
+      if shard.total then
+        shard.note=shard.note.."    •    "..(shard.total<target.want and ("Short "..(target.want-shard.total)) or "Ready")
+      end
+    end
+    return {shard,carriedSupply("Healthstones",healthstones),carriedSupply("Soulstones",soulstones)}
+  end
+
+  local function itemLocation(item)
+    if item and M.active.home and M.itemLocationSearch then
+      return function() view.frame:Hide(); M.itemLocationSearch(tostring(item)) end
+    end
+  end
+
+  local function demon(list)
+    if read(UnitExists,"pet") then
+      local title,note=petStatus("Demon")
+      add(list,132221,title,note)
+    else
+      add(list,132221,"No active demon","Check your summon and intended group role.")
+    end
+    for _,row in ipairs(M.warlockSupplies()) do add(list,row.icon,row.title,row.note,itemLocation(row.item)) end
+    if not read(UnitExists,"pet") then return end
+    for slot=1,10 do
+      local action,icon,isToken,_,auto,enabled=read(GetPetActionInfo,slot)
+      if type(action)=="string" and action~="" and not isToken then
+        local status="Autocast state unavailable"
+        if auto==false or auto==0 then status="Manual action"
+        elseif auto==true or auto==1 then
+          if enabled==true or enabled==1 then status="Autocast on"
+          elseif enabled==false or enabled==0 then status="Autocast off" end
+        end
+        add(list,icon,action,status.."    •    Pet bar slot "..slot)
+      end
+    end
+  end
+
   local function pet(list)
+    if id=="WARLOCK" then demon(list); return end
     if id~="HUNTER" then
-      add(list,132161,"Hunter companion","Switch to a hunter to review food and Growl."); return
+      add(list,132161,"Pet preparation","Hunter food and Warlock demon checks appear on their respective classes."); return
     end
     local care=M.active.hunter and M.hunter.care
     local reserve,note,foods=M.hunterFoodReserve()
@@ -47,12 +120,8 @@ M.file("plan",function()
     if not read(UnitExists,"pet") then
       add(list,132161,"No active pet","Call a pet to check its status and food.")
     else
-      local hp,max=read(UnitHealth,"pet"),read(UnitHealthMax,"pet")
-      local lv=read(UnitLevel,"pet") or 0
-      local state=read(UnitIsDead,"pet") and "Revive your pet" or
-        hp and max and max>0 and ("Health "..math.floor(hp*100/max).."%") or "Health unknown"
-      add(list,132161,(read(UnitName,"pet") or "Pet").."   •   "..(read(UnitCreatureFamily,"pet") or "Companion").."   •   Lv "..lv,
-        state..(lv<UnitLevel("player") and "   •   Below your level. Bring it along for XP." or ""))
+      local title,state=petStatus("Pet")
+      add(list,132161,title,state)
       if care then
         local h=read(care.happiness)
         local g=read(care.growlAuto)
@@ -61,11 +130,7 @@ M.file("plan",function()
         add(list,132162,"Last happiness   •   "..(({"Unhappy","Content","Happy"})[h] or "Unknown"),
           foods and #foods>0 and "Compatible food in bags, best fit first." or "Check diet and food level.")
         for _,food in ipairs(foods or {}) do
-          local click
-          if M.active.home and M.itemLocationSearch then
-            click=function() view.frame:Hide(); M.itemLocationSearch(tostring(food.id)) end
-          end
-          add(list,food.icon,food.name.."   ×"..food.count,food.full and "Full feeding benefit" or "Lower feeding benefit",click)
+          add(list,food.icon,food.name.."   ×"..food.count,food.full and "Full feeding benefit" or "Lower feeding benefit",itemLocation(food.id))
         end
       end
     end
@@ -178,7 +243,8 @@ M.file("plan",function()
       equipment(list); help="Low durability and empty slots first, then lower item levels. Check class and set bonuses."
     elseif v.tab==4 then
       pet(list)
-      if id=="HUNTER" then help="Click the reserve to change the minimum. Click a food for item locations." end
+      if id=="HUNTER" then help="Click the reserve to change the minimum. Click a food for item locations."
+      elseif id=="WARLOCK" then help="Click a supply to check item locations. Review pet actions on your pet bar." end
     else
       local free,low=M.supplies()
       local xp,max=read(UnitXP,"player"),read(UnitXPMax,"player")
@@ -241,10 +307,10 @@ M.file("plan",function()
           if view.frame:IsShown() and (view.tab==2 or view.tab==1) then cached=nil; view.refresh() end
         end)
       end)
-      if id=="HUNTER" then
+      if id=="HUNTER" or id=="WARLOCK" then
         local events=CreateFrame("Frame")
         local petPending
-        for _,event in ipairs({"BAG_UPDATE_DELAYED","UNIT_PET","UNIT_HAPPINESS","PET_UI_UPDATE","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED"}) do
+        for _,event in ipairs({"BAG_UPDATE_DELAYED","UNIT_PET","UNIT_HAPPINESS","PET_UI_UPDATE","PET_BAR_UPDATE","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED"}) do
           pcall(events.RegisterEvent,events,event)
         end
         events:SetScript("OnEvent",function(_,event,unit)

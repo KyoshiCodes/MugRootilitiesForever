@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 0.93.0 development package
+### 0.94.0 development package
+
+1. On a Warlock, open Class Planner → Pet care with and without an active demon. Confirm the demon name, family, health and level. Toggle autocast on the pet bar and verify the panel updates.
+2. Carry Soul Shards, Healthstones of different ranks, and a Soulstone. Check the counts, set a Bag Desk shard goal, and verify the shortage and Item Locations shortcut. Move stones to the bank and verify the carried counts update.
+3. Check Field Guide → Supplies and Pets. Verify optional module behavior and Hunter Pet care after switching characters. Check both themes.
+
+### 0.93.0 live package
 
 1. On a hunter with an active pet, carry compatible food of two levels and an incompatible item. Open Class Planner → Pet care. Check the total, full-benefit count, and reserve cycle. Move food in or out and verify the counts update.
 2. Swap pets, level a pet, and enter or leave combat. Verify the reserve updates when readable and explains when a pet, bags, or compatibility data are unavailable.
 3. Click a food for Item Locations and check the reserve in Field Guide Supplies. Verify other classes and hunters with the Hunter module disabled still open Class Planner. Check both themes.
 
-### 0.92.0 live package
+### 0.92.0 regression checks
 
 1. Watch at least four quests, including a ready turn-in, then run /mrf hud watch. Verify that only three available quests appear, with the current pin and ready quests first. Check objective updates and open the full watchlist.
 2. Click a row to pin or unpin it. Turn it in and confirm the preview refreshes. Fold, enter combat, leave combat, and reopen the dock. Check that the compact height follows the row count.

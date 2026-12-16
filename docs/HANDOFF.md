@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-0.92.0 is live with a verified 0.91.0 backup. Keep 0.93.0 separate until requested.
+0.93.0 is live with a verified 0.92.0 backup. Keep 0.94.0 separate until requested.
+
+0.94.0 adds active demon status and visible pet action settings to Warlock Pet care. The Planner and Field Guide share carried counts for Soul Shards, Healthstones and Soulstones. The shard shortage follows the Bag Desk target when available. Click a supply in Pet care to open Item Locations. Verify live demon changes and both themes using TESTING.md.
 
 0.93.0 adds a Hunter pet-food reserve in Class Planner and Field Guide Supplies. Pet care cycles between no minimum and 5, 10, or 20 compatible items. It reuses Hunter's compatibility and never-feed rules, checks full-benefit counts, and links individual food rows to Item Locations. Verify live pet swaps, bag updates and both themes using TESTING.md.
 

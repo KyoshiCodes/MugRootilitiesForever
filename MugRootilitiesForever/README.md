@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**0.93.0 · WoW Forever · interface 16001**
+**0.94.0 · WoW Forever · interface 16001**
+
+### New in 0.94.0
+
+Warlocks can open **Class Planner → Pet care** for active demon status, visible pet abilities and autocast settings, and carried Soul Shard, Healthstone, and Soulstone counts. Soul shards use the existing Bag Desk target for shortage checks. Click a carried supply for Item Locations. **Field Guide → Supplies** shows the same counts. The stone rank list was checked against the installed ElvUI bag data.
 
 ### New in 0.93.0
 

@@ -4942,3 +4942,60 @@ inCombat=false;fire("PLAYER_REGEN_ENABLED");assert(shown(panel,"Short 2"))
 noHunter93=boot('MRFCharacter={enabled={hunter=false}}')
 noHunter93.execute('M.planOpen(4);local _,status=M.hunterFoodReserve();assert(status=="Enable MRF Hunter for compatibility checks.")')
 print("0.93.0 pet food compatibility, reserve counts, live refresh and item restocking passed.")
+
+
+lock94=boot('class="WARLOCK"')
+lock94.execute(ui7+"""
+C_Timer.After=function(_,fn) fn() end
+local pet,on,dead=true,false,false
+function UnitExists(unit) return unit=="pet" and pet end
+function UnitName(unit) return unit=="pet" and "Zilthak" or "Test" end
+function UnitCreatureFamily(unit) return unit=="pet" and "Felhunter" end
+function UnitIsDead(unit) return unit=="pet" and dead end
+function UnitHealth() return 120 end
+function UnitHealthMax() return 240 end
+function UnitLevel(unit) return unit=="pet" and 38 or 40 end
+function GetPetActionInfo(i)
+  if i==1 then return "PET_ACTION_ATTACK",134400,true,false,false,false end
+  if i==2 then return "Devour Magic",134400,false,false,true,on end
+  if i==3 then return "Spell Lock",134400,false,false,false,false end
+end
+local counts={[6265]=4,[5512]=1,[19008]=2,[16895]=1}
+local partial=false
+C_Item.GetItemCount=function(id,bank)
+  assert(bank==false)
+  if partial and id==5510 then return end
+  return counts[id] or 0
+end
+C_Item.GetItemInfo=function(id) return "Item "..id end
+MRFCharacter.pack.targets[6265]=6
+local function shown(panel,text)
+  for _,f in ipairs(frames) do
+    local value=rawget(f,"text")
+    if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then
+      local owner=f
+      while owner do
+        if owner==panel then return true end
+        owner=rawget(owner,"parent")
+      end
+    end
+  end
+end
+M.planOpen(4)
+local panel=MRFPanelPlanner
+assert(shown(panel,"Felhunter") and shown(panel,"Health 50%"))
+assert(shown(panel,"4 carried    •    Target 6    •    Short 2") and shown(panel,"3 carried"))
+assert(shown(panel,"Autocast off") and shown(panel,"Manual action") and not shown(panel,"PET_ACTION_ATTACK"))
+on=true;fire("PET_BAR_UPDATE");assert(shown(panel,"Autocast on"))
+partial=true;fire("BAG_UPDATE_DELAYED");assert(shown(panel,"3 confirmed"))
+dead=true;fire("PET_UI_UPDATE");assert(shown(panel,"Resummon your demon"))
+tap("Soul shards");assert(shown(MRFPanelHub,"Item locations") and shown(MRFPanelHub,"#6265"))
+MRFPanelHub:Hide();M.fieldGuide(2)
+assert(shown(MRFPanelFieldGuide,"Short 2") and shown(MRFPanelFieldGuide,"Healthstones"))
+MRFPanelFieldGuide:Hide()
+pet=false;M.planOpen(4)
+assert(shown(panel,"No active demon") and shown(panel,"Soulstones") and not shown(panel,"Spell Lock"))
+""")
+withoutPack94=boot('class="WARLOCK";MRFCharacter={enabled={pack=false,home=false}}')
+withoutPack94.execute('M.planOpen(4);assert(MRFPanelPlanner:IsShown() and #M.warlockSupplies()==3)')
+print("0.94.0 Warlock demon status, stone ranks, shard targets, action refresh and optional modules passed.")
