@@ -34,21 +34,21 @@ M.file("hud",function()
   mark:SetTexture(M.logo); mark:SetSize(15,21); mark:SetPoint("CENTER")
   launcher:RegisterForClicks("LeftButtonUp","RightButtonUp")
   launcher:SetScript("OnClick",function(_,button)
-    if button=="RightButton" then M.previewFavoriteHudSet()
+    if button=="RightButton" then M.previewFavoriteHudSet(M.read(IsShiftKeyDown))
     else M.launcherOpen(M.read(IsShiftKeyDown)) end
   end)
   launcher:SetScript("OnEnter",function(self)
     GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
     GameTooltip:SetText("MRF Launcher")
     GameTooltip:AddLine("Click to open tools. Shift-click to edit shortcuts.",1,1,1)
-    GameTooltip:AddLine("Right-click to preview the favorite HUD set.",1,1,1)
+    GameTooltip:AddLine("Right-click to preview the favorite HUD set. Shift-right-click to manage it.",1,1,1,true)
     GameTooltip:Show()
   end)
   launcher:SetScript("OnLeave",function() GameTooltip:Hide() end)
   local fold=label(head,32,9,43,"","GameFontNormal")
   local status=label(head,77,9,226,"")
   if M.hudIdentityAttach then
-    M.hudIdentityAttach(head,{slots=3,x=-7,y=-16,right=true,line=line,alpha=.9,
+    M.hudIdentityAttach(head,{surface="dock",slots=3,x=-7,y=-16,right=true,line=line,alpha=.9,
       resize=function(width) status:SetWidth(226-width) end})
   end
   local body=CreateFrame("Frame",nil,f)

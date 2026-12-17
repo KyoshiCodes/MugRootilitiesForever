@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.2.0 · WoW Forever · interface 16001**
+**3.3.0 · WoW Forever · interface 16001**
+
+### New in 3.3.0
+
+- Choose **Field Dock**, **Launcher**, or **Both surfaces** in **/mrf style → HUD identity** before setting the artwork. Existing artwork carries over to both surfaces. One surface can use class motifs while the other uses the character portrait or stays off. The accent setting remains shared.
+- Right-click a saved layout number in the launcher to transfer an active hold with its original deadline. Shift-click starts a new hold at the configured length.
+- Shift-right-click the Field Dock logo or run **/mrf hud favorite edit** to manage the favorite set. A regular right-click still starts its preview.
 
 ### New in 3.2.0
 

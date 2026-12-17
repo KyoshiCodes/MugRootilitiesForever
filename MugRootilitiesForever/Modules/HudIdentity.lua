@@ -21,6 +21,11 @@ M.file("style",function()
   local modes={off="Off",class="Class motifs",character="Race & faction"}
   local sources={profile="Profile",class="Class",faction="Faction"}
   local attached={}
+  local target="both"
+  local overrides={dock="hudDockArt",launcher="hudLauncherArt"}
+  local function modeFor(surface)
+    return prefs[overrides[surface]] or prefs.hudArt or "off"
+  end
   local events={"PLAYER_ENTERING_WORLD","PLAYER_EQUIPMENT_CHANGED","UNIT_INVENTORY_CHANGED",
     "UNIT_PET","UNIT_PORTRAIT_UPDATE","UNIT_FACTION"}
   local watcher=CreateFrame("Frame")
@@ -33,40 +38,45 @@ M.file("style",function()
     if (type(texture)=="number" and texture>0) or (type(texture)=="string" and texture~="") then return texture end
     return icon(fallback)
   end
-  local function identity()
-    local _,class=R(UnitClass,"player")
-    local faction=factions[R(UnitFactionGroup,"player")]
+  local function identity(mode,class,faction)
     local motifs=art[class]
     local badge=class and icon("ClassIcon_"..class) or M.logo
     local entries={}
-    if prefs.hudArt=="class" then
+    if mode=="class" then
       if class=="HUNTER" then
         entries={{texture=inventory(18,motifs[1])},{texture=inventory(0,motifs[2])},
           {texture=icon(motifs[3]),portrait=R(UnitExists,"pet") and "pet" or nil}}
       elseif motifs then
         for _,name in ipairs(motifs) do entries[#entries+1]={texture=icon(name)} end
       else entries[1]={texture=badge} end
-    elseif prefs.hudArt=="character" then
+    elseif mode=="character" then
       entries={{texture=badge,portrait="player"},{texture=badge}}
       if faction then
         local texture=R(C_Item and C_Item.GetItemIconByID,faction.item)
         entries[3]={texture=type(texture)=="number" and texture>0 and texture or icon(faction.icon)}
       end
     end
+    return entries
+  end
+
+  function M.refreshHudIdentity()
+    local _,class=R(UnitClass,"player")
+    local faction=factions[R(UnitFactionGroup,"player")]
     local color
     if prefs.hudAccent=="class" then color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     elseif prefs.hudAccent=="faction" and faction then
       local r,g,b=unpack(faction.color)
       color={r=r,g=g,b=b}
     end
-    return entries,color
-  end
-
-  function M.refreshHudIdentity()
-    local entries,color=identity()
+    local cache={}
+    local active=prefs.hudAccent=="faction"
     for _,surface in ipairs(attached) do
       local options=surface.options
+      local mode=modeFor(options.surface=="preview" and target or options.surface)
+      local entries=cache[mode]
+      if not entries then entries=identity(mode,class,faction); cache[mode]=entries end
       local count=math.min(options.slots,#entries)
+      active=active or count>0
       for i=1,options.slots do
         local pair=surface.marks[i]
         if i<=count then
@@ -100,7 +110,6 @@ M.file("style",function()
         else M.paint(options.line,.86,.57,.27,options.alpha or 1) end
       end
     end
-    local active=#entries>0 or prefs.hudAccent=="faction"
     if active~=watching then
       watching=active
       for _,event in ipairs(events) do
@@ -120,7 +129,7 @@ M.file("style",function()
   end
 
   function M.hudIdentityCaption()
-    if not modes[prefs.hudArt] or prefs.hudArt=="off" then return end
+    if modeFor("dock")=="off" then return end
     local class=R(UnitClass,"player")
     local race=R(UnitRace,"player")
     local faction,localized=R(UnitFactionGroup,"player")
@@ -134,15 +143,22 @@ M.file("style",function()
   function M.hudIdentityOptions(panel)
     M.flat(panel,20,244,564,"GameFontNormal"):SetText("HUD identity   •   Field Dock and Launcher")
     local picks={}
-    local sourceButton
+    local sourceButton,targetButton
+    local names={both="Both surfaces",dock="Field Dock",launcher="Launcher"}
+    local nextTarget={both="dock",dock="launcher",launcher="both"}
     local function repaint()
-      for mode,mark in pairs(picks) do mark:SetShown((prefs.hudArt or "off")==mode) end
+      local mixed=target=="both" and (prefs.hudDockArt or prefs.hudLauncherArt)
+      targetButton:SetText(mixed and "Both (mixed)" or names[target])
+      for mode,mark in pairs(picks) do mark:SetShown(not mixed and modeFor(target)==mode) end
       sourceButton:SetText("Accent: "..(sources[prefs.hudAccent] or "Profile"))
       M.refreshHudIdentity()
     end
     for i,mode in ipairs({"off","class","character"}) do
       local button=M.btn(panel,20+(i-1)*126,271,119,modes[mode],function()
-        prefs.hudArt=mode~="off" and mode or nil
+        if target=="both" then
+          prefs.hudArt=mode~="off" and mode or nil
+          prefs.hudDockArt,prefs.hudLauncherArt=nil,nil
+        else prefs[overrides[target]]=mode end
         repaint()
       end)
       picks[mode]=M.selection(button)
@@ -153,10 +169,14 @@ M.file("style",function()
       prefs.hudAccent=source~="profile" and source or nil
       repaint()
     end)
-    M.flat(panel,20,321,300,"GameFontHighlightSmall"):SetText("HUD preview")
+    targetButton=M.btn(panel,20,313,149,"",function()
+      target=nextTarget[target]
+      repaint()
+    end)
+    M.flat(panel,179,320,280,"GameFontHighlightSmall"):SetText("Choose a surface, then select its artwork.")
     local line=panel:CreateTexture(nil,"ARTWORK")
     line:SetPoint("TOPRIGHT",-20,-344); line:SetSize(112,2)
-    M.hudIdentityAttach(panel,{slots=3,x=-29,y=-329,right=true,line=line})
+    M.hudIdentityAttach(panel,{surface="preview",slots=3,x=-29,y=-329,right=true,line=line})
     repaint()
   end
 end)

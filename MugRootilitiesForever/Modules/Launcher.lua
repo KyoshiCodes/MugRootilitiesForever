@@ -413,6 +413,13 @@ local function configure(slot)
   picker.open(1)
 end
 
+local function transferHold(index)
+  local value=store()
+  if combat() or not heldLayout(value) or not value.layouts[index] then return end
+  hold.index=index
+  return true
+end
+
 local function updateHoldPanel()
   local value=store()
   local index=heldLayout(value)
@@ -450,11 +457,7 @@ local function openHoldControls()
     holdActions.layouts={}
     for i=1,3 do
       local button=M.btn(holdPanel,16+(i-1)*195,113,188,"",function()
-        local value=store()
-        if heldLayout(value) and value.layouts[i] and not combat() then
-          hold.index=i
-          updateHoldPanel()
-        end
+        if transferHold(i) then updateHoldPanel() end
       end)
       holdActions.layouts[i]={button=button,marker=M.selection(button)}
     end
@@ -495,7 +498,7 @@ local function build()
   local line
   panel,line=M.panel("Launcher","MRF   /   Launcher",356)
   panel:Hide()
-  if M.hudIdentityAttach then M.hudIdentityAttach(panel,{slots=1,x=186,y=-25,line=line}) end
+  if M.hudIdentityAttach then M.hudIdentityAttach(panel,{surface="launcher",slots=1,x=186,y=-25,line=line}) end
   autoButton=M.btn(panel,265,14,76,"Auto: Off",function(_,mouse)
     if combat() then return end
     local value=store()
@@ -537,9 +540,12 @@ local function build()
     elseif hold then paintHold(value) end
   end)
   for i=1,3 do
-    local button=M.btn(panel,346+(i-1)*38,14,34,"",function()
-      switchLayout(i,M.read(IsShiftKeyDown))
+    local button=M.btn(panel,346+(i-1)*38,14,34,"",function(_,mouse)
+      if mouse=="RightButton" then
+        if transferHold(i) then shownIndex=i; editActive=false; refresh() end
+      else switchLayout(i,M.read(IsShiftKeyDown)) end
     end)
+    button:RegisterForClicks("LeftButtonUp","RightButtonUp")
     local label=M.flat(button,0,6,34,"GameFontHighlightSmall")
     label:SetJustifyH("CENTER")
     label:SetText(tostring(i))
@@ -551,6 +557,7 @@ local function build()
       GameTooltip:SetText(layoutName(i,layout))
       GameTooltip:AddLine(layout and (i==(shownIndex or value.active) and "Current layout" or "Switch to this layout") or "Open layout setup",1,1,1)
       if layout and value.auto then GameTooltip:AddLine("Shift-click to hold this layout. Hold length: "..holdOptions[holdOption(value)].label,1,1,1) end
+      if layout and heldLayout(value) then GameTooltip:AddLine("Right-click to transfer the active hold.",1,1,1) end
       GameTooltip:Show()
     end)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)

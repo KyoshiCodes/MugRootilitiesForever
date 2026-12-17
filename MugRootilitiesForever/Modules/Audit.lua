@@ -486,12 +486,12 @@ function M.auditOpen(tab,focusSet,startPreview)
   if set and startPreview then previewComparison(view,set) end
 end
 
-function M.previewFavoriteHudSet()
+function M.previewFavoriteHudSet(manage)
   if M.read(InCombatLockdown) then return end
   local index=MRFCharacter.hudFavoriteComparison
   local set=index and comparisonSets()[index]
   if set and set.members and #set.members>0 then
-    M.auditOpen(7,index,true)
+    M.auditOpen(7,index,not manage)
   else
     M.auditOpen(7)
     M.say("Open a saved comparison set and choose Make favorite.")

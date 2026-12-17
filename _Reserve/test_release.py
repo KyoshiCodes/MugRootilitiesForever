@@ -6915,6 +6915,23 @@ end
 assert(logo)
 logo.scripts.OnClick(logo,"RightButton")
 assert(favoriteOpened)
+local manage
+M.previewFavoriteHudSet=function(value) manage=value end
+function IsShiftKeyDown() return true end
+logo.scripts.OnClick(logo,"RightButton")
+assert(manage==true)
+function IsShiftKeyDown() return false end
+tap("Both surfaces")
+tap("Class motifs")
+assert(hasIcon(32018,MRFFieldDock))
+tap("Field Dock")
+tap("Race & faction")
+cmd("launcher")
+assert(hasIcon("portrait:player",MRFPanelLauncher) and hasIcon(32018,MRFFieldDock))
+MRFPanelLauncher:Hide()
+tap("Launcher")
+tap("Class motifs")
+assert(MRFCharacter.appearance.hudDockArt==nil and MRFCharacter.appearance.hudLauncherArt==nil)
 """)
 
 identity320mage=boot("""
@@ -6952,3 +6969,35 @@ end
 assert(MRFCharacter.appearance.hudArt=="class")
 """)
 print("3.2.0 hold transfers, HUD identity, Hunter gear and portraits, class/faction accents and dock favorite access passed.")
+
+
+hud330=boot("""
+local now=50
+function GetTime() return now end
+function AdvanceTime(n) now=now+n end
+MRFCharacter={
+ launcher={active=1,auto=true,holdLength=1,layouts={
+  {name="One",slots={"home"}},{name="Two",slots={"radar"}},
+ }},
+ hudFavoriteComparison=1,
+ hudComparisonSets={{name="Favorite fixture",members={{key="MRFTransitStrip",title="Departures"}}}},
+ widgets={MRFTransitStrip={mode=5,size=110}},
+}
+""")
+hud330.execute(ui7+"""
+cmd("launcher hold 1");AdvanceTime(23);tap("2","RightButton")
+local function visible(text)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==text then return true end
+ end
+end
+assert(visible("Two  >") and visible("0:37") and MRFCharacter.launcher.auto)
+AdvanceTime(37);MRFPanelLauncher.scripts.OnUpdate(MRFPanelLauncher,1)
+assert(visible("One  >") and visible("Auto: On"))
+cmd("launcher")
+cmd("hud favorite edit")
+assert(visible("Favorite fixture") and not MRFHiddenHUDPreview)
+cmd("hud favorite")
+assert(MRFHiddenHUDPreview:IsShown())
+""")
+print("3.3.0 per-surface art, quick hold transfer and favorite management passed.")
