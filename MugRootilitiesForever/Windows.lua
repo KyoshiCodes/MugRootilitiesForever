@@ -9,7 +9,31 @@ function M.slash(key,arg,name)
   if not ok then M.say(name.." could not open: "..tostring(err)) end
   return ok
 end
-local windows,fonts,fills={},{},{}
+local windows,fonts,fills,surfaces={},{},{},{}
+local defaultChrome={
+  frame={.054,.068,.077,.98}, header={.083,.112,.127,.98}, control={.105,.137,.151,.98},
+  row={.075,.098,.111,.95}, edge={.022,.031,.037,1}, divider={.20,.28,.31,.7},
+  hover={.38,.69,.74,.24},
+}
+local function paintChrome(t,role)
+  local r,g,b,a
+  if M.chromeColor then r,g,b,a=M.chromeColor(role) end
+  if not r then r,g,b,a=unpack(defaultChrome[role]) end
+  t:SetColorTexture(r,g,b,a)
+end
+function M.chrome(parent,role,layer)
+  local t=parent:CreateTexture(nil,layer or "BACKGROUND")
+  surfaces[t]=role
+  paintChrome(t,role)
+  return t
+end
+function M.selection(button)
+  local mark=button:CreateTexture(nil,"ARTWORK")
+  mark:SetPoint("BOTTOMLEFT",1,1); mark:SetPoint("BOTTOMRIGHT",-1,1); mark:SetHeight(2)
+  M.paint(mark,.84,.69,.32,1)
+  mark:Hide()
+  return mark
+end
 function M.paint(t,r,g,b,a)
   fills[t]={r,g,b,a}
   t:SetColorTexture(r,g,b,a)
@@ -29,6 +53,7 @@ function M.restyle()
   if M.scaleWidgets then M.scaleWidgets() end
   for f,style in pairs(fonts) do M.font(f,style) end
   for t,rgba in pairs(fills) do M.tint(t,unpack(rgba)) end
+  for t,role in pairs(surfaces) do paintChrome(t,role) end
 end
 function M.label(f,x,y,w,value,style)
   style=style or "GameFontHighlight"
@@ -41,28 +66,21 @@ function M.label(f,x,y,w,value,style)
   return t
 end
 -- Use native button states so keyboard activation and disabled tabs stay legible.
-function M.control(parent)
+function M.control(parent,role)
   local b=CreateFrame("Button",nil,parent)
   b:SetNormalFontObject("GameFontHighlightSmall")
   b:SetHighlightFontObject("GameFontNormalSmall")
   b:SetDisabledFontObject("GameFontDisableSmall")
-  local edge=b:CreateTexture(nil,"BACKGROUND")
+  local edge=M.chrome(b,"edge")
   edge:SetAllPoints()
-  edge:SetColorTexture(.015,.015,.018,1)
-  local function inset(layer)
-    local t=b:CreateTexture(nil,layer)
+  local function inset(surface,layer)
+    local t=M.chrome(b,surface,layer)
     t:SetPoint("TOPLEFT",1,-1)
     t:SetPoint("BOTTOMRIGHT",-1,1)
     return t
   end
-  M.paint(inset("BORDER"),.16,.16,.17,.98)
-  local rule=b:CreateTexture(nil,"ARTWORK")
-  rule:SetPoint("TOPLEFT",1,-1)
-  rule:SetPoint("TOPRIGHT",-1,-1)
-  rule:SetHeight(1)
-  rule:SetColorTexture(1,1,1,.12)
-  local glow=inset("HIGHLIGHT")
-  M.paint(glow,.84,.69,.32,.24)
+  inset(role or "control","BORDER")
+  inset("hover","HIGHLIGHT")
   b:SetPushedTextOffset(0,-1)
   return b
 end
@@ -97,12 +115,15 @@ function M.panel(id,title,h)
   f:SetScript("OnDragStart",f.StartMoving)
   f:SetScript("OnDragStop",f.StopMovingOrSizing)
   M.styleFrame(f)
-  local bg=f:CreateTexture(nil,"BACKGROUND")
+  local bg=M.chrome(f,"frame")
   bg:SetAllPoints()
-  M.paint(bg,.063,.059,.055,.98)
+  local header=M.chrome(f,"header","BORDER")
+  header:SetPoint("TOPLEFT"); header:SetPoint("TOPRIGHT"); header:SetHeight(47)
+  local divider=M.chrome(f,"divider","ARTWORK")
+  divider:SetPoint("TOPLEFT",12,-47); divider:SetPoint("TOPRIGHT",-12,-47); divider:SetHeight(1)
   local strip=f:CreateTexture(nil,"ARTWORK")
   strip:SetPoint("TOPLEFT")
-  strip:SetSize(610,3)
+  strip:SetSize(610,2)
   M.paint(strip,.86,.57,.27,1)
   local logo=f:CreateTexture(nil,"OVERLAY")
   logo:SetTexture(M.logo); logo:SetPoint("TOPLEFT",13,-7); logo:SetSize(28,38)
@@ -117,7 +138,7 @@ function M.panel(id,title,h)
 end
 
 function M.check()
-  M.say("2.2.0  •  module check")
+  M.say("2.3.0  •  module check")
   if M.loaded("HunterForever") then
     M.say("Standalone HunterForever owns /hf. Disable it and reload for the MRF bar.")
   elseif M.active.bar and M.hunter.fieldBar then

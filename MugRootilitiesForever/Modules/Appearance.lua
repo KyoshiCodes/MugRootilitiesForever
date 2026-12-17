@@ -15,8 +15,28 @@ M.file("style",function()
       return tonumber(h:sub(1,2),16)/255,tonumber(h:sub(3,4),16)/255,tonumber(h:sub(5,6),16)/255
     end
     if m and m.rgbvaluecolor then return unpack(m.rgbvaluecolor) end
-    if prefs.theme=="auto" then return .69,.87,.33 end
+    if prefs.theme~="classic" then return .44,.80,.83 end
     return .99,.78,.45
+  end
+  local classic={
+    frame={.092,.066,.035,.98}, header={.18,.108,.052,.98}, control={.31,.065,.052,.98},
+    row={.16,.095,.055,.95}, edge={.03,.015,.008,1}, divider={.46,.28,.11,.8},
+  }
+  local shade={frame=0,header=.035,control=.074,row=.025,edge=-.035,divider=.14}
+  local alpha={frame=.98,header=.98,control=.98,row=.95,edge=1,divider=.8}
+  function M.chromeColor(role)
+    if role=="hover" then
+      local r,g,b=accent()
+      return r,g,b,.22
+    end
+    if prefs.theme=="classic" then return unpack(classic[role]) end
+    local m=media()
+    local c=m and m.backdropfadecolor
+    if c then
+      local offset=shade[role]
+      local function channel(v) return math.max(0,math.min(1,v+offset)) end
+      return channel(c[1]),channel(c[2]),channel(c[3]),alpha[role]
+    end
   end
   function M.tint(t,r,g,b,a)
     local m=media()
@@ -48,13 +68,13 @@ M.file("style",function()
     local pattern=patterns[f]
     if media() and M.loaded("ElvUI_MerathilisUI") then
       if not pattern then
-        pattern=f:CreateTexture(nil,"BORDER")
+        pattern=f:CreateTexture(nil,"ARTWORK",nil,-7)
         pattern:SetAllPoints()
         pattern:SetTexture([[Interface\AddOns\ElvUI_MerathilisUI\Media\Textures\stripes]],true,true)
         pattern:SetHorizTile(true)
         pattern:SetVertTile(true)
         pattern:SetBlendMode("ADD")
-        pattern:SetAlpha(.38)
+        pattern:SetAlpha(.12)
         patterns[f]=pattern
       end
       pattern:Show()
@@ -65,6 +85,10 @@ M.file("style",function()
       if h and w and h>0 and w>0 then s=math.min(s,(h-12)/612,(w-12)/680) end
     end
     f:SetScale(s)
+  end
+  local e=type(ElvUI)=="table" and ElvUI[1]
+  if e and type(e.UpdateMedia)=="function" and hooksecurefunc then
+    hooksecurefunc(e,"UpdateMedia",function() M.restyle() end)
   end
   local function refresh()
     M.restyle()
@@ -87,7 +111,8 @@ M.file("style",function()
         if #h~=6 or not h:match("^%x+$") then M.say("Enter six hex digits, for example E4A667."); return end
         prefs.hex=h; box:ClearFocus(); refresh()
       end)
-      M.label(panel,20,194,562,"MRF panels, meters and alerts share this style. Class colors and warning colors stay distinct. Reopen after changing ElvUI profiles.")
+      M.label(panel,20,179,562,"Choose MRF Launcher in ElvUI DataTexts to use your profile's font and panel styling.")
+      M.label(panel,20,208,562,"The Field Dock logo also opens the launcher. Class colors and warning colors stay distinct.")
     end
     box:SetText(prefs.hex or "")
     panel:Show(); refresh()

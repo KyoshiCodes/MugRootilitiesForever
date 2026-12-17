@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.1.0 is live with a verified 2.0.0 backup. Keep 2.2.0 separate until requested.
+2.2.0 is live with a verified 2.1.0 backup. Keep 2.3.0 separate until requested.
+
+2.3.0 adds /mrf launcher and a header logo shortcut on the Field Dock. Modules/Launcher.lua registers an optional ElvUI DataText from Start.lua before PLAYER_ENTERING_WORLD. Assign MRF Launcher in ElvUI DataTexts → Panels. ElvUI owns the slot styling and placement. Shared MRF surfaces and selection marks live in Windows.lua, with profile palette and classic theme support in Appearance.lua. The integration uses the installed ElvUI DataTexts API. No MerathilisUI file or profile is patched. See TESTING.md for native slot, theme and dock checks.
 
 2.2.0 adds Project Runs under Material Projects, reachable with /mrf project runs. It checks the active project against existing pending and saved Session Meter receipts. Per-run details group quantities by item and recorded zone and open Drop Explorer or the original Session Meter run. Rates use sampled active time and require at least 60 seconds. No extra loot history or project state is stored. See TESTING.md for live session and theme checks.
 

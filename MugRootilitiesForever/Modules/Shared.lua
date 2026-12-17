@@ -160,7 +160,7 @@ end
 local shell,active
 local groups={"Home","FieldDesk","Hub","Center"}
 local labels={"Dashboard","Field Desk","Adventure Hub","Operations"}
-local pages,nav={},{}
+local pages,nav,navMarks={},{},{}
 local function initializeShell()
   shell=CreateFrame("Frame","MRFWorkspace",UIParent)
   shell:SetSize(610,591)
@@ -172,9 +172,8 @@ local function initializeShell()
   shell:RegisterForDrag("LeftButton")
   shell:SetScript("OnDragStart",shell.StartMoving)
   shell:SetScript("OnDragStop",shell.StopMovingOrSizing)
-  local background=shell:CreateTexture(nil,"BACKGROUND")
+  local background=M.chrome(shell,"header")
   background:SetAllPoints()
-  M.paint(background,.063,.059,.055,.98)
   M.styleFrame(shell)
   table.insert(UISpecialFrames,"MRFWorkspace")
   for i,key in ipairs(groups) do
@@ -185,6 +184,7 @@ local function initializeShell()
       elseif key=="Hub" then M.hubOpen()
       else M.centerOpen() end
     end)
+    navMarks[key]=M.selection(nav[key])
   end
   shell:Hide()
 end
@@ -226,13 +226,10 @@ function M.sheet(id,title,tabs,build)
   for i,label in ipairs(tabs) do
     buttons[i]=M.btn(f,side and 16 or 16+(i-1)*width,side and 115+(i-1)*53 or 52,side and 112 or width-4,label,function() v.select(i) end)
     if side then buttons[i]:SetHeight(50) end
-    local mark=buttons[i]:CreateTexture(nil,"ARTWORK")
-    mark:SetPoint("BOTTOMLEFT",1,1); mark:SetPoint("BOTTOMRIGHT",-1,1); mark:SetHeight(2)
-    M.paint(mark,.84,.69,.32,1)
-    marks[i]=mark
+    marks[i]=M.selection(buttons[i])
   end
   for i=1,7 do
-    local b=M.control(f); b:SetSize(578-offset,50); b:SetPoint("TOPLEFT",16+offset,-115-(i-1)*53)
+    local b=M.control(f,"row"); b:SetSize(578-offset,50); b:SetPoint("TOPLEFT",16+offset,-115-(i-1)*53)
     local row={button=b,title=M.flat(b,10,8,555-offset),note=M.flat(b,10,29,555-offset,"GameFontHighlightSmall")}
     rows[i]=row
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -275,7 +272,10 @@ function M.sheet(id,title,tabs,build)
       local previous=active
       active=v
       if previous and previous~=v then previous.frame:Hide() end
-      for key,button in pairs(nav) do button:SetEnabled(key~=id) end
+      for key,button in pairs(nav) do
+        button:SetEnabled(key~=id)
+        navMarks[key]:SetShown(key==id)
+      end
       shell:Show()
     end
     f:Show()

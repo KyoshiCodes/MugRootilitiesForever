@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**2.2.0 · WoW Forever · interface 16001**
+**2.3.0 · WoW Forever · interface 16001**
+
+### New in 2.3.0
+
+- Open **/mrf launcher** or click the MRF logo on the Field Dock for eight shortcuts. The launcher indicates which tools need to be enabled.
+- In **/elvui → DataTexts → Panels**, select **MRF Launcher** for an open slot. It uses the slot's existing font and panel styling, including on ElvUI layouts configured by MerathilisUI. Left-click opens the launcher. Right-click opens Modules.
+- Shared panels have distinct headers and content rows with an accent underline for the active section. **/mrf style** follows the ElvUI profile palette when available, with subtler MerathilisUI stripes. The classic theme, custom accent and scale controls remain available.
 
 ### New in 2.2.0
 

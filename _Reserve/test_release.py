@@ -6068,3 +6068,67 @@ M.active.meter=false
 cmd("project runs");assert(visible("Enable Session Meter"))
 """)
 print("2.2.0 project run matching, chronological receipts, live timing, and source handoffs passed.")
+
+launcher230=boot("""
+enabled={ElvUI=true,ElvUI_MerathilisUI=true}
+MRFCharacter={enabled={pvp=false}}
+local provider={}
+function provider:RegisterDatatext(name,category,events,update,periodic,click,hover)
+ assert(not launcher and name=="MRF Launcher" and category=="MRF" and not events and not periodic)
+ launcher={update=update,click=click,hover=hover}
+end
+local elv={media={rgbvaluecolor={.22,.62,.56},backdropfadecolor={.08,.09,.10,1}}}
+function elv:GetModule(name,silent) assert(name=="DataTexts" and silent); return provider end
+function elv.UpdateMedia() end
+function hooksecurefunc(obj,method,callback)
+ if obj==elv and method=="UpdateMedia" then profileChanged=callback end
+end
+ElvUI={elv}
+""")
+launcher230.execute(ui7+"""
+local slot={text=CreateFrame("FontString")}
+launcher.update(slot)
+assert(slot.text.text:find("MRF",1,true))
+launcher.click(slot,"LeftButton")
+assert(MRFPanelLauncher:IsShown())
+tap("Material Projects")
+assert(MRFPanelMaterialProjects:IsShown() and not MRFPanelLauncher:IsShown())
+MRFPanelMaterialProjects:Hide()
+cmd("launcher")
+assert(MRFPanelLauncher:IsShown())
+launcher.click(slot,"RightButton")
+assert(MRFManager:IsShown() and not MRFPanelLauncher:IsShown())
+MRFManager:Hide()
+InCombatLockdown=function() return true end
+launcher.click(slot,"LeftButton")
+cmd("launcher")
+assert(not MRFPanelLauncher:IsShown())
+InCombatLockdown=function() return false end
+fire("PLAYER_LOGIN")
+for _,button in ipairs(frames) do
+ local head=rawget(button,"parent")
+ if head and head.parent==MRFFieldDock and rawget(button,"kind")=="Button" then
+  button.scripts.OnClick(button,"LeftButton")
+  break
+ end
+end
+assert(MRFPanelLauncher:IsShown())
+MRFPanelLauncher:Hide()
+local r,g,b=M.chromeColor("hover")
+assert(r==.22 and g==.62 and b==.56)
+ElvUI[1].media.rgbvaluecolor={.15,.23,.42}
+assert(profileChanged);profileChanged()
+assert(M.chromeColor("hover")==.15)
+cmd("style");tap("MRF classic")
+assert(M.chromeColor("control")==.31)
+tap("Use ElvUI theme")
+assert(math.abs(M.chromeColor("control")-.154)<.00001)
+""")
+fallback230=boot("MRFCharacter={enabled={style=false,hud=false}}")
+fallback230.execute(ui7+"""
+cmd("launcher")
+assert(MRFPanelLauncher:IsShown() and not MRFFieldDock)
+tap("Bag Desk")
+assert(MRFPanelPack:IsShown())
+""")
+print("2.3.0 native DataText registration, launcher routes, profile changes, combat and standalone fallback passed.")
