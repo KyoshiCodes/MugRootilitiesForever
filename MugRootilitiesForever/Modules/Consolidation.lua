@@ -43,6 +43,18 @@ local candidates={
   {id="QuestieTrace",scope="Optional contribution capture",note="Disable on characters where you neither record nor contribute traces. Retest Questie and its database."},
 }
 
+local function traceCutoverState()
+  local api=QuestieTraceAPI and QuestieTraceAPI.v1
+  local consent=api and R(api.GetConsentState)
+  if consent=="granted" or (api and R(api.IsCaptureRunning)) then
+    return "Keep enabled    •    Trace capture consent granted"
+  end
+  if consent=="declined" or consent=="unset" then
+    return "Disable candidate    •    For characters without trace capture"
+  end
+  return "Confirm trace capture settings"
+end
+
 local function cutover(all,q)
   local byID,dependents={},{}
   local depsKnown=true
@@ -77,7 +89,7 @@ local function cutover(all,q)
           state="Click to import settings and stage MRF"
           action=M.stageVendorMigration
         else state="Load standalone to import settings" end
-      else state="Disable candidate    •    For characters without trace capture" end
+      else state=traceCutoverState() end
       if vendor and not item.enabled and M.active.vendorfull then
         action=function() if not R(InCombatLockdown) then view.frame:Hide();M.action("vendorfull") end end
       end

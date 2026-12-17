@@ -7131,6 +7131,8 @@ enabled.BetterVendorPrice=true
 enabled.QuestieTrace=true
 enabled.Questie=true
 betterVendorPriceSaved={settings={autoRestack=true,showFullStack=false},keep={[41]=true,[42]=false,[-1]=true}}
+consent="unset"
+QuestieTraceAPI={v1={GetConsentState=function() return consent end,IsCaptureRunning=function() return false end}}
 C_AddOns={
  GetNumAddOns=function() return #ids end,
  GetAddOnInfo=function(i) return ids[i] end,
@@ -7151,6 +7153,8 @@ betterVendorPriceSaved.keep[43]=true
 assert(not MRFAccount.vendorFull.keep[43])
 cmd("consolidate cutover")
 assert(visible("Disable candidate    •    For characters without trace capture"))
+consent="granted";tap("Refresh");assert(visible("Keep enabled    •    Trace capture consent granted"))
+consent=nil;tap("Refresh");assert(visible("Confirm trace capture settings"))
 required=true;tap("Refresh");assert(visible("Required by Questie"))
 local dependencies=C_AddOns.GetAddOnDependencies
 C_AddOns.GetAddOnDependencies=nil;tap("Refresh");assert(visible("Confirm addon state and dependencies"))
