@@ -1,8 +1,8 @@
 local _,M=...
-local panel,picker,selected
+local panel,picker,selected,layouts,layoutInput,layoutRows
 local editActive=false
 local buttons={}
-local editButton,density,reset
+local editButton,density,reset,layoutButton
 local function combat()
   return InCombatLockdown and InCombatLockdown()
 end
@@ -48,14 +48,34 @@ for key,tool in pairs(tools) do
   ordered[#ordered+1]=key
 end
 table.sort(ordered,function(a,b) return tools[a].title<tools[b].title end)
-local function prefs()
+local function store()
   local value=MRFCharacter.launcher
   if type(value)~="table" then
     value={}
     MRFCharacter.launcher=value
   end
-  if type(value.slots)~="table" then value.slots={unpack(defaults)} end
+  if type(value.layouts)~="table" then
+    value.layouts={{slots=value.slots,compact=value.compact}}
+    value.slots,value.compact=nil,nil
+  end
+  local active=value.active
+  if active~=1 and active~=2 and active~=3 then value.active=1 end
   return value
+end
+
+local function prefs()
+  local value=store()
+  local layout=value.layouts[value.active]
+  if type(layout)~="table" then
+    layout={}
+    value.layouts[value.active]=layout
+  end
+  if type(layout.slots)~="table" then layout.slots={unpack(defaults)} end
+  return layout
+end
+
+local function layoutName(index,layout)
+  return layout and layout.name or "Layout "..index
 end
 local function accessible(tool)
   return tool and M.active[tool.module]
@@ -89,6 +109,7 @@ local function refresh()
   editButton:SetText(editActive and "Done editing" or "Edit shortcuts")
   density:SetText(compact and "Roomier cards" or "Compact cards")
   reset:SetShown(editActive)
+  layoutButton:SetText(layoutName(store().active,settings).."  >")
 end
 
 local function show()
@@ -98,6 +119,72 @@ end
 local function finishPicker()
   picker.frame:Hide()
   show()
+end
+
+local function refreshLayouts()
+  local value=store()
+  for i,row in ipairs(layoutRows) do
+    local layout=value.layouts[i]
+    local active=value.active==i
+    row.pick:SetText(layoutName(i,layout)..(active and "  (active)" or ""))
+    row.pick:SetEnabled(not active)
+    row.mark:SetShown(active)
+    row.copy:SetShown(not layout)
+    local total=0
+    for j=1,#defaults do
+      if layout and layout.slots and tools[layout.slots[j]] then total=total+1 end
+    end
+    row.note:SetText(layout and (total.." shortcuts   •   "..(layout.compact and "Compact" or "Roomy")) or "Start with defaults or copy your active layout.")
+  end
+  layoutInput:SetText(prefs().name or "")
+end
+
+local function openLayouts()
+  if combat() then return end
+  prefs()
+  panel:Hide()
+  if not layouts then
+    layouts=M.panel("LauncherLayouts","MRF   /   Launcher layouts",315)
+    layoutRows={}
+    for i=1,3 do
+      local y=60+(i-1)*62
+      local pick=M.btn(layouts,16,y,205,"",function()
+        if combat() then return end
+        store().active=i
+        editActive=false
+        layouts:Hide()
+        show()
+      end)
+      local copy=M.btn(layouts,426,y,168,"Copy active here",function()
+        if combat() then return end
+        local value=store()
+        if value.layouts[i] then return end
+        local source,slots=prefs(),{}
+        for j=1,#defaults do slots[j]=source.slots[j] or false end
+        value.layouts[i]={slots=slots,compact=source.compact}
+        value.active=i
+        editActive=false
+        layouts:Hide()
+        show()
+      end)
+      layoutRows[i]={pick=pick,copy=copy,mark=M.selection(pick),
+        note=M.flat(layouts,22,y+31,568,"GameFontHighlightSmall")}
+    end
+    M.flat(layouts,20,260,125):SetText("Active layout name")
+    layoutInput=M.entry(layouts,151,253,144,12)
+    local function rename()
+      if combat() then return end
+      local name=layoutInput:GetText():gsub("[|%c]",""):match("^%s*(.-)%s*$")
+      prefs().name=name~="" and name or nil
+      layoutInput:ClearFocus()
+      refreshLayouts()
+    end
+    layoutInput:SetScript("OnEnterPressed",rename)
+    M.btn(layouts,304,253,130,"Save name",rename)
+    M.btn(layouts,448,253,146,"Back to launcher",function() layouts:Hide(); show() end)
+  end
+  refreshLayouts()
+  layouts:Show()
 end
 local function choose(key)
   if combat() then return end
@@ -194,19 +281,21 @@ local function build()
     settings.compact=not settings.compact or nil
     refresh()
   end)
+  layoutButton=footer(293,149,"Layouts",openLayouts)
   reset=footer(450,144,"Restore defaults",function()
     prefs().slots={unpack(defaults)}
     refresh()
   end)
 end
 
-function M.launcherOpen(edit)
+function M.launcherOpen(edit,chooseLayout)
   if combat() then return end
   if picker then picker.frame:Hide() end
-  if panel and panel:IsShown() and not edit then panel:Hide(); return end
+  if layouts then layouts:Hide() end
+  if panel and panel:IsShown() and not edit and not chooseLayout then panel:Hide(); return end
   editActive=not not edit
   if not panel then build() end
-  show()
+  if chooseLayout then openLayouts() else show() end
 end
 
 function M.initLauncher()
@@ -222,12 +311,13 @@ function M.initLauncher()
     elseif button=="RightButton" then
       if panel then panel:Hide() end
       if picker then picker.frame:Hide() end
+      if layouts then layouts:Hide() end
       M.toggle()
     end
   end
   local function hover(slot)
     data:SetupTooltip(slot)
-    data.tooltip:AddLine("MRF Launcher")
+    data.tooltip:AddLine("MRF Launcher  •  "..layoutName(store().active,prefs()))
     data.tooltip:AddLine("Left-click to open tools. Shift-click to edit.",1,1,1)
     data.tooltip:AddLine("Right-click to manage modules.",1,1,1)
     data.tooltip:Show()

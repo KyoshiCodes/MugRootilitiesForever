@@ -13,7 +13,10 @@ function M.recording() return MRFCharacter.fieldbook.record==true end
 local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
-  if arg=="launcher" or arg=="launcher edit" then M.launcherOpen(arg=="launcher edit"); return end
+  if arg=="launcher" or arg=="launcher edit" or arg=="launcher layouts" then
+    M.launcherOpen(arg=="launcher edit",arg=="launcher layouts")
+    return
+  end
   local tools=arg=="tools" and "" or arg:match("^tools%s+(.+)$")
   if tools and M.active.home then M.actions.home(3,tools:sub(1,64)); return end
   if arg=="readiness" and M.active.home then M.readinessOpen(); return end

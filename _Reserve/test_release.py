@@ -6135,7 +6135,7 @@ print("2.3.0 native DataText registration, launcher routes, profile changes, com
 
 launcher240=boot("""
 enabled={Questie=true,SentinelHunterTools=true}
-MRFCharacter={enabled={pvp=false}}
+MRFCharacter={enabled={pvp=false},dock={watchQuests=true}}
 """)
 launcher240.execute(ui7+"""
 local function filter(query)
@@ -6154,7 +6154,7 @@ tap("1. Dashboard")
 assert(MRFPanelLauncherSetup:IsShown() and not MRFPanelLauncher:IsShown())
 filter("Bag Desk")
 tap("|t Bag Desk")
-local settings=MRFCharacter.launcher
+local settings=MRFCharacter.launcher.layouts[1]
 assert(settings.slots[1]=="pack" and settings.slots[4]=="home")
 tap("1. Bag Desk")
 filter("Project Runs")
@@ -6185,10 +6185,10 @@ cmd("hud overlap")
 assert(MRFPanelAudit:IsShown())
 local overlap
 for _,f in ipairs(frames) do
- if f:IsVisible() and rawget(f,"text")=="2 possible overlaps   •   Loaded addons and enabled modules" then overlap=f end
+ if f:IsVisible() and rawget(f,"text")=="3 possible overlaps   •   Loaded addons and enabled modules" then overlap=f end
 end
-assert(overlap,"Expected Questie and pet-reminder overlaps only")
-tap("Watched quest objectives")
+assert(overlap,"Expected Questie, ammo and pet-reminder overlaps")
+tap("Watched quest objectives","RightButton")
 assert(not MRFPanelAudit:IsShown())
 """)
 launcher240saved=boot("""
@@ -6198,6 +6198,90 @@ launcher240saved.execute(ui7+"""
 cmd("launcher")
 tap("Run Library")
 assert(MRFPanelRuns:IsShown())
-assert(MRFCharacter.launcher.slots[2]==false and MRFCharacter.launcher.compact)
+assert(MRFCharacter.launcher.layouts[1].slots[2]==false and MRFCharacter.launcher.layouts[1].compact)
 """)
 print("2.4.0 slot search, swap, clear, reset, saved density, destination routes and HUD overlap passed.")
+
+launcher250=boot("""
+enabled={OneForAll=true,Questie=true}
+MRFCharacter={
+  launcher={slots={"runs",false,"gear","pack","projects","meter","pvp","editor"},compact=true},
+  widgets={MRFTransitStrip={mode=2,size=110}},
+  dock={watchQuests=true},
+}
+""")
+launcher250.execute(ui7+"""
+cmd("launcher layouts")
+local db=MRFCharacter.launcher
+assert(db.active==1 and db.layouts[1].compact and db.layouts[1].slots[2]==false)
+local input
+for _,f in ipairs(frames) do
+ if f.parent==MRFPanelLauncherLayouts and f.kind=="EditBox" then input=f end
+end
+assert(input)
+input:SetText("Questing")
+tap("Save name")
+assert(db.layouts[1].name=="Questing")
+for _,f in ipairs(frames) do
+ if f.parent==MRFPanelLauncherLayouts and f.text=="Copy active here" and f.y==-122 then
+  f.scripts.OnClick(f)
+  break
+ end
+end
+assert(db.active==2 and db.layouts[2].compact and db.layouts[2].slots[1]=="runs")
+assert(db.layouts[2].slots~=db.layouts[1].slots)
+tap("Roomier cards")
+tap("Edit shortcuts")
+tap("Restore defaults")
+assert(not db.layouts[2].compact and db.layouts[2].slots[1]=="home")
+assert(db.layouts[1].slots[1]=="runs" and db.layouts[1].compact)
+tap("Layout 2  >")
+tap("Questing")
+assert(db.active==1 and MRFPanelLauncher.height==288)
+tap("Run Library")
+assert(MRFPanelRuns:IsShown())
+MRFPanelRuns:Hide()
+cmd("hud overlap")
+tap("Transit popups")
+assert(M.widgetVisibility("MRFTransitStrip")=="Peaceful")
+tap("Hide this MRF display")
+local mode,_,prior=M.widgetVisibility("MRFTransitStrip")
+assert(mode=="Hidden" and prior=="Peaceful" and M.active.transit)
+assert(MRFCharacter.widgets.MRFTransitStrip.size==110)
+tap("Back to HUD overlaps")
+local function visibleText(text)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and type(rawget(f,"text"))=="string" and f.text:find(text,1,true) then return true end
+ end
+end
+assert(visibleText("MRF display hidden") and visibleText("1 possible overlaps"))
+tap("Transit popups")
+InCombatLockdown=function() return true end
+tap("Restore previous visibility")
+assert(M.widgetVisibility("MRFTransitStrip")=="Hidden")
+InCombatLockdown=function() return false end
+tap("Restore previous visibility")
+assert(M.widgetVisibility("MRFTransitStrip")=="Peaceful")
+tap("Back to HUD overlaps")
+tap("Watched quest objectives")
+tap("Hide watched quest rows")
+assert(not MRFCharacter.dock.watchQuests and M.active.quests and M.active.hud)
+tap("Back to HUD overlaps")
+assert(visibleText("MRF watch rows off") and visibleText("1 possible overlaps"))
+tap("Watched quest objectives")
+tap("Allow watched quest rows")
+assert(MRFCharacter.dock.watchQuests)
+""")
+launcher250saved=boot("""
+MRFCharacter={enabled={hud=false,editor=false},launcher={active=3,layouts={{slots={"home"}},[3]={name="PvP setup",slots={"radar"},compact=true}}}}
+""")
+launcher250saved.execute(ui7+"""
+cmd("launcher")
+tap("Threat Radar")
+assert(MRFPanelRadar:IsShown() and MRFCharacter.launcher.active==3)
+MRFPanelRadar:Hide()
+cmd("hud overlap")
+tap("Watched quest objectives")
+assert(MRFPanelAudit:IsShown() and not MRFCharacter.dock)
+""")
+print("2.5.0 launcher layout migration, copy isolation, persistence, HUD decisions and combat guards passed.")

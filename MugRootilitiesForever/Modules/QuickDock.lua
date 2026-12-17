@@ -245,6 +245,11 @@ function M.compactDock(parent,db)
     elapsed=elapsed+dt
     if elapsed>=2 then elapsed=0; draw() end
   end)
+  function M.setDockWatchedQuests(show)
+    if R(InCombatLockdown) then return end
+    db.watchQuests=show or nil
+    draw()
+  end
   local function build(v)
     local p=v.tab
     local rows={}
@@ -259,8 +264,7 @@ function M.compactDock(parent,db)
     if M.active.quests then
       rows[8]={db.watchQuests and "Watched quests on dock    •    On" or "Watched quests on dock    •    Off",
         "Show up to three watched quests below the compact shortcuts.",function()
-          db.watchQuests=not db.watchQuests or nil
-          draw()
+          M.setDockWatchedQuests(not db.watchQuests)
         end}
     end
     rows[7]={db.collapse and "Fold after launching a tool" or "Keep dock open after launching","Click to change this for all three pages.",function() db.collapse=not db.collapse end}

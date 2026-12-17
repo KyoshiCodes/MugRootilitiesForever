@@ -1,6 +1,7 @@
 local _,M=...
 local R=M.read
-local widgets,byFrame={},{}
+local widgets,byFrame,byKey={},{},{}
+local modes={"Normal","Peaceful","Combat","BG / arena","Hidden"}
 local function scale(w)
   if M.scale then M.scale(w.f) else w.f:SetScale(1) end
   w.f:SetScale((R(w.f.GetScale,w.f) or 1)*w.pref.size/100)
@@ -22,7 +23,7 @@ function M.widget(f,key,title,saved,x,y,anchor,fold)
   db.widgets=db.widgets or {}
   db.widgets[key]=db.widgets[key] or {mode=1,size=100}
   local w={f=f,key=key,title=title,saved=saved,x=x,y=y,anchor=anchor or "CENTER",fold=fold,pref=db.widgets[key],request=f:IsShown()}
-  byFrame[f]=w; widgets[#widgets+1]=w
+  byFrame[f],byKey[key]=w,w; widgets[#widgets+1]=w
   function w.place()
     f:ClearAllPoints()
     f:SetPoint(w.anchor,UIParent,w.anchor,saved.x or x,saved.y or y)
@@ -33,9 +34,29 @@ end
 function M.scaleWidgets()
   for _,w in ipairs(widgets) do scale(w) end
 end
+function M.widgetVisibility(key)
+  local w=key and byKey[key]
+  if not w then return end
+  local p=w.pref
+  return modes[p.mode],w.f:IsShown(),modes[p.auditMode]
+end
+
+function M.setAuditWidgetHidden(key,hidden)
+  local w=key and byKey[key]
+  if not w or R(InCombatLockdown) then return end
+  local p=w.pref
+  if hidden then
+    if p.mode==5 then return end
+    p.auditMode,p.mode=p.mode,5
+  else
+    if p.mode~=5 then return end
+    p.mode,p.auditMode=p.auditMode or 1,nil
+  end
+  show(w)
+end
+
 M.file("editor",function()
   local view,moving,handle
-  local modes={"Normal","Peaceful","Combat","BG / arena","Hidden"}
   local presetNames={"Exploration","Battleground","Minimal"}
   local function preset(index)
     for _,w in ipairs(widgets) do
@@ -49,7 +70,7 @@ M.file("editor",function()
       elseif w.key=="dock" then mode,size=2,80
       elseif w.key=="MRFSupplyWarning" or w.key=="MRFPvPWarning" then mode,size=1,85
       else mode=5 end
-      w.pref.mode,w.pref.size=mode,size
+      w.pref.mode,w.pref.size,w.pref.auditMode=mode,size,nil
       scale(w)
       show(w)
     end
@@ -101,7 +122,7 @@ M.file("editor",function()
         rows[i]={name,tips[i],function()
           if R(InCombatLockdown) then M.say("Edit after combat."); return end
           local previous={}
-          for _,w in ipairs(widgets) do previous[w.key]={mode=w.pref.mode,size=w.pref.size} end
+          for _,w in ipairs(widgets) do previous[w.key]={mode=w.pref.mode,size=w.pref.size,auditMode=w.pref.auditMode} end
           MRFCharacter.widgetUndo=previous
           preset(i)
         end}
@@ -111,7 +132,7 @@ M.file("editor",function()
         for _,w in ipairs(widgets) do
           local prior=saved[w.key]
           if prior then
-            w.pref.mode,w.pref.size=prior.mode,prior.size
+            w.pref.mode,w.pref.size,w.pref.auditMode=prior.mode,prior.size,prior.auditMode
             scale(w); show(w)
           end
         end
@@ -128,9 +149,12 @@ M.file("editor",function()
           local right=mouse=="RightButton"
           if v.tab==1 then move(w)
           elseif v.tab==2 then p.size=math.min(150,math.max(70,p.size+(right and -10 or 10))); scale(w)
-          elseif v.tab==3 then p.mode=(p.mode-1+(right and -1 or 1))%#modes+1; show(w)
+          elseif v.tab==3 then
+            p.mode=(p.mode-1+(right and -1 or 1))%#modes+1
+            p.auditMode=nil
+            show(w)
           elseif right then
-            p.mode,p.size=1,100; w.saved.x,w.saved.y=nil,nil
+            p.mode,p.size,p.auditMode=1,100,nil; w.saved.x,w.saved.y=nil,nil
             scale(w); (w.resetPlace or w.place)(); show(w)
           elseif w.fold then w.fold() end
         end}
@@ -142,6 +166,7 @@ M.file("editor",function()
     if moving then finish(false); return end
     if not view then
       view=M.sheet("Editor","MRF   /   HUD editor",{"Move","Size","Visibility","Fold / reset","Presets"},build)
+      M.btn(view.frame,284,489,150,"HUD overlaps",function() view.frame:Hide(); M.auditOpen(5) end)
       if M.active.hud then M.btn(view.frame,446,489,144,"Dock settings",function() view.frame:Hide(); M.dockSettings() end) end
     end
     view.open(tab or 1)

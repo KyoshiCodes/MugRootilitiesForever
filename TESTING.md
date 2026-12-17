@@ -1,13 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 2.4.0 development package
+### 2.5.0 development package
+
+1. On a character with custom 2.4 shortcuts, open /mrf launcher layouts. Verify Layout 1 retains cleared slots and density. Rename it, copy it into an unused layout, and change the copy. Start a third layout with defaults. Switch back, reload, and verify each layout and the active selection. Try swapping on a second character. Check the launcher button and ElvUI tooltip name.
+2. In /mrf editor, set the Transit strip to Peaceful. Open HUD overlaps, click Transit popups and select Hide this MRF display. Verify the strip hides while Transit remains enabled and can still show the timetable. Return to the feature and restore it. Repeat while a Session Meter run is recording and review pickup totals. Check that visibility changes are blocked in combat.
+3. Open Watched quest objectives with the compact dock expanded. Hide its watch rows, verify the dock stays open and quest pins persist, then restore the rows. Check the summary after hiding an overlap and verify right-click opens the MRF controls. Check the review with HUD Editor or Field Dock disabled.
+
+### 2.4.0 live package
 
 1. Open /mrf launcher edit or shift-click the ElvUI DataText or Field Dock logo. Edit the first slot, search for Project Runs and assign it. Assign a tool already in another slot and verify the two positions swap. Try clearing a slot and assigning a disabled module from All tools. Check that Escape closes the picker and Cancel returns to the launcher without changing the slot.
 2. Switch to Compact cards and reload. Verify the eight choices and compact density persist on one character and default on another. Hover compact cards for descriptions. Restore the default shortcuts and verify the density setting persists. Test both themes.
 3. Open /mrf hud overlap with Questie or RestedXP enabled and click Watched quest objectives to open Field Dock settings. Compare vendor and Hunter rows against an actual tooltip and Hunter overlay. A loaded provider with a disabled display is a possible overlap, so check the visible feature in-game.
 4. Retest LFG from Dungeon Preparation, a GearQuest hunt and equipment score, the Questie tracker toggle, a QuestieDB creature source and reverse index, and an Auctionator quote. Details are in [the installed addon review](docs/ADDON-REVIEW-2.4.md).
 
-### 2.3.0 live package
+### 2.3.0 package
 
 1. In ElvUI, open DataTexts → Panels and assign MRF Launcher to a free slot. Verify it inherits the surrounding DataText font and alignment. Left-click opens the launcher and right-click opens Modules. Switch profiles and check the slot follows the assigned profile.
 2. Open the launcher with the Field Dock logo and with /mrf launcher. Check navigation to Material Projects and the HUD Editor, a disabled tool, Escape, and the combat guard. Test the launcher with ElvUI and MerathilisUI disabled. Verify the dock body still folds from the rest of its header and shift-drag still moves it.

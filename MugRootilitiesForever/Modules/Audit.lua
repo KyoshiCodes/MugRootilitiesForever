@@ -37,7 +37,7 @@ local checks={
   }
 }
 M.auditChecks=checks
-local view,comparison,comparisonPage
+local view,comparison,comparisonPage,hudFeature,hudPage
 local pairsToCheck={
   {"HunterForever","hunter","Pet care, bestiary, reminders and /hf","Verify each hunter and custom settings. Never run both copies."},
   {"Fieldbook","goals","Shopping, recipes and local loot journal","Check plans and journal migration. Confirm the Recipes and Journal switches."},
@@ -103,45 +103,93 @@ local function compareRows(v)
 end
 
 local hudChecks={
-  {"Ammo and quiver space","bar",{"HunterForever","HunterAmmoForever"},
-    "Compare the two ammo bars. Keep auto-buy or broker display if you use it."},
+  {"Ammo and quiver space","bar",{"HunterForever","HunterAmmoForever","SentinelHunterTools"},
+    "Compare your ammo displays. Keep auto-buy or broker display if you use it.",nil,"ammo"},
   {"Hunter pet reminders","hunter",{"HunterGod","SentinelHunterTools"},
     "Compare missing-pet and readiness warnings on your Hunter before muting a duplicate."},
   {"Watched quest objectives","hud",{"Questie","RXPGuides"},
     "Use Field Dock Settings to choose which watch rows MRF shows. Guide steps and full quest tracking can still serve different jobs.",function() M.dockSettings() end},
   {"Transit popups","transit",{"OneForAll","HawkTimer"},
-    "Watch a departure at the pier or zeppelin tower and keep the popup you prefer."},
+    "Watch a departure at the pier or zeppelin tower and keep the popup you prefer.",nil,"MRFTransitStrip"},
   {"Vendor price tooltips","vendor",{"BetterVendorPrice"},
     "Compare the vendor lines on the same stack. Vendor Lens has a separate module toggle."},
   {"Threat and targeting warnings","pvp",{"Overlord","SentinelHunterTools"},
-    "Compare alerts in a real encounter. Shared PvP reports and group alerts have separate uses.",function() M.radarOpen() end},
+    "Compare alerts in a real encounter. Shared PvP reports and group alerts have separate uses.",function() M.radarOpen() end,"MRFPvPWarning"},
   {"Session and gathering summaries","meter",{"GatheringTracker","OpenXP"},
-    "Hide a repeated on-screen total while preserving any group sessions or leveling guides you use."},
+    "Hide a repeated on-screen total while preserving any group sessions or leveling guides you use.",nil,"MRFRunMeter"},
 }
-local function hudRows()
+local function providersFor(check)
+  local peers={}
+  for _,addon in ipairs(check[3]) do if M.loaded(addon) then peers[#peers+1]=addon end end
+  return peers
+end
+
+local function openFeature(check)
+  local id,open=check[2],check[5]
+  if not M.active[id] or M.read(InCombatLockdown) then return end
+  view.frame:Hide()
+  if open then open() else M.action(id) end
+end
+
+local function hudDetail(v)
+  local check=hudFeature
+  local title,id,note,widget=check[1],check[2],check[4],check[6]
+  local peers=providersFor(check)
+  local module=M.byID[id]
+  local mode,visible,previous=M.widgetVisibility(widget)
+  local rows={
+    {"Back to HUD overlaps","Return to the feature list.",function() hudFeature=nil; v.page=hudPage end},
+    {"MRF   •   "..module.title,M.active[id] and "Module enabled" or M.blocked[id] or "Module disabled",nil,note},
+    {"Loaded providers",#peers>0 and table.concat(peers,", ") or "No listed provider loaded",nil,note},
+  }
+  if mode then
+    rows[#rows+1]={"Display   •   "..mode,visible and "Visible now" or "Off screen now"}
+    if mode=="Hidden" then
+      rows[#rows+1]={previous and "Restore previous visibility" or "Use normal visibility",
+        previous and ("Return to "..previous.." visibility.") or "Follow the module's usual display rules.",
+        function() M.setAuditWidgetHidden(widget,false) end}
+    else
+      rows[#rows+1]={"Hide this MRF display","Keep the module and its tracking active.",function() M.setAuditWidgetHidden(widget,true) end}
+    end
+  elseif id=="hud" and M.active.hud and M.active.quests then
+    local watched=MRFCharacter.dock.watchQuests
+    rows[#rows+1]={watched and "Hide watched quest rows" or "Allow watched quest rows",
+      "Change just the watched quest rows in the compact Field Dock.",function() M.setDockWatchedQuests(not watched) end}
+  end
+  if M.active[id] then
+    rows[#rows+1]={"Open "..module.title,"Review the module controls.",function() openFeature(check) end}
+  end
+  return rows,title,"Provider load status is a cue to compare the displays in-game."
+end
+
+local function hudRows(v)
+  if hudFeature then return hudDetail(v) end
   local rows,n={},0
   for _,check in ipairs(hudChecks) do
-    local title,id,providers,note,open=unpack(check,1,5)
-    local peers={}
-    for _,addon in ipairs(providers) do if M.loaded(addon) then peers[#peers+1]=addon end end
+    local title,id,note,widget=check[1],check[2],check[4],check[6]
+    local peers=providersFor(check)
     local enabled=M.active[id]
-    local overlap=enabled and #peers>0
+    local mode=M.widgetVisibility(widget)
+    local watchOff=id=="hud" and (not enabled or not M.active.quests or not MRFCharacter.dock.watchQuests)
+    local overlap=enabled and #peers>0 and mode~="Hidden" and not watchOff
     if overlap then n=n+1 end
-    local state=enabled and "MRF module on" or "MRF module off"
+    local state=not enabled and "MRF module off" or mode=="Hidden" and "MRF display hidden"
+      or watchOff and "MRF watch rows off" or "MRF module on"
     local detail=state.."   •   "..(#peers>0 and table.concat(peers,", ") or "No listed provider loaded")
-    rows[#rows+1]={title,detail,enabled and function()
-      view.frame:Hide()
-      if open then open() else M.action(id) end
-    end or nil,note,overlap and 1 or 0}
+    rows[#rows+1]={title,detail,function(mouse)
+      if mouse=="RightButton" then openFeature(check)
+      else hudFeature,hudPage=check,v.page; v.page=1 end
+    end,note,overlap and 1 or 0}
   end
   table.sort(rows,function(a,b) return a[5]>b[5] or (a[5]==b[5] and a[1]<b[1]) end)
   return rows,n.." possible overlaps   •   Loaded addons and enabled modules",
-    "Hover for the comparison. Click an enabled MRF feature to review it."
+    "Click for display controls. Right-click to open the MRF module."
 end
 
 local function build(v)
   local rows,n={},0
-  if v.tab==5 then return hudRows() end
+  if v.tab==5 then return hudRows(v) end
+  hudFeature=nil
   if v.tab==4 then return compareRows(v) end
   for _,a in ipairs(checks[v.tab]) do
     local loaded=M.loaded(a[1])
@@ -160,6 +208,6 @@ function M.auditOpen(tab)
     M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
     M.btn(view.frame,454,489,135,"Refresh",view.refresh)
   end
-  comparison=nil
+  comparison,hudFeature=nil,nil
   view.open(tab or 1)
 end

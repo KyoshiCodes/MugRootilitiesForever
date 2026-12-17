@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.3.0 is live with a verified 2.2.0 backup. Keep 2.4.0 separate until requested.
+2.4.0 is live with a verified 2.3.0 backup. Keep 2.5.0 separate until requested.
+
+2.5.0 migrates the existing character launcher options to MRFCharacter.launcher.layouts[1]. The character selects one of three layouts, each with independent slots, name and compact density. Copying is available for unused layouts only. HUD Overlap Review can hide selected registered MRF widgets while retaining their module state and pending display requests. It records the prior widget filter in the same widget preference and restores it on request. The watched quest action updates only the existing Field Dock watch setting. See TESTING.md for live visibility and layout checks.
 
 2.4.0 stores shortcut IDs, cleared slots and optional compact density under MRFCharacter.launcher. Existing characters retain the default eight slots until editing. The slot picker is searchable, reassigning a duplicate swaps positions, and disabled tools can be configured from All tools. /mrf hud overlap adds feature-level provider checks to the audit. The [December 17 addon review](ADDON-REVIEW-2.4.md) covers fourteen updated gameplay families and two metadata or timestamp changes.
 

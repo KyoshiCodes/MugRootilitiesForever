@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**2.4.0 · WoW Forever · interface 16001**
+**2.5.0 · WoW Forever · interface 16001**
+
+### New in 2.5.0
+
+- Open **/mrf launcher layouts** or click the current layout name on the launcher. Each character can keep three named layouts, each with its own slots and card density. Start a new layout with defaults or choose **Copy active here**. Your existing launcher becomes Layout 1.
+- In **/mrf hud overlap**, click a feature to see loaded providers and display controls. Hide or restore the Hunter ammo bar, transit strip, PvP warning or Session Meter without disabling its module. The watched quest action changes only the compact dock's watch rows. Right-click a feature to jump to its MRF settings.
+- The HUD Editor now links directly to the overlap review. A display hidden through the review remembers its previous visibility filter for restoration.
 
 ### New in 2.4.0
 
