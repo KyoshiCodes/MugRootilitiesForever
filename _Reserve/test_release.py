@@ -7124,3 +7124,103 @@ tap("Capture tracked prices")
 assert(#MRFCharacter.meter.quotes==1)
 """)
 print("3.5.0 consolidation status and version checks, provider-free navigation and price fallback passed.")
+
+cutover360=boot("""
+local ids={"BetterVendorPrice","QuestieTrace","Questie"}
+enabled.BetterVendorPrice=true
+enabled.QuestieTrace=true
+enabled.Questie=true
+betterVendorPriceSaved={settings={autoRestack=true,showFullStack=false},keep={[41]=true,[42]=false,[-1]=true}}
+C_AddOns={
+ GetNumAddOns=function() return #ids end,
+ GetAddOnInfo=function(i) return ids[i] end,
+ GetAddOnMetadata=function() return "1.0" end,
+ GetAddOnEnableState=function(id) return enabled[id] and 2 or 0 end,
+ GetAddOnDependencies=function(id) if id=="Questie" and required then return "QuestieTrace" end end,
+ IsAddOnLoaded=IsAddOnLoaded,
+}
+""")
+cutover360.execute(ui7+"""
+local function visible(text)
+ for _,f in ipairs(frames) do if f:IsVisible() and rawget(f,"text")==text then return true end end
+end
+assert(not M.active.vendorfull and not SlashCmdList.BetterVendorPrice)
+assert(MRFAccount.vendorFull.settings.autoRestack and MRFAccount.vendorFull.settings.showFullStack==false)
+assert(MRFAccount.vendorFull.keep[41] and not MRFAccount.vendorFull.keep[42] and not MRFAccount.vendorFull.keep[-1])
+betterVendorPriceSaved.keep[43]=true
+assert(not MRFAccount.vendorFull.keep[43])
+cmd("consolidate cutover")
+assert(visible("Disable candidate    •    For characters without trace capture"))
+required=true;tap("Refresh");assert(visible("Required by Questie"))
+local dependencies=C_AddOns.GetAddOnDependencies
+C_AddOns.GetAddOnDependencies=nil;tap("Refresh");assert(visible("Confirm addon state and dependencies"))
+C_AddOns.GetAddOnDependencies=dependencies;tap("Refresh")
+InCombatLockdown=function() return true end
+assert(not M.stageVendorMigration() and not MRFCharacter.enabled.vendorfull)
+InCombatLockdown=function() return false end
+tap("BetterVendorPrice")
+assert(MRFCharacter.enabled.vendorfull and MRFAccount.vendorFull.keep[43])
+assert(enabled.BetterVendorPrice and enabled.QuestieTrace and not reloaded and not M.active.vendorfull)
+assert(visible("Staged    •    Ready for a disable trial"))
+""")
+
+vendor360=boot("""
+MRFAccount={vendorFull={settings={autoRestack=false,reportFull=false},keep={[101]=true}}}
+MRFCharacter={enabled={vendor=true,vendorfull=true}}
+Enum.BagIndex={Backpack=0,Bag_4=4,ReagentBag=5}
+Enum.TooltipDataLineType={SellPrice=1}
+C_TooltipInfo={GetItemByID=function() return {lines={{type=1,price=5}}} end}
+C_CurrencyInfo={GetCoinTextureString=tostring}
+local bag={{itemID=101,stackCount=1,hyperlink="item:101"},{itemID=102,stackCount=2,hyperlink="item:102"},
+ {itemID=103,stackCount=3,hyperlink="item:103"},{itemID=103,stackCount=4,hyperlink="item:103"}}
+C_Container.GetContainerNumFreeSlots=function() return 0,0 end
+C_Container.GetContainerNumSlots=function(id) return id==0 and 4 or 0 end
+C_Container.GetContainerItemInfo=function(id,slot) return id==0 and bag[slot] or nil end
+C_Container.GetContainerItemQuestInfo=function() return {} end
+C_Container.PickupContainerItem=function(_,slot) moves=(moves or "")..slot end
+GetCursorInfo=function() end
+GetLocale=function() return "enUS" end
+hooksecurefunc=function() end
+local button=CreateFrame("Button")
+button.GetBagID=function() return 0 end
+button.GetID=function() return 2 end
+button.GetSize=function() return 32,32 end
+button.CreateTexture=function(self) return CreateFrame("Texture",nil,self) end
+button.bvpCheapest=false
+bagButton=button
+ContainerFrameCombinedBags={
+ IsShown=function() return true end,
+ EnumerateValidItems=function() return ipairs({button}) end,
+}
+itemHooks={}
+TooltipDataProcessor.AddTooltipPostCall=function(kind,fn)
+ if kind==0 then table.insert(itemHooks,fn) end
+end
+""")
+vendor360.execute("""
+assert(M.active.vendorfull and not M.active.vendor and SlashCmdList.BetterVendorPrice,table.concat(logs," / "))
+assert(#itemHooks==1)
+fire("PLAYER_LOGIN")
+assert(M.vendorfull.candidate.itemID==102 and bagButton.bvpCheapest:IsShown())
+local freed,links=M.vendorfull:Restackable()
+assert(freed==1 and links["item:103"])
+local lines={}
+local tip={AddLine=function(self,line) lines[#lines+1]=line end,GetOwner=function() return nil end,GetName=function() return "Fixture" end}
+local data={id=102,lines={{type=1,price=10}}}
+itemHooks[1](tip,data)
+assert(#lines==2 and lines[1]:find("per item",1,true) and lines[2]:find("full stack of 20",1,true))
+enabled.AuctionDB=true
+AuctionDB={db={tooltip=true},SellablePrice=function() return 5 end}
+lines={}
+itemHooks[1](tip,data)
+assert(#lines==1 and lines[1]:find("full stack of 20",1,true))
+InCombatLockdown=function() return true end
+SlashCmdList.BetterVendorPrice("restack");assert(not moves and not M.vendorfull.restacking)
+InCombatLockdown=function() return false end
+local after
+C_Timer.After=function(_,fn) after=fn end
+SlashCmdList.BetterVendorPrice("restack");assert(moves=="34" and M.vendorfull.restacking)
+InCombatLockdown=function() return true end
+after();assert(moves=="34" and not M.vendorfull.restacking)
+""")
+print("3.6.0 dependency gates, vendor migration, bag cues, tooltip ownership and restack combat guards passed.")

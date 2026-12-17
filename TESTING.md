@@ -1,13 +1,20 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.5.0 development package
+### 3.6.0 development package
+
+1. Choose one character with standalone BetterVendorPrice enabled. With 3.6.0 installed, open `/mrf consolidate cutover`. Record the standalone tooltip lines for one stackable vendor item, its kept-item list and current settings. Click its Cutover row or run `/mrf vendor stage`. Check that the row says Staged.
+2. Disable BetterVendorPrice for that character in WoW’s AddOns list and reload. Check Cutover and open `/bvp config`. Compare the original settings and kept list. Open the default bags and check the cheapest-slot highlight and tooltip, including a kept item and a quest item. Repeat with the usual bag UI if it differs.
+3. Outside combat, put two small stacks of the same item in separate main-bag slots. Run `/bvp restack` and check the count and free slots. Check that the command leaves bags alone in combat and with an occupied cursor. If AuctionDB is enabled, compare a partial stack with AuctionDB tooltips enabled and disabled. Check the unit price appears once and the full-stack price remains available.
+4. On a character that never captures traces, disable only QuestieTrace, reload and check Questie map pins and quest tracking with Questie and its database enabled. If something regresses, re-enable the standalone in the AddOns list and reload. The standalone blocks the MRF vendor replacement while loaded. See [the replacement review](docs/ADDON-REVIEW-3.6.md).
+
+### 3.5.0 live package
 
 1. Open /mrf consolidate. Compare enabled rows with the client add-on list, including load-on-demand components. Search a family, inspect versions and dependencies, and record a client check. Change one component's enable state and reload. Verify the previous check no longer applies.
 2. Open /mrf navigation. Set a map ID and coordinates, turn on the HUD, and choose MRF as your provider. Send a destination from World Atlas or a saved Fieldbook sighting. Verify direction, arrival, cross-zone guidance, persistence and cancellation. Retest the external provider setting and its ownership guard.
 3. Open /mrf price desk. Save a copper-per-unit estimate and check Economy, Workshop and the Auction view in Farm Routes. Capture tracked provider prices, then test with the provider disabled. Verify a manual estimate takes priority over older saved quotes, and capture cannot make an old quote appear fresh.
 4. Verify a known Forever Dungeon Journal item source and Mastercraft personal shopping goal using the updated local addons. Review the family migration gaps before changing activation. See [the 3.5 addon review](docs/ADDON-REVIEW-3.5.md).
 
-### 3.4.0 live package
+### 3.4.0 package
 
 1. On a character with shared artwork and accent settings, verify both still apply. Set one surface to Class accent and the other to Faction or Profile. Check the outlines and reload. Change the accent for Both surfaces and verify it applies to both.
 2. Start a timed hold, transfer to another layout and undo it from the hold panel. Repeat with /mrf launcher hold back. Confirm each restores the previously held layout without extending the countdown. Try an expired hold and combat.

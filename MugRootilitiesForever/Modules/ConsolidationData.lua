@@ -2,7 +2,7 @@ local _,M=...
 M.consolidationFamilies={
   {{"Auctionator"},"Market","meter","Price Desk, Workshop estimates, price history","Auction scans, listings and purchases"},
   {{"AuctionDB"},"Market","meter","Price Desk, saved quotes and farming value","Auction browsing, listings, sale history and graphs"},
-  {{"BetterVendorPrice"},"Bags","vendor","Vendor Lens and Bag Desk vendor values","Compare tooltip contexts, restacking and highlighting before switching"},
+  {{"BetterVendorPrice"},"Bags","vendorfull","Bundled vendor tooltips, kept items, highlighting and restacking","Stage the replacement and compare your actual bag and tooltip workflow"},
   {{"!mMT_MediaPack","ElvUI","ElvUI_Libraries","ElvUI_Options","ElvUI_MerathilisUI","ElvUI_mMediaTag","ElvUI_WindTools"},"Interface","style","MRF styling, standalone launcher and HUD layout","Action bars, bags, unit frames, chat, skins, media and profile migration"},
   {{"BigWigs","BigWigs_Core","BigWigs_Options","BigWigs_Plugins","BigWigs_Forever","LittleWigs","LittleWigs_Forever"},"Encounters","plan","Dungeon prep and written reminders","Encounter timers, warnings and expansion coverage as a dependency group"},
   {{"DBM-Core","DBM-GUI","DBM-Party-Forever","DBM-Party-Vanilla","DBM-StatusBarTimers","DBM-VPVEM"},"Encounters","plan","Dungeon prep and written reminders","Encounter timers, warnings and voice assets"},

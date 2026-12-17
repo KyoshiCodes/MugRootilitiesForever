@@ -48,6 +48,7 @@ local function refresh()
     if choices[id]~=MRFCharacter.enabled[id] then changes=changes+1 end
     c.check:SetChecked(choices[id])
     local reason=M.reason(row)
+    if id=="vendor" and planned(M.byID.vendorfull) then reason="Better Vendor Tools supplies these tooltips" end
     if row.parent and not planned(M.byID[row.parent]) then reason="Requires "..M.byID[row.parent].title end
     if M.blocked[id]=="Load error" then reason="Load error • see chat" end
     local detail = reason and ("|cffffbc73"..reason.."|r") or ("|cffb5c4c0"..row.description.."|r")

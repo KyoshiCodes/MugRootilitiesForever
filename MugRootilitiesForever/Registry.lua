@@ -3,6 +3,7 @@ local addon, M = ...
 M.logo=[[Interface\AddOns\MugRootilitiesForever\Media\MRF]]
 M.list, M.byID, M.active, M.blocked = {}, {}, {}, {}
 M.hunter = {}
+M.vendorfull = {}
 M.goals = {recipes={},history=function() return {} end}
 local _,class = UnitClass("player")
 local function module(id,title,origin,description,icon,default,parent,external,action)
@@ -21,6 +22,8 @@ module("recipes","Recipe Planner","OneForAll data","2,191 recipes and ingredient
   "INV_Scroll_03",true,"goals",nil,"Browse")
 module("journal","Loot Journal","MRF","Local sightings and TomTom pins. Recording starts off.",
   "INV_Misc_Map_01",true,"goals",nil,"Open")
+module("vendorfull","Better Vendor Tools","BetterVendorPrice by MooreaTV","Vendor tooltip prices, keep list, bag warnings and restacking. /bvp",
+  "INV_Misc_Coin_01",false,nil,"BetterVendorPrice","Open")
 module("vendor","Vendor Lens","MRF","Vendor prices per item and full stack in item tooltips.",
   "INV_Misc_Coin_01",false,nil,"BetterVendorPrice")
 module("coords","Trail Coordinates","MRF","Movable zone and position. Shift-drag to move.",
@@ -88,6 +91,7 @@ function M.run()
   for _,row in ipairs(M.list) do
     local id = row.id
     local reason = M.reason(row)
+    if id=="vendor" and M.active.vendorfull then reason="Better Vendor Tools supplies these tooltips" end
     if row.parent and not M.active[row.parent] then reason="Needs "..M.byID[row.parent].title end
     M.blocked[id]=reason
     if MRFCharacter.enabled[id] and not reason then

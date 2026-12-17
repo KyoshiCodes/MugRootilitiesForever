@@ -2,7 +2,7 @@
 ## Title: Mug Rootilities Forever (MRF)
 ## Notes: Type /mrf to choose your modules and open their tools.
 ## Author: Mug Rootilities project
-## Version: 3.5.0
+## Version: 3.6.0
 ## X-License: GPL-3.0-only
 ## X-Credits: Hunter Forever by Memarised. Data from ForeverDB.net (https://foreverdb.net). Recipe index from OneForAll by Smoergi.
 ## IconTexture: Interface\AddOns\MugRootilitiesForever\Media\MRF
@@ -21,6 +21,22 @@ Modules\ConsolidationData.lua
 Modules\Consolidation.lua
 Modules\NativeTools.lua
 Modules\Utilities.lua
+Modules\BetterVendorPrice\BetterVendorPrice.lua
+Modules\BetterVendorPrice\enUS.lua
+Modules\BetterVendorPrice\deDE.lua
+Modules\BetterVendorPrice\frFR.lua
+Modules\BetterVendorPrice\esES.lua
+Modules\BetterVendorPrice\zhTW.lua
+Modules\BetterVendorPrice\zhCN.lua
+Modules\BetterVendorPrice\koKR.lua
+Modules\BetterVendorPrice\ruRU.lua
+Modules\BetterVendorPrice\ptBR.lua
+Modules\BetterVendorPrice\itIT.lua
+Modules\BetterVendorPrice\Bags.lua
+Modules\BetterVendorPrice\KeepList.lua
+Modules\BetterVendorPrice\Restack.lua
+Modules\BetterVendorPrice\Options.lua
+Modules\VendorMigration.lua
 Modules\Companion.lua
 Modules\Travel.lua
 Modules\HudIdentity.lua

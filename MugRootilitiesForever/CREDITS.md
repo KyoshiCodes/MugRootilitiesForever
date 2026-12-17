@@ -1,6 +1,6 @@
 # Mug Rootilities Forever · credits and sources
 
-MRF 0.6.0 · 12 December 2026 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
+MRF 3.6.0 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
 
 The MRF Hunter name identifies the adapted Hunter Forever toolkit. Field Dock, ElvUI Layout, Class Companion, Guide & Travel, Appearance and Guild Discord are MRF additions. [HunterGod](https://www.curseforge.com/wow/addons/huntergod) inspired the tracking status and vendor shortcut. ElvUI, MerathilisUI, OpenXP, Shortest Path Forever and LFGForever are optional integrations. Their code, guide text and player profiles are not distributed in this package.
 
@@ -16,6 +16,7 @@ Quest Desk is original MRF code. The local OpenXP quest reader and Shortest Path
 | Recipe Planner | Smoergi, OneForAll 6.14.0, GPL-3.0-or-later | Rebuilt the eight Data/Professions catalogs and Data/Smelting.lua into 2,191 compact rows of names, yields, IDs and quantities. The original catalog sources include the Forever client data and ProfessionDB / LibProfessionDB by Pimptasty. Included [license](Modules/Fieldbook/LICENSE.txt) and [upstream notices](Modules/Fieldbook/THIRD_PARTY_LICENSES.txt). Those notices also cover upstream features omitted here. |
 | Loot Journal | MRF project | Local loot-window observations, manual marks and optional TomTom handoff. |
 | Vendor Lens and Trail Coordinates | MRF project | Original implementations using client APIs. Better Vendor Price and Leatrix tools inspired these use cases. |
+| Better Vendor Tools | MooreaTV, BetterVendorPrice v2.1.4, LGPL v3 | Adapts configuration, bag cues, keep list, tooltips and restacking into MRF. See [source and integration notes](Modules/BetterVendorPrice/README.md) and the bundled [GPL](Modules/BetterVendorPrice/COPYING) and [LGPL](Modules/BetterVendorPrice/COPYING.LESSER) texts. |
 
 OneForAll, Mastercraft, GearQuestForever, QuestieDB, Auctionator and TomTom can supply data or services at runtime. They stay separate installations. No client art is packaged. The game supplies inventory textures and interface icons.
 

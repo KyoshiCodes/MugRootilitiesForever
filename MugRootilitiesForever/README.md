@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.5.0 · WoW Forever · interface 16001**
+**3.6.0 · WoW Forever · interface 16001**
+
+### New in 3.6.0
+
+- Open **/mrf consolidate cutover** to review replacement candidates for the current character. The view checks enabled addons for required dependencies and shows whether to stage, test or hold a replacement.
+- **Better Vendor Tools** brings MooreaTV’s BetterVendorPrice into MRF. It preserves price tooltips, bag cues, kept items, full-bag alerts and restacking. While the standalone is loaded, run **/mrf vendor stage** to import its preferences. Disable BetterVendorPrice for that character and reload to try the MRF module. Open **/bvp config** for settings.
+- Players who use Questie without recording or contributing traces can trial disabling **QuestieTrace**. Keep Questie and its database components enabled.
 
 ### New in 3.5.0
 

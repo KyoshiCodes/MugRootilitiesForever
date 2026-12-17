@@ -27,23 +27,74 @@ end
 
 local function requiredAddons(id)
   local depends=(C_AddOns and C_AddOns.GetAddOnDependencies) or GetAddOnDependencies
-  if not depends then return "" end
+  if not depends then return end
   local result={pcall(depends,id)}
-  if not table.remove(result,1) then return "" end
+  if not table.remove(result,1) then return end
   local list={}
   for _,name in ipairs(type(result[1])=="table" and result[1] or result) do
     if type(name)=="string" then list[#list+1]=name end
   end
-  return table.concat(list,", ")
+  return list
 end
 
 local view,search,detail,returnPage
+local candidates={
+  {id="BetterVendorPrice",scope="Tooltips, kept items, bag cues and restacking",note="Test a stack tooltip, kept item, cheapest-slot cue and manual restack."},
+  {id="QuestieTrace",scope="Optional contribution capture",note="Disable on characters where you neither record nor contribute traces. Retest Questie and its database."},
+}
+
+local function cutover(all,q)
+  local byID,dependents={},{}
+  local depsKnown=true
+  for _,item in ipairs(all) do
+    byID[item.id]=item
+    if item.enabled then
+      local deps=requiredAddons(item.id)
+      if not deps then depsKnown=false end
+      for _,dependency in ipairs(deps or {}) do
+        dependents[dependency]=dependents[dependency] or {}
+        table.insert(dependents[dependency],item.id)
+      end
+    elseif not item.known then depsKnown=false end
+  end
+  local rows={}
+  for _,candidate in ipairs(candidates) do
+    local id=candidate.id
+    local item=byID[id]
+    if item and (id.." "..candidate.scope):lower():find(q,1,true) then
+      local required=dependents[id]
+      local vendor=id=="BetterVendorPrice"
+      local state,action
+      if required then
+        table.sort(required)
+        state="Required by "..table.concat(required,", ")
+      elseif not depsKnown or not item.known then state="Confirm addon state and dependencies"
+      elseif not item.enabled then
+        state=vendor and (M.active.vendorfull and "Standalone off    •    Test MRF replacement" or "Standalone off    •    Enable MRF replacement") or "Standalone off"
+      elseif vendor then
+        if MRFCharacter.enabled.vendorfull and MRFAccount.vendorFull then state="Staged    •    Ready for a disable trial"
+        elseif item.loaded then
+          state="Click to import settings and stage MRF"
+          action=M.stageVendorMigration
+        else state="Load standalone to import settings" end
+      else state="Disable candidate    •    For characters without trace capture" end
+      if vendor and not item.enabled and M.active.vendorfull then
+        action=function() if not R(InCombatLockdown) then view.frame:Hide();M.action("vendorfull") end end
+      end
+      rows[#rows+1]={id.."    •    "..item.version,state,action,candidate.scope.."\n"..candidate.note}
+    end
+  end
+  if #rows==0 then rows[1]={"No matching installed candidates","Clear the search to see available candidates."} end
+  return rows,"Replacement trials    •    Current character","Stage, reload and compare the workflow before removing a standalone folder."
+end
 local function build(v)
   local settings=MRFCharacter
   settings.consolidation=settings.consolidation or {}
   local verified=settings.consolidation
   local all=inventory()
   local rows={}
+  local q=(search:GetText() or ""):lower():match("^%s*(.-)%s*$")
+  if v.tab==4 then detail=nil;return cutover(all,q) end
   if detail then
     local root=type(detail)=="table" and detail or nil
     local name=root and root[1][1] or detail
@@ -75,7 +126,7 @@ local function build(v)
       local deps=requiredAddons(item.id)
       local status=item.loaded and "Loaded" or item.enabled and "Enabled" or item.known and "Disabled" or "Status unavailable"
       rows[#rows+1]={item.id,item.version.."    •    "..status,nil,
-        deps~="" and "Required addons: "..deps or "No required addons reported."}
+        deps and (#deps>0 and ("Required addons: "..table.concat(deps,", ")) or "No required addons reported.") or "Dependency data unavailable."}
     end
     return rows,name.."    •    "..#components.." installed components",
       "A client check records evidence for this setup. Verify the rest of the family before retiring it."
@@ -95,7 +146,6 @@ local function build(v)
     family.ids[#family.ids+1]=item.id
     family.signature[#family.signature+1]=item.id.."="..item.version.."@"..(item.enabled and "on" or item.known and "off" or "?")
   end
-  local q=(search:GetText() or ""):lower():match("^%s*(.-)%s*$")
   for _,family in pairs(grouped) do
     count=count+1
     if family.enabled>0 then active=active+1 end
@@ -115,10 +165,10 @@ local function build(v)
     "Open a family for MRF coverage, remaining work, dependencies and client checks."
 end
 
-function M.consolidationOpen()
+function M.consolidationOpen(tab)
   if R(InCombatLockdown) then return end
   if not view then
-    view=M.sheet("Consolidation","MRF   /   Addon consolidation",{"Enabled","All installed","Checked"},build)
+    view=M.sheet("Consolidation","MRF   /   Addon consolidation",{"Enabled","All installed","Checked","Cutover"},build)
     M.flat(view.frame,279,498,90,"GameFontHighlightSmall"):SetText("Find family")
     search=M.entry(view.frame,367,489,133,48)
     search:SetText("")
@@ -130,5 +180,5 @@ function M.consolidationOpen()
     M.btn(view.frame,509,489,83,"Refresh",view.refresh)
   end
   detail=nil
-  view.open(1)
+  view.open(tab or 1)
 end

@@ -104,7 +104,11 @@ local function command(msg)
   if M.active.pack and arg=="bag priorities" then M.packOpen(7); return end
   if arg=="provider review" then M.updatesOpen(7); return end
   if arg=="updates" then M.updatesOpen(); return end
-  if arg=="consolidate" then M.consolidationOpen(); return end
+  if arg=="consolidate" or arg=="consolidate cutover" then M.consolidationOpen(arg=="consolidate cutover" and 4 or nil); return end
+  if arg=="vendor stage" then
+    if not M.stageVendorMigration() then M.say("Load BetterVendorPrice outside combat to import and stage the replacement.") end
+    return
+  end
   if arg=="navigation" and M.active.travel then M.nativeNavigationOpen(); return end
   if arg=="price desk" and M.active.meter then M.priceDeskOpen(); return end
   if (arg=="radar" or arg=="radar recent") and M.active.pvp then
@@ -215,6 +219,7 @@ frame:SetScript("OnEvent",function(self,event,name)
     M.say("Copied Fieldbook settings. Disable the standalone addon and reload to use the MRF version.")
   end
   db.fieldbook=db.fieldbook or {}
+  if not MRFAccount.vendorFull then M.importVendorSettings() end
   SLASH_MUGROOTILITIESFOREVER1="/mrf"
   SlashCmdList.MUGROOTILITIESFOREVER=command
   M.run()
