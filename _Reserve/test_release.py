@@ -6358,3 +6358,99 @@ end
 assert(found)
 """)
 print("2.6.0 quick layout switching and individual and bulk HUD restoration passed.")
+
+
+hud270=boot("""
+MRFCharacter={
+  launcher={active=1,auto=true,rules={general=1,farming=2,pvp=3},layouts={
+    {name="Questing",slots={"quests"},compact=true},
+    {name="Farm mode",slots={"meter"}},
+    {name="War mode",slots={"radar"}},
+  }},
+  widgets={MRFTransitStrip={mode=5,size=110,auditMode=2},MRFPvPWarning={mode=5,size=120}},
+}
+local original=CreateFrame
+function CreateFrame(kind,name,parent)
+  local f=original(kind,name,parent)
+  if name=="MRFHiddenHUDPreview" then
+    function f:SetAllPoints(target) self.anchor=target end
+    function f:EnableMouse(value) self.mouse=value end
+  end
+  return f
+end
+previewTimers={}
+C_Timer.After=function(delay,fn)
+ if delay==5 then previewTimers[#previewTimers+1]=fn end
+end
+function IsInInstance() return instance~=nil,instance end
+""")
+hud270.execute(ui7+"""
+local db=MRFCharacter.launcher
+local function visibleText(query)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==query then return true end
+ end
+end
+local function tick()
+ MRFPanelLauncher.scripts.OnUpdate(MRFPanelLauncher,1)
+end
+M.meterPendingRun=function() return {},120,recording end
+cmd("launcher")
+assert(visibleText("Questing  >") and visibleText("Auto: On"))
+recording=true;tick()
+assert(visibleText("Farm mode  >") and db.active==1)
+tap("Edit shortcuts")
+instance="arena";tick()
+assert(visibleText("Farm mode  >"))
+tap("Done editing")
+assert(visibleText("War mode  >"))
+instance=nil;recording=false;tick()
+assert(visibleText("Questing  >"))
+instance="pvp"
+cmd("launcher 2")
+assert(visibleText("Farm mode  >") and visibleText("Auto: Off") and db.active==2 and not db.auto)
+cmd("launcher rules")
+assert(MRFPanelLauncherRules:IsShown())
+for _,f in ipairs(frames) do
+ if f.parent==MRFPanelLauncherRules and f.x==399 and f.y==-177 then
+  f.scripts.OnClick(f,"RightButton")
+  break
+ end
+end
+assert(db.rules.pvp==2)
+tap("Context switching: Off")
+tap("Back to launcher")
+assert(db.auto and visibleText("Farm mode  >"))
+instance=nil;tick()
+assert(visibleText("Questing  >") and db.active==2)
+cmd("launcher")
+
+cmd("hud hidden")
+tap("Departures","RightButton")
+local preview=MRFHiddenHUDPreview
+assert(preview:IsShown() and preview.anchor==MRFTransitStrip and preview.mouse==false)
+assert(M.widgetVisibility("MRFTransitStrip")=="Hidden" and not MRFTransitStrip:IsShown())
+tap("PvP warning","RightButton")
+assert(preview.anchor==MRFPvPWarning and preview:IsShown())
+previewTimers[1]()
+assert(preview:IsShown(),"A replaced preview timer must not hide the current preview")
+previewTimers[2]()
+assert(not preview:IsShown())
+tap("Departures","RightButton")
+tap("Departures","RightButton")
+assert(not preview:IsShown() and M.widgetVisibility("MRFTransitStrip")=="Hidden")
+tap("Departures","RightButton")
+fire("PLAYER_REGEN_DISABLED")
+assert(not preview:IsShown())
+InCombatLockdown=function() return true end
+tap("Departures","RightButton")
+assert(not preview:IsShown())
+InCombatLockdown=function() return false end
+tap("Departures","RightButton")
+tap("Departures")
+assert(not preview:IsShown() and M.widgetVisibility("MRFTransitStrip")=="Peaceful")
+tap("PvP warning","RightButton")
+MRFPanelAudit:Hide()
+assert(not preview:IsShown())
+""")
+print("2.7.0 context rules, manual override, timed HUD placement previews and cleanup passed.")

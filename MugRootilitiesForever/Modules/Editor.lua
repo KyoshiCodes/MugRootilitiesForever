@@ -2,6 +2,7 @@ local _,M=...
 local R=M.read
 local widgets,byFrame,byKey={},{},{}
 local modes={"Normal","Peaceful","Combat","BG / arena","Hidden"}
+local preview,previewKey,previewToken
 local function scale(w)
   if M.scale then M.scale(w.f) else w.f:SetScale(1) end
   w.f:SetScale((R(w.f.GetScale,w.f) or 1)*w.pref.size/100)
@@ -55,6 +56,47 @@ function M.hiddenWidgets()
   return rows
 end
 
+function M.stopHudPreview()
+  if preview then preview:Hide(); preview:ClearAllPoints() end
+  previewKey,previewToken=nil,nil
+end
+
+function M.previewHiddenWidget(key)
+  local w=byKey[key]
+  if not w or w.pref.mode~=5 or R(InCombatLockdown) then return end
+  if previewKey==key then M.stopHudPreview(); return end
+  if not preview then
+    preview=CreateFrame("Frame","MRFHiddenHUDPreview",UIParent)
+    preview:SetFrameStrata("TOOLTIP")
+    preview:EnableMouse(false)
+    local fill=preview:CreateTexture(nil,"BACKGROUND")
+    fill:SetAllPoints()
+    M.paint(fill,.88,.61,.23,.16)
+    for _,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+      local border=preview:CreateTexture(nil,"ARTWORK")
+      if side=="TOP" or side=="BOTTOM" then
+        border:SetPoint(side.."LEFT"); border:SetPoint(side.."RIGHT"); border:SetHeight(2)
+      else
+        border:SetPoint("TOP"..side); border:SetPoint("BOTTOM"..side); border:SetWidth(2)
+      end
+      M.paint(border,.88,.61,.23,1)
+    end
+    preview.label=preview:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    preview.label:SetPoint("BOTTOM",preview,"TOP",0,3)
+    M.styleFont(preview.label,"GameFontHighlightSmall")
+    preview:RegisterEvent("PLAYER_REGEN_DISABLED")
+    preview:RegisterEvent("PLAYER_ENTERING_WORLD")
+    preview:SetScript("OnEvent",M.stopHudPreview)
+  end
+  preview:ClearAllPoints()
+  preview:SetAllPoints(w.f)
+  preview.label:SetText(w.title.."  •  Preview")
+  local token={}
+  previewKey,previewToken=key,token
+  preview:Show()
+  C_Timer.After(5,function() if previewToken==token then M.stopHudPreview() end end)
+end
+
 function M.setAuditWidgetHidden(key,hidden)
   local w=key and byKey[key]
   if not w or R(InCombatLockdown) then return end
@@ -64,6 +106,7 @@ function M.setAuditWidgetHidden(key,hidden)
     p.auditMode,p.mode=p.mode,5
   else
     if p.mode~=5 then return end
+    if previewKey==key then M.stopHudPreview() end
     p.mode,p.auditMode=p.auditMode or 1,nil
   end
   show(w)

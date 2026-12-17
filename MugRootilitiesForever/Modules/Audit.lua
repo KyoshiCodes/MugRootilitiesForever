@@ -192,14 +192,17 @@ local function hiddenRows()
   for _,w in ipairs(M.hiddenWidgets()) do
     if w.previous then restorable=restorable+1 end
     rows[#rows+1]={w.title,w.previous and ("Click to restore "..w.previous.." visibility.") or "Click to use normal visibility.",
-      function() M.setAuditWidgetHidden(w.key,false) end}
+      function(mouse)
+        if mouse=="RightButton" then M.previewHiddenWidget(w.key)
+        else M.setAuditWidgetHidden(w.key,false) end
+      end,"Right-click to preview the widget's screen position for five seconds."}
   end
   restoreAudit:SetEnabled(restorable>0 and not M.read(InCombatLockdown))
   local total=#rows
   if total==0 then rows[1]={"No hidden HUD widgets",M.active.editor and "Hidden widgets from the HUD Editor and overlap review appear here."
     or "Enable HUD Editor in Modules to manage individual widgets."} end
   return rows,("%d hidden %s   •   %d hidden from the review"):format(total,total==1 and "widget" or "widgets",restorable),
-    "Each display still follows its module's usual rules after restoration."
+    "Click to restore. Right-click to preview placement for five seconds."
 end
 
 local function build(v)
@@ -209,6 +212,7 @@ local function build(v)
   restoreAudit:SetShown(hidden)
   openEditor:SetShown(hidden and not not M.active.editor)
   if hidden then hudFeature=nil; return hiddenRows() end
+  M.stopHudPreview()
   if v.tab==5 then return hudRows(v) end
   hudFeature=nil
   if v.tab==4 then return compareRows(v) end
@@ -226,6 +230,7 @@ end
 function M.auditOpen(tab)
   if not view then
     view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap","Hidden HUD"},build)
+    view.frame:SetScript("OnHide",M.stopHudPreview)
     updateWatch=M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
     M.btn(view.frame,500,489,89,"Refresh",view.refresh)
     restoreAudit=M.btn(view.frame,278,489,125,"Restore audit hides",function()

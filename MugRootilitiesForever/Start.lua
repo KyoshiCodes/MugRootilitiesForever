@@ -14,8 +14,9 @@ local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
   local launcherSlot=arg:match("^launcher ([123])$")
-  if arg=="launcher" or arg=="launcher edit" or arg=="launcher layouts" or launcherSlot then
-    M.launcherOpen(arg=="launcher edit",arg=="launcher layouts",tonumber(launcherSlot))
+  local launcherRules=arg=="launcher rules"
+  if arg=="launcher" or arg=="launcher edit" or arg=="launcher layouts" or launcherSlot or launcherRules then
+    M.launcherOpen(arg=="launcher edit",arg=="launcher layouts",tonumber(launcherSlot),launcherRules)
     return
   end
   local tools=arg=="tools" and "" or arg:match("^tools%s+(.+)$")

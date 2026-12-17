@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.5.0 is live with a verified 2.4.0 backup. Keep 2.6.0 separate until requested.
+2.6.0 is live with a verified 2.5.0 backup. Keep 2.7.0 separate until requested.
+
+2.7.0 adds per-character launcher context rules for General, recording a Session Meter run and scored PvP. Auto is opt-in. It resolves into the currently shown layout while retaining the manual layout as fallback. Updates run only while the launcher is visible and outside combat or shortcut editing. Manual layout selection disables Auto. Hidden HUD right-click previews the registered frame's actual bounds with one click-through overlay and a five-second timer. It leaves the widget's saved visibility, position and size untouched. Tests cover stale timers, dismiss paths and Auto overrides.
 
 2.6.0 adds numbered quick layout buttons and /mrf launcher 1 through 3. Choosing an unused layout opens setup and leaves the active layout alone. /mrf hud hidden and the corresponding launcher shortcut use Audit tab 6. The tab enumerates registered widgets in Hidden mode and derives individual and bulk restore from the existing widget filter and auditMode preference. Bulk restore processes only entries marked by the overlap review. The tests cover direct selection, unused layout setup, restore scope and combat handling.
 

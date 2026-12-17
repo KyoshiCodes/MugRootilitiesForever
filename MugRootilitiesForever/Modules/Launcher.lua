@@ -1,8 +1,8 @@
 local _,M=...
-local panel,picker,selected,layouts,layoutInput,layoutRows
+local panel,picker,selected,layouts,layoutInput,layoutRows,rules,ruleRows,ruleMode
 local editActive=false
 local buttons,quickLayouts={},{}
-local editButton,density,reset,layoutButton
+local editButton,density,reset,layoutButton,autoButton,shownIndex
 local function combat()
   return InCombatLockdown and InCombatLockdown()
 end
@@ -64,12 +64,27 @@ local function store()
   return value
 end
 
+local function contextLayout(value)
+  if not value.auto or not value.rules then return value.active end
+  local _,instance=M.read(IsInInstance)
+  local _,_,recording=M.read(M.active.meter and M.meterPendingRun)
+  local pvp=instance=="pvp" or instance=="arena"
+  local index=value.rules[pvp and "pvp" or recording and "farming" or "general"]
+  return index and value.layouts[index] and index or value.active
+end
+
+local function selectManual(index)
+  local value=store()
+  value.active,value.auto,shownIndex=index,nil,index
+end
+
 local function prefs()
   local value=store()
-  local layout=value.layouts[value.active]
+  local index=shownIndex or value.active
+  local layout=value.layouts[index]
   if type(layout)~="table" then
     layout={}
-    value.layouts[value.active]=layout
+    value.layouts[index]=layout
   end
   if type(layout.slots)~="table" then layout.slots={unpack(defaults)} end
   return layout
@@ -111,9 +126,10 @@ local function refresh()
   editButton:SetText(editActive and "Done editing" or "Edit shortcuts")
   density:SetText(compact and "Roomier cards" or "Compact cards")
   reset:SetShown(editActive)
-  layoutButton:SetText(layoutName(value.active,settings).."  >")
+  layoutButton:SetText(layoutName(shownIndex or value.active,settings).."  >")
+  autoButton:SetText(value.auto and "Auto: On" or "Auto: Off")
   for i,quick in ipairs(quickLayouts) do
-    local active=value.active==i
+    local active=(shownIndex or value.active)==i
     quick.marker:SetShown(active)
     quick.label:SetTextColor(1,1,1,value.layouts[i] and 1 or .55)
   end
@@ -132,7 +148,7 @@ local function refreshLayouts()
   local value=store()
   for i,row in ipairs(layoutRows) do
     local layout=value.layouts[i]
-    local active=value.active==i
+    local active=(shownIndex or value.active)==i
     row.pick:SetText(layoutName(i,layout)..(active and "  (active)" or ""))
     row.pick:SetEnabled(not active)
     row.mark:SetShown(active)
@@ -146,6 +162,65 @@ local function refreshLayouts()
   layoutInput:SetText(prefs().name or "")
 end
 
+local contexts={
+  {"general","General","Everywhere without a scored PvP match or an active recording."},
+  {"farming","Recording a run","Use while Session Meter is recording. Paused runs use General."},
+  {"pvp","Battleground or arena","This rule takes priority during a scored instance."},
+}
+
+local function refreshRules()
+  local value=store()
+  ruleMode:SetText(value.auto and "Context switching: On" or "Context switching: Off")
+  for i,context in ipairs(contexts) do
+    local index=value.rules and value.rules[context[1]]
+    ruleRows[i]:SetText(index and value.layouts[index] and layoutName(index,value.layouts[index]) or "Manual layout")
+  end
+end
+
+local function openRules()
+  if combat() then return end
+  panel:Hide()
+  if layouts then layouts:Hide() end
+  if not rules then
+    rules=M.panel("LauncherRules","MRF   /   Auto layout rules",312)
+    ruleRows={}
+    for i,context in ipairs(contexts) do
+      local y=64+(i-1)*58
+      M.flat(rules,20,y,300):SetText(context[2])
+      M.flat(rules,20,y+22,568,"GameFontHighlightSmall"):SetText(context[3])
+      local button=M.btn(rules,399,y-3,195,"",function(_,mouse)
+        if combat() then return end
+        local value=store()
+        value.rules=value.rules or {}
+        local key=context[1]
+        local index=value.rules[key] or 0
+        local step=mouse=="RightButton" and -1 or 1
+        repeat index=(index+step)%4 until index==0 or value.layouts[index]
+        value.rules[key]=index~=0 and index or nil
+        refreshRules()
+      end)
+      button:RegisterForClicks("LeftButtonUp","RightButtonUp")
+      ruleRows[i]=button
+    end
+    ruleMode=M.btn(rules,16,247,198,"",function()
+      if combat() then return end
+      local value=store()
+      value.auto=not value.auto or nil
+      refreshRules()
+    end)
+    M.btn(rules,448,247,146,"Back to launcher",function()
+      if combat() then return end
+      rules:Hide()
+      editActive=false
+      shownIndex=contextLayout(store())
+      show()
+    end)
+    M.flat(rules,20,281,567,"GameFontHighlightSmall"):SetText("Click a rule to cycle saved layouts. Right-click to go back.")
+  end
+  refreshRules()
+  rules:Show()
+end
+
 local function openLayouts()
   if combat() then return end
   prefs()
@@ -153,11 +228,12 @@ local function openLayouts()
   if not layouts then
     layouts=M.panel("LauncherLayouts","MRF   /   Launcher layouts",315)
     layoutRows={}
+    M.btn(layouts,351,14,108,"Auto rules",openRules)
     for i=1,3 do
       local y=60+(i-1)*62
       local pick=M.btn(layouts,16,y,205,"",function()
         if combat() then return end
-        store().active=i
+        selectManual(i)
         editActive=false
         layouts:Hide()
         show()
@@ -169,7 +245,7 @@ local function openLayouts()
         local source,slots=prefs(),{}
         for j=1,#defaults do slots[j]=source.slots[j] or false end
         value.layouts[i]={slots=slots,compact=source.compact}
-        value.active=i
+        selectManual(i)
         editActive=false
         layouts:Hide()
         show()
@@ -197,7 +273,7 @@ local function switchLayout(index)
   if combat() then return end
   local value=store()
   if not value.layouts[index] then openLayouts(); return end
-  value.active=index
+  selectManual(index)
   if picker then picker.frame:Hide() end
   if layouts then layouts:Hide() end
   editActive=false
@@ -261,6 +337,26 @@ end
 
 local function build()
   panel=M.panel("Launcher","MRF   /   Launcher",356)
+  autoButton=M.btn(panel,265,14,76,"Auto: Off",function()
+    if combat() then return end
+    local value=store()
+    if not value.auto and not (value.rules and next(value.rules)) then openRules(); return end
+    value.auto=not value.auto or nil
+    editActive=false
+    shownIndex=contextLayout(value)
+    refresh()
+  end)
+  local elapsed=0
+  panel:SetScript("OnUpdate",function(_,dt)
+    local value=MRFCharacter.launcher
+    if editActive or not value or not value.auto then elapsed=0; return end
+    elapsed=elapsed+dt
+    if elapsed<1 then return end
+    elapsed=0
+    if combat() then return end
+    local index=contextLayout(value)
+    if index~=shownIndex then shownIndex=index; refresh() end
+  end)
   for i=1,3 do
     local button=M.btn(panel,346+(i-1)*38,14,34,"",function() switchLayout(i) end)
     local label=M.flat(button,0,6,34,"GameFontHighlightSmall")
@@ -272,7 +368,7 @@ local function build()
       local layout=value.layouts[i]
       GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
       GameTooltip:SetText(layoutName(i,layout))
-      GameTooltip:AddLine(layout and (i==value.active and "Current layout" or "Switch to this layout") or "Open layout setup",1,1,1)
+      GameTooltip:AddLine(layout and (i==(shownIndex or value.active) and "Current layout" or "Switch to this layout") or "Open layout setup",1,1,1)
       GameTooltip:Show()
     end)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -309,7 +405,11 @@ local function build()
     button:SetPoint("BOTTOMLEFT",x,10)
     return button
   end
-  editButton=footer(16,136,"Edit shortcuts",function() editActive=not editActive; refresh() end)
+  editButton=footer(16,136,"Edit shortcuts",function()
+    editActive=not editActive
+    if not editActive then shownIndex=contextLayout(store()) end
+    refresh()
+  end)
   density=footer(160,125,"Compact cards",function()
     local settings=prefs()
     settings.compact=not settings.compact or nil
@@ -322,14 +422,17 @@ local function build()
   end)
 end
 
-function M.launcherOpen(edit,chooseLayout,index)
+function M.launcherOpen(edit,chooseLayout,index,chooseRules)
   if combat() then return end
   if picker then picker.frame:Hide() end
   if layouts then layouts:Hide() end
-  if panel and panel:IsShown() and not edit and not chooseLayout and not index then panel:Hide(); return end
+  if rules then rules:Hide() end
+  if panel and panel:IsShown() and not edit and not chooseLayout and not index and not chooseRules then panel:Hide(); return end
   editActive=not not edit
   if not panel then build() end
-  if index then switchLayout(index)
+  shownIndex=contextLayout(store())
+  if chooseRules then openRules()
+  elseif index then switchLayout(index)
   elseif chooseLayout then openLayouts() else show() end
 end
 
@@ -347,12 +450,15 @@ function M.initLauncher()
       if panel then panel:Hide() end
       if picker then picker.frame:Hide() end
       if layouts then layouts:Hide() end
+      if rules then rules:Hide() end
       M.toggle()
     end
   end
   local function hover(slot)
     data:SetupTooltip(slot)
-    data.tooltip:AddLine("MRF Launcher  •  "..layoutName(store().active,prefs()))
+    local value=store()
+    local index=contextLayout(value)
+    data.tooltip:AddLine("MRF Launcher  •  "..layoutName(index,value.layouts[index]))
     data.tooltip:AddLine("Left-click to open tools. Shift-click to edit.",1,1,1)
     data.tooltip:AddLine("Right-click to manage modules.",1,1,1)
     data.tooltip:Show()

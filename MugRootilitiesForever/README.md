@@ -1,6 +1,11 @@
 # Mug Rootilities Forever (MRF)
 
-**2.6.0 · WoW Forever · interface 16001**
+**2.7.0 · WoW Forever · interface 16001**
+
+### New in 2.7.0
+
+- Open **/mrf launcher rules** to assign a saved layout for general play, an active Session Meter recording, and battlegrounds or arenas. Turn on **Context switching** to use these rules. PvP takes priority over recording, and any unassigned rule uses the last manually selected layout. Choosing a numbered layout turns Auto off. Auto also pauses while editing shortcuts or during combat.
+- In **/mrf hud hidden**, right-click a row to preview its saved screen position and size for five seconds. The outline stays click-through and leaves the widget hidden. Left-click still restores the widget. Closing the review or entering combat cancels the preview.
 
 ### New in 2.6.0
 
