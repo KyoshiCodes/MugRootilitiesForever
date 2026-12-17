@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.4.0 is live with a verified 2.3.0 backup. Keep 2.5.0 separate until requested.
+2.5.0 is live with a verified 2.4.0 backup. Keep 2.6.0 separate until requested.
+
+2.6.0 adds numbered quick layout buttons and /mrf launcher 1 through 3. Choosing an unused layout opens setup and leaves the active layout alone. /mrf hud hidden and the corresponding launcher shortcut use Audit tab 6. The tab enumerates registered widgets in Hidden mode and derives individual and bulk restore from the existing widget filter and auditMode preference. Bulk restore processes only entries marked by the overlap review. The tests cover direct selection, unused layout setup, restore scope and combat handling.
 
 2.5.0 migrates the existing character launcher options to MRFCharacter.launcher.layouts[1]. The character selects one of three layouts, each with independent slots, name and compact density. Copying is available for unused layouts only. HUD Overlap Review can hide selected registered MRF widgets while retaining their module state and pending display requests. It records the prior widget filter in the same widget preference and restores it on request. The watched quest action updates only the existing Field Dock watch setting. See TESTING.md for live visibility and layout checks.
 

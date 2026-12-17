@@ -1,6 +1,11 @@
 # Mug Rootilities Forever (MRF)
 
-**2.5.0 · WoW Forever · interface 16001**
+**2.6.0 · WoW Forever · interface 16001**
+
+### New in 2.6.0
+
+- Switch launcher layouts with the numbered buttons in the header or **/mrf launcher 1**, **2**, or **3**. The accent underline marks the current layout. Hover a number for its name. An unused slot opens layout setup so you can start from defaults or copy the active layout.
+- Open **/mrf hud hidden** to see registered MRF widgets with Hidden visibility. Click a row to restore its previous filter if the overlap review hid it, or to use Normal visibility. **Restore audit hides** only restores displays hidden through the overlap review. Hidden HUD is also available as a launcher shortcut.
 
 ### New in 2.5.0
 

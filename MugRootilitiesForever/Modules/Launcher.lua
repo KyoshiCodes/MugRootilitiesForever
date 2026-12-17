@@ -1,7 +1,7 @@
 local _,M=...
 local panel,picker,selected,layouts,layoutInput,layoutRows
 local editActive=false
-local buttons={}
+local buttons,quickLayouts={},{}
 local editButton,density,reset,layoutButton
 local function combat()
   return InCombatLockdown and InCombatLockdown()
@@ -30,6 +30,7 @@ local tools={
   inventory={module="home",title="Item Locations",note="Find items across bags and banks",open=function() M.itemLocationSearch("") end},
   dock={module="hud",title="Field Dock Settings",note="Configure dock rows and shortcuts",open=function() M.dockSettings() end},
   overlap={module="editor",title="HUD Overlap Review",note="Find possible duplicate displays",open=function() M.auditOpen(5) end},
+  hidden={module="editor",title="Hidden HUD",note="Review and restore hidden displays",open=function() M.auditOpen(6) end},
   dungeon={module="plan",title="Dungeon Preparation",note="Group finder, journal and gear targets",open=function() M.fieldGuide(3) end},
   gear={module="plan",title="Equipment Upgrades",note="Compare upgrades and their sources",open=function() M.gearOpen() end},
   workshop={module="meter",title="Workshop",note="Recipe scans and craft plans",open=function() M.workshopOpen() end},
@@ -86,6 +87,7 @@ end
 
 local function refresh()
   local settings=prefs()
+  local value=store()
   local compact=settings.compact
   local height=compact and 38 or 55
   local step=height+10
@@ -109,7 +111,12 @@ local function refresh()
   editButton:SetText(editActive and "Done editing" or "Edit shortcuts")
   density:SetText(compact and "Roomier cards" or "Compact cards")
   reset:SetShown(editActive)
-  layoutButton:SetText(layoutName(store().active,settings).."  >")
+  layoutButton:SetText(layoutName(value.active,settings).."  >")
+  for i,quick in ipairs(quickLayouts) do
+    local active=value.active==i
+    quick.marker:SetShown(active)
+    quick.label:SetTextColor(1,1,1,value.layouts[i] and 1 or .55)
+  end
 end
 
 local function show()
@@ -186,6 +193,17 @@ local function openLayouts()
   refreshLayouts()
   layouts:Show()
 end
+local function switchLayout(index)
+  if combat() then return end
+  local value=store()
+  if not value.layouts[index] then openLayouts(); return end
+  value.active=index
+  if picker then picker.frame:Hide() end
+  if layouts then layouts:Hide() end
+  editActive=false
+  show()
+end
+
 local function choose(key)
   if combat() then return end
   local slots=prefs().slots
@@ -243,6 +261,22 @@ end
 
 local function build()
   panel=M.panel("Launcher","MRF   /   Launcher",356)
+  for i=1,3 do
+    local button=M.btn(panel,346+(i-1)*38,14,34,"",function() switchLayout(i) end)
+    local label=M.flat(button,0,6,34,"GameFontHighlightSmall")
+    label:SetJustifyH("CENTER")
+    label:SetText(tostring(i))
+    quickLayouts[i]={label=label,marker=M.selection(button)}
+    button:SetScript("OnEnter",function(self)
+      local value=store()
+      local layout=value.layouts[i]
+      GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
+      GameTooltip:SetText(layoutName(i,layout))
+      GameTooltip:AddLine(layout and (i==value.active and "Current layout" or "Switch to this layout") or "Open layout setup",1,1,1)
+      GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+  end
   for i=1,#defaults do
     local button=M.control(panel,"row")
     button:SetWidth(282)
@@ -288,14 +322,15 @@ local function build()
   end)
 end
 
-function M.launcherOpen(edit,chooseLayout)
+function M.launcherOpen(edit,chooseLayout,index)
   if combat() then return end
   if picker then picker.frame:Hide() end
   if layouts then layouts:Hide() end
-  if panel and panel:IsShown() and not edit and not chooseLayout then panel:Hide(); return end
+  if panel and panel:IsShown() and not edit and not chooseLayout and not index then panel:Hide(); return end
   editActive=not not edit
   if not panel then build() end
-  if chooseLayout then openLayouts() else show() end
+  if index then switchLayout(index)
+  elseif chooseLayout then openLayouts() else show() end
 end
 
 function M.initLauncher()

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 2.5.0 development package
+### 2.6.0 development package
+
+1. Create two different launcher layouts with different densities. Use the numbered buttons on the launcher and /mrf launcher 1 or 2. Check the accent underline, tooltip name, density and shortcut selection after each switch. Select an unused layout and make sure setup opens with a copy choice. Reload and check the last active layout. Confirm layout changes are blocked in combat.
+2. Set the Transit display to Peaceful in the HUD Editor and hide it from HUD Overlap Review. Hide a second display directly in the HUD Editor. Open /mrf hud hidden and verify both appear, with the appropriate restore action for each. Try Restore audit hides. Confirm Transit returns to Peaceful and the manually hidden display remains listed. Restore the latter individually and verify it returns to Normal.
+3. Try the Hidden HUD shortcut from the launcher with the MRF classic theme and ElvUI theme. Check the empty state, HUD Editor link, and combat guard. Verify restoring a display keeps its size, position and module settings and still follows the module's own display rules.
+
+### 2.5.0 live package
 
 1. On a character with custom 2.4 shortcuts, open /mrf launcher layouts. Verify Layout 1 retains cleared slots and density. Rename it, copy it into an unused layout, and change the copy. Start a third layout with defaults. Switch back, reload, and verify each layout and the active selection. Try swapping on a second character. Check the launcher button and ElvUI tooltip name.
 2. In /mrf editor, set the Transit strip to Peaceful. Open HUD overlaps, click Transit popups and select Hide this MRF display. Verify the strip hides while Transit remains enabled and can still show the timetable. Return to the feature and restore it. Repeat while a Session Meter run is recording and review pickup totals. Check that visibility changes are blocked in combat.
 3. Open Watched quest objectives with the compact dock expanded. Hide its watch rows, verify the dock stays open and quest pins persist, then restore the rows. Check the summary after hiding an overlap and verify right-click opens the MRF controls. Check the review with HUD Editor or Field Dock disabled.
 
-### 2.4.0 live package
+### 2.4.0 package
 
 1. Open /mrf launcher edit or shift-click the ElvUI DataText or Field Dock logo. Edit the first slot, search for Project Runs and assign it. Assign a tool already in another slot and verify the two positions swap. Try clearing a slot and assigning a disabled module from All tools. Check that Escape closes the picker and Cancel returns to the launcher without changing the slot.
 2. Switch to Compact cards and reload. Verify the eight choices and compact density persist on one character and default on another. Hover compact cards for descriptions. Restore the default shortcuts and verify the density setting persists. Test both themes.

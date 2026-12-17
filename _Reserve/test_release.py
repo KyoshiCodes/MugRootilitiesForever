@@ -6285,3 +6285,76 @@ tap("Watched quest objectives")
 assert(MRFPanelAudit:IsShown() and not MRFCharacter.dock)
 """)
 print("2.5.0 launcher layout migration, copy isolation, persistence, HUD decisions and combat guards passed.")
+
+
+hud260=boot("""
+enabled={OneForAll=true}
+MRFCharacter={
+  launcher={active=1,layouts={
+    {name="Questing",slots={"home"},compact=true},
+    {name="PvP setup",slots={"radar"}},
+  }},
+  widgets={
+    MRFTransitStrip={mode=2,size=110},
+    MRFPvPWarning={mode=5,size=120},
+    MRFRunMeter={mode=3,size=100},
+  },
+}
+""")
+hud260.execute(ui7+"""
+cmd("launcher")
+tap("2")
+local db=MRFCharacter.launcher
+assert(db.active==2 and MRFPanelLauncher.height==356)
+tap("3")
+assert(MRFPanelLauncherLayouts:IsShown() and not db.layouts[3] and db.active==2)
+cmd("launcher 1")
+assert(db.active==1 and MRFPanelLauncher:IsShown() and not MRFPanelLauncherLayouts:IsShown())
+assert(MRFPanelLauncher.height==288)
+InCombatLockdown=function() return true end
+cmd("launcher 2")
+assert(db.active==1)
+InCombatLockdown=function() return false end
+cmd("launcher")
+
+cmd("hud overlap")
+tap("Transit popups")
+tap("Hide this MRF display")
+M.setAuditWidgetHidden("MRFRunMeter",true)
+cmd("hud hidden")
+local function visibleText(query)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and type(rawget(f,"text"))=="string" and f.text:find(query,1,true) then return f end
+ end
+end
+assert(visibleText("3 hidden widgets   •   2 hidden from the review"))
+assert(visibleText("Click to restore Peaceful visibility."))
+assert(visibleText("Click to restore Combat visibility."))
+assert(visibleText("Click to use normal visibility."))
+
+InCombatLockdown=function() return true end
+tap("Restore audit hides")
+assert(M.widgetVisibility("MRFTransitStrip")=="Hidden" and M.widgetVisibility("MRFRunMeter")=="Hidden")
+InCombatLockdown=function() return false end
+tap("Restore audit hides")
+assert(M.widgetVisibility("MRFTransitStrip")=="Peaceful")
+assert(M.widgetVisibility("MRFRunMeter")=="Combat")
+assert(M.widgetVisibility("MRFPvPWarning")=="Hidden")
+assert(MRFCharacter.widgets.MRFPvPWarning.size==120)
+assert(visibleText("1 hidden widget   •   0 hidden from the review"))
+tap("PvP warning")
+assert(M.widgetVisibility("MRFPvPWarning")=="Normal" and visibleText("No hidden HUD widgets"))
+tap("HUD Editor")
+assert(MRFPanelEditor:IsShown())
+""")
+
+hud260off=boot("MRFCharacter={enabled={editor=false}}")
+hud260off.execute(ui7+"""
+cmd("hud hidden")
+local found
+for _,f in ipairs(frames) do
+ if f:IsVisible() and rawget(f,"text")=="Enable HUD Editor in Modules to manage individual widgets." then found=true end
+end
+assert(found)
+""")
+print("2.6.0 quick layout switching and individual and bulk HUD restoration passed.")

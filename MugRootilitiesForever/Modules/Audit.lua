@@ -38,6 +38,7 @@ local checks={
 }
 M.auditChecks=checks
 local view,comparison,comparisonPage,hudFeature,hudPage
+local updateWatch,restoreAudit,openEditor
 local pairsToCheck={
   {"HunterForever","hunter","Pet care, bestiary, reminders and /hf","Verify each hunter and custom settings. Never run both copies."},
   {"Fieldbook","goals","Shopping, recipes and local loot journal","Check plans and journal migration. Confirm the Recipes and Journal switches."},
@@ -186,8 +187,28 @@ local function hudRows(v)
     "Click for display controls. Right-click to open the MRF module."
 end
 
+local function hiddenRows()
+  local rows,restorable={},0
+  for _,w in ipairs(M.hiddenWidgets()) do
+    if w.previous then restorable=restorable+1 end
+    rows[#rows+1]={w.title,w.previous and ("Click to restore "..w.previous.." visibility.") or "Click to use normal visibility.",
+      function() M.setAuditWidgetHidden(w.key,false) end}
+  end
+  restoreAudit:SetEnabled(restorable>0 and not M.read(InCombatLockdown))
+  local total=#rows
+  if total==0 then rows[1]={"No hidden HUD widgets",M.active.editor and "Hidden widgets from the HUD Editor and overlap review appear here."
+    or "Enable HUD Editor in Modules to manage individual widgets."} end
+  return rows,("%d hidden %s   •   %d hidden from the review"):format(total,total==1 and "widget" or "widgets",restorable),
+    "Each display still follows its module's usual rules after restoration."
+end
+
 local function build(v)
   local rows,n={},0
+  local hidden=v.tab==6
+  updateWatch:SetShown(not hidden)
+  restoreAudit:SetShown(hidden)
+  openEditor:SetShown(hidden and not not M.active.editor)
+  if hidden then hudFeature=nil; return hiddenRows() end
   if v.tab==5 then return hudRows(v) end
   hudFeature=nil
   if v.tab==4 then return compareRows(v) end
@@ -204,9 +225,15 @@ local function build(v)
 end
 function M.auditOpen(tab)
   if not view then
-    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap"},build)
-    M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
-    M.btn(view.frame,454,489,135,"Refresh",view.refresh)
+    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap","Hidden HUD"},build)
+    updateWatch=M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
+    M.btn(view.frame,500,489,89,"Refresh",view.refresh)
+    restoreAudit=M.btn(view.frame,278,489,125,"Restore audit hides",function()
+      if M.read(InCombatLockdown) then return end
+      for _,w in ipairs(M.hiddenWidgets()) do if w.previous then M.setAuditWidgetHidden(w.key,false) end end
+      view.refresh()
+    end)
+    openEditor=M.btn(view.frame,410,489,84,"HUD Editor",function() view.frame:Hide(); M.editorOpen(3) end)
   end
   comparison,hudFeature=nil,nil
   view.open(tab or 1)

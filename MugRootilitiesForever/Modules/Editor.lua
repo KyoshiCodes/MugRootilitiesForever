@@ -41,6 +41,20 @@ function M.widgetVisibility(key)
   return modes[p.mode],w.f:IsShown(),modes[p.auditMode]
 end
 
+function M.hiddenWidgets()
+  local rows={}
+  for _,w in ipairs(widgets) do
+    if w.pref.mode==5 then
+      rows[#rows+1]={key=w.key,title=w.title,previous=modes[w.pref.auditMode]}
+    end
+  end
+  table.sort(rows,function(a,b)
+    if a.title~=b.title then return a.title<b.title end
+    return a.key<b.key
+  end)
+  return rows
+end
+
 function M.setAuditWidgetHidden(key,hidden)
   local w=key and byKey[key]
   if not w or R(InCombatLockdown) then return end
