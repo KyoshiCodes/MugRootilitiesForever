@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.8.0 is live with a verified 2.7.0 backup. Keep 2.9.0 separate until requested.
+2.9.0 is live with a verified 2.8.0 backup. Keep 3.0.0 separate until requested.
+
+3.0.0 stores the character's hold duration preference under MRFCharacter.launcher.holdLength. Existing characters default to five minutes. Until resumed uses a session-only hold with no deadline. A launcher label shows the remaining time for timed holds. The audit's HUD sets tab stores three named sets in MRFCharacter.hudComparisonSets, using stable widget keys and labels for display. It resolves hidden members against current registrations on preview or recall, so restoring a widget does not discard its membership. See TESTING.md for hold and set checks.
 
 2.9.0 adds a session-only five-minute hold for saved layouts while Auto is enabled. The hold uses GetTime and leaves both the saved rules and manual fallback intact. The header resumes Auto early and exposes the remaining time. Hidden HUD uses a literal case-insensitive name filter and can select up to seven registered widgets for one preview across pages or searches. The selection is transient and pruned when widgets are restored. See TESTING.md for timeout, filter and comparison checks.
 

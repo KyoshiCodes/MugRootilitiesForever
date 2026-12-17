@@ -119,6 +119,7 @@ local function command(msg)
   if arg=="runs" and M.active.meter then M.runsOpen(); return end
   if arg=="hud overlap" then M.auditOpen(5); return end
   if arg=="hud hidden" then M.auditOpen(6); return end
+  if arg=="hud sets" then M.auditOpen(7); return end
   if arg=="audit" then M.auditOpen(); return end
   if arg=="pvp review" and M.active.pvp then M.pvpReviewOpen(); return end
   if (arg=="stats" or arg=="lastkill") and M.active.pvp then M.statsOpen(arg=="lastkill" and 2 or 1); return end

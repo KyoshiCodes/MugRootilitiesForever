@@ -1,6 +1,11 @@
 # Mug Rootilities Forever (MRF)
 
-**2.9.0 · WoW Forever · interface 16001**
+**3.0.0 · WoW Forever · interface 16001**
+
+### New in 3.0.0
+
+- **Adjust your launcher hold.** In **/mrf launcher rules**, choose a hold length of one, five or ten minutes, or **Until resumed**. The launcher shows the time left. Click **Auto: Held** when you want the current activity rule back. The length is saved per character and applies to new holds. A hold ends if you reload.
+- **Save HUD comparisons.** In **/mrf hud hidden**, Shift-right-click the widgets you want to compare, then switch to **HUD sets** and save the picks in one of three named slots. Open **/mrf hud sets** later to recall the hidden members, or right-click a set to preview them directly. Restored or unavailable widgets remain in the saved set for future comparisons.
 
 ### New in 2.9.0
 

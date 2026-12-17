@@ -39,7 +39,8 @@ local checks={
 M.auditChecks=checks
 local view,comparison,comparisonPage,hudFeature,hudPage
 local updateWatch,restoreAudit,openEditor,previewPage,hiddenSearch,refreshButton
-local previewedPage,previewPicks=nil,{}
+local previewedPage,previewTab,previewPicks=nil,nil,{}
+local setIndex,setNameBox,saveSetName
 local previewLimit=7
 local pairsToCheck={
   {"HunterForever","hunter","Pet care, bestiary, reminders and /hf","Verify each hunter and custom settings. Never run both copies."},
@@ -190,7 +191,7 @@ local function hudRows(v)
 end
 
 local function clearPreview()
-  previewedPage=nil
+  previewedPage,previewTab=nil,nil
   M.stopHudPreview()
 end
 
@@ -212,7 +213,6 @@ local function hiddenList()
 end
 
 local function hiddenRows(v)
-  if previewedPage and previewedPage~=v.page then clearPreview() end
   local widgets,matching,picked,restorable=hiddenList()
   local rows={}
   for _,w in ipairs(matching) do
@@ -226,7 +226,7 @@ local function hiddenRows(v)
           clearPreview()
           previewPicks[w.key]=not selected or nil
         elseif mouse=="RightButton" then
-          previewedPage=v.page
+          previewedPage,previewTab=v.page,v.tab
           M.previewHiddenWidget(w.key)
         else
           clearPreview()
@@ -253,14 +253,115 @@ local function hiddenRows(v)
   return rows,summary,"Right-click for one outline. Shift-right-click rows to select a comparison."
 end
 
+local function comparisonSets()
+  return MRFCharacter.hudComparisonSets or {}
+end
+
+local function comparisonName(index,set)
+  return set and set.name or "Comparison "..index
+end
+
+local function comparisonWidgets(set)
+  local widgets=M.hiddenWidgets()
+  local entries,selected={},{}
+  for _,member in ipairs(set and set.members or {}) do selected[member.key]=true end
+  for i,w in ipairs(widgets) do
+    if selected[w.key] then entries[#entries+1]={key=w.key,number=i,title=w.title} end
+  end
+  return entries
+end
+
+local function previewComparison(v,set)
+  if M.read(InCombatLockdown) then return end
+  local entries=comparisonWidgets(set)
+  if #entries==0 then M.say("None of this set's widgets are hidden right now."); return end
+  previewedPage,previewTab=v.page,v.tab
+  M.previewHiddenPage(entries)
+end
+
+local function saveComparison(index,picked)
+  if M.read(InCombatLockdown) or #picked==0 then return end
+  local sets=comparisonSets()
+  local set=sets[index] or {}
+  local members={}
+  for _,w in ipairs(picked) do members[#members+1]={key=w.key,title=w.title} end
+  set.members=members
+  sets[index]=set
+  MRFCharacter.hudComparisonSets=sets
+end
+
+local function savedRows(v)
+  local sets=comparisonSets()
+  local _,_,picked=hiddenList()
+  if not setIndex then
+    local rows={}
+    for i=1,3 do
+      local set=sets[i]
+      local total=set and set.members and #set.members or 0
+      local count=#comparisonWidgets(set)
+      local detail=total>0 and ("%d of %d widgets hidden"):format(count,total) or "Empty set"
+      rows[i]={comparisonName(i,set),detail,function(mouse)
+        if mouse=="RightButton" then previewComparison(v,set); return end
+        clearPreview()
+        setIndex=i
+        v.page=1
+        setNameBox:SetText(set and set.name or "")
+      end,"Click to manage this set. Right-click to preview the currently hidden members."}
+    end
+    return rows,("%d selected in Hidden HUD   •   3 saved set slots"):format(#picked),
+      "Pick widgets on Hidden HUD, then choose a set to save or preview them."
+  end
+
+  local index=setIndex
+  local set=sets[index]
+  local total=set and set.members and #set.members or 0
+  local entries=comparisonWidgets(set)
+  local rows={{"Back to comparison sets","Return to the three saved sets.",function()
+    clearPreview()
+    setIndex=nil
+    v.page=1
+  end}}
+  if total>0 then
+    rows[#rows+1]={"Recall hidden widgets",("%d of %d members are currently hidden."):format(#entries,total),function()
+      if #entries==0 then M.say("None of this set's widgets are hidden right now."); return end
+      previewPicks={}
+      for _,w in ipairs(entries) do previewPicks[w.key]=true end
+      hiddenSearch:SetText("")
+      v.select(6)
+    end}
+    rows[#rows+1]={"Preview this set","Outline just its currently hidden widgets.",function() previewComparison(v,set) end}
+  end
+  rows[#rows+1]={total>0 and "Replace set with current picks" or "Save current picks",
+    #picked>0 and ("%d selected widgets from Hidden HUD."):format(#picked) or "Select widgets on Hidden HUD first.",
+    #picked>0 and function() clearPreview(); saveComparison(index,picked) end or nil}
+  if total>0 then
+    local hidden,names={},{}
+    for _,w in ipairs(entries) do hidden[w.key]=true end
+    for _,w in ipairs(set.members) do names[#names+1]=w.title..(hidden[w.key] and "  •  Hidden" or "  •  Off list") end
+    rows[#rows+1]={"Saved widgets",("%d of %d currently hidden. Hover for member names."):format(#entries,total),nil,table.concat(names,"\n")}
+  end
+  return rows,comparisonName(index,set),"Sets store widget choices. The preview uses their current placement."
+end
+
 local function build(v)
   local rows,n={},0
-  local hidden=v.tab==6
-  updateWatch:SetShown(not hidden)
+  local hidden,saved=v.tab==6,v.tab==7
+  local naming=saved and setIndex~=nil
+  setNameBox:SetShown(naming)
+  saveSetName:SetShown(naming)
+  refreshButton:SetShown(not naming)
+  updateWatch:SetShown(not (hidden or saved))
+  if previewedPage and (previewedPage~=v.page or previewTab~=v.tab) then clearPreview() end
   restoreAudit:SetShown(hidden)
   openEditor:SetShown(hidden and not not M.active.editor)
   previewPage:SetShown(hidden)
   hiddenSearch:SetShown(hidden)
+  if saved then
+    hudFeature=nil
+    refreshButton:SetText("Refresh")
+    return savedRows(v)
+  end
+  setIndex=nil
   if hidden then hudFeature=nil; return hiddenRows(v) end
   refreshButton:SetText("Refresh")
   clearPreview()
@@ -280,11 +381,27 @@ local function build(v)
 end
 function M.auditOpen(tab)
   if not view then
-    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap","Hidden HUD"},build)
+    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap","Hidden HUD","HUD sets"},build)
     view.frame:SetScript("OnHide",function()
       previewPicks={}
+      setIndex=nil
       clearPreview()
     end)
+    setNameBox=M.entry(view.frame,278,489,150,24)
+    local function renameSet()
+      if not setIndex or M.read(InCombatLockdown) then return end
+      local sets=comparisonSets()
+      local set=sets[setIndex] or {}
+      local name=(setNameBox:GetText() or ""):gsub("[|%c]",""):match("^%s*(.-)%s*$")
+      set.name=name~="" and name or nil
+      sets[setIndex]=set
+      MRFCharacter.hudComparisonSets=sets
+      setNameBox:SetText(name)
+      setNameBox:ClearFocus()
+      view.refresh()
+    end
+    setNameBox:SetScript("OnEnterPressed",renameSet)
+    saveSetName=M.btn(view.frame,440,489,149,"Save set name",renameSet)
     hiddenSearch=M.entry(view.frame,321,83,137,40)
     local hint=M.flat(hiddenSearch,8,6,120,"GameFontDisableSmall")
     hint:SetText("Find hidden widgets")
@@ -306,7 +423,7 @@ function M.auditOpen(tab)
         local first=previewLimit*(view.page-1)+1
         for i=first,math.min(first+previewLimit-1,#matching) do entries[#entries+1]=matching[i] end
       end
-      previewedPage=view.page
+      previewedPage,previewTab=view.page,view.tab
       M.previewHiddenPage(entries)
     end)
     previewPage:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -330,7 +447,7 @@ function M.auditOpen(tab)
     end)
     openEditor=M.btn(view.frame,410,489,84,"HUD Editor",function() view.frame:Hide(); M.editorOpen(3) end)
   end
-  comparison,hudFeature,previewPicks=nil,nil,{}
+  comparison,hudFeature,setIndex,previewPicks=nil,nil,nil,{}
   clearPreview()
   hiddenSearch:SetText("")
   view.open(tab or 1)

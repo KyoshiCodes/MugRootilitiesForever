@@ -6606,7 +6606,7 @@ end
 cmd("hud hidden")
 local function filter(query)
  for _,f in ipairs(frames) do
-  if f.parent==MRFPanelAudit and f.kind=="EditBox" then
+  if f.parent==MRFPanelAudit and f.kind=="EditBox" and f.scripts.OnTextChanged then
    f:SetText(query)
    f.scripts.OnTextChanged(f)
    return
@@ -6639,3 +6639,97 @@ assert(M.widgetVisibility("MRFPvPWarning")=="Normal" and visibleText("Preview pa
 assert(MRFCharacter.widgets.MRFPvPWarning.size==120)
 """)
 print("2.9.0 launcher hold, explicit resume, filtered HUD search and cross-page selection passed.")
+
+
+hud300=boot("""
+MRFCharacter={
+  launcher={active=1,auto=true,rules={general=1,pvp=2},layouts={
+    {name="General setup",slots={"home"}},
+    {name="War setup",slots={"radar"}},
+  }},
+  widgets={MRFTransitStrip={mode=5,size=110,auditMode=2},MRFPvPWarning={mode=5,size=120}},
+}
+clock=10
+function GetTime() return clock end
+function IsShiftKeyDown() return shift end
+function IsInInstance() return instance~=nil,instance end
+""")
+hud300.execute(ui7+"""
+local db=MRFCharacter.launcher
+local function visibleText(query)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==query then return true end
+ end
+end
+local function tick()
+ MRFPanelLauncher.scripts.OnUpdate(MRFPanelLauncher,1)
+end
+cmd("launcher rules")
+tap("Hold length: 5 min","RightButton")
+assert(db.holdLength==1 and visibleText("Hold length: 1 min"))
+cmd("launcher hold 2")
+assert(visibleText("War setup  >") and visibleText("1:00"))
+clock=69;tick()
+assert(visibleText("0:01") and visibleText("Auto: Held"))
+clock=70;tick()
+assert(visibleText("General setup  >") and visibleText("Auto: On"))
+cmd("launcher rules")
+tap("Hold length: 1 min","RightButton")
+assert(db.holdLength==4 and visibleText("Hold length: Until resumed"))
+cmd("launcher hold 2")
+clock=2000;tick()
+assert(visibleText("No timer") and visibleText("War setup  >") and db.auto)
+tap("Auto: Held")
+assert(visibleText("General setup  >") and db.auto)
+cmd("launcher")
+
+cmd("hud hidden")
+shift=true;tap("Departures","RightButton");tap("PvP warning","RightButton");shift=false
+tap("HUD sets")
+tap("Comparison 1")
+tap("Save current picks")
+local set=MRFCharacter.hudComparisonSets[1]
+assert(#set.members==2 and set.members[1].key=="MRFTransitStrip")
+local nameBox
+for _,f in ipairs(frames) do
+ if f.parent==MRFPanelAudit and f.kind=="EditBox" and f:IsVisible() then nameBox=f end
+end
+assert(nameBox)
+nameBox:SetText("Travel vs PvP")
+tap("Save set name")
+assert(set.name=="Travel vs PvP")
+tap("Preview this set")
+assert(MRFHiddenHUDPreview:IsShown() and MRFHiddenHUDPreview2:IsShown())
+tap("Back to comparison sets")
+assert(not MRFHiddenHUDPreview:IsShown())
+MRFPanelAudit:Hide()
+
+cmd("hud sets")
+tap("Travel vs PvP","RightButton")
+assert(MRFHiddenHUDPreview:IsShown() and MRFHiddenHUDPreview2:IsShown())
+tap("Travel vs PvP")
+tap("Recall hidden widgets")
+assert(visibleText("Preview selected") and visibleText("2 of 2 hidden   •   2 selected"))
+tap("Departures")
+tap("HUD sets")
+tap("Travel vs PvP")
+assert(visibleText("1 of 2 members are currently hidden."))
+tap("Preview this set")
+assert(MRFHiddenHUDPreview:IsShown() and not MRFHiddenHUDPreview2:IsShown())
+assert(MRFHiddenHUDPreview.label.text=="1. PvP warning")
+assert(#set.members==2 and MRFCharacter.widgets.MRFTransitStrip.mode==2)
+""")
+hud300saved=boot("""
+MRFCharacter={launcher={holdLength=3},widgets={MRFTransitStrip={mode=5,size=110}},
+ hudComparisonSets={{name="Stored set",members={{key="MRFTransitStrip",title="Departures"}}}},
+ enabled={editor=true}}
+""")
+hud300saved.execute(ui7+"""
+cmd("hud sets")
+tap("Stored set")
+tap("Recall hidden widgets")
+tap("Preview selected")
+assert(MRFHiddenHUDPreview:IsShown() and MRFHiddenHUDPreview.label.text=="1. Departures")
+assert(MRFCharacter.launcher.holdLength==3 and M.widgetVisibility("MRFTransitStrip")=="Hidden")
+""")
+print("3.0.0 hold lengths, countdown, session holds, saved comparison recall and partial availability passed.")

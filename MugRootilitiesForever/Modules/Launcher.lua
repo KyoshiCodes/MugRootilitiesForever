@@ -2,8 +2,14 @@ local _,M=...
 local panel,picker,selected,layouts,layoutInput,layoutRows,rules,ruleRows,ruleMode,ruleStatus
 local editActive=false
 local buttons,quickLayouts={},{}
-local editButton,density,reset,layoutButton,autoButton,shownIndex
-local hold,holdDuration=nil,300
+local editButton,density,reset,layoutButton,autoButton,holdLabel,shownIndex
+local hold,holdChoice
+local holdOptions={
+  {label="1 min",seconds=60},
+  {label="5 min",seconds=300},
+  {label="10 min",seconds=600},
+  {label="Until resumed"},
+}
 local function combat()
   return InCombatLockdown and InCombatLockdown()
 end
@@ -32,6 +38,7 @@ local tools={
   dock={module="hud",title="Field Dock Settings",note="Configure dock rows and shortcuts",open=function() M.dockSettings() end},
   overlap={module="editor",title="HUD Overlap Review",note="Find possible duplicate displays",open=function() M.auditOpen(5) end},
   hidden={module="editor",title="Hidden HUD",note="Review and restore hidden displays",open=function() M.auditOpen(6) end},
+  hudSets={module="editor",title="HUD Comparison Sets",note="Recall saved groups of hidden displays",open=function() M.auditOpen(7) end},
   dungeon={module="plan",title="Dungeon Preparation",note="Group finder, journal and gear targets",open=function() M.fieldGuide(3) end},
   gear={module="plan",title="Equipment Upgrades",note="Compare upgrades and their sources",open=function() M.gearOpen() end},
   workshop={module="meter",title="Workshop",note="Recipe scans and craft plans",open=function() M.workshopOpen() end},
@@ -66,7 +73,23 @@ local function store()
 end
 
 local function heldLayout(value)
-  if value.auto and hold and GetTime()<hold.ends then return hold.index end
+  if value.auto and hold and (not hold.ends or GetTime()<hold.ends) then return hold.index end
+end
+
+local function holdOption(value)
+  return holdOptions[value.holdLength] and value.holdLength or 2
+end
+
+local function remainingHold()
+  if not hold.ends then return "No timer" end
+  local remaining=math.ceil(math.max(0,hold.ends-GetTime()))
+  return ("%d:%02d"):format(math.floor(remaining/60),remaining%60)
+end
+
+local function paintHold(value)
+  local held=heldLayout(value)
+  autoButton:SetText(held and "Auto: Held" or value.auto and "Auto: On" or "Auto: Off")
+  holdLabel:SetText(held and remainingHold() or "")
 end
 
 local function contextLayout(value)
@@ -144,7 +167,7 @@ local function refresh()
   density:SetText(compact and "Roomier cards" or "Compact cards")
   reset:SetShown(editActive)
   layoutButton:SetText(layoutName(shownIndex or value.active,settings).."  >")
-  autoButton:SetText(heldLayout(value) and "Auto: Held" or value.auto and "Auto: On" or "Auto: Off")
+  paintHold(value)
   for i,quick in ipairs(quickLayouts) do
     local active=(shownIndex or value.active)==i
     quick.marker:SetShown(active)
@@ -189,8 +212,7 @@ local contexts={
 local function contextStatus(value)
   local index,key,matched=contextLayout(value)
   if key=="hold" then
-    local remaining=math.ceil(math.max(0,hold.ends-GetTime()))
-    return ("Temporary hold  •  %d:%02d  →  %s"):format(math.floor(remaining/60),remaining%60,layoutName(index,value.layouts[index]))
+    return "Temporary hold  •  "..remainingHold().."  →  "..layoutName(index,value.layouts[index])
   end
   local label="Manual"
   for _,context in ipairs(contexts) do if context[1]==key then label=context[2]; break end end
@@ -202,6 +224,7 @@ local function refreshRules()
   local value=store()
   ruleMode:SetText(value.auto and "Context switching: On" or "Context switching: Off")
   ruleStatus:SetText(contextStatus(value))
+  holdChoice:SetText("Hold length: "..holdOptions[holdOption(value)].label)
   for i,context in ipairs(contexts) do
     local index=value.rules and value.rules[context[1]]
     ruleRows[i]:SetText(index and value.layouts[index] and layoutName(index,value.layouts[index]) or "Manual layout")
@@ -241,6 +264,14 @@ local function openRules()
       hold=nil
       refreshRules()
     end)
+    holdChoice=M.btn(rules,225,305,207,"",function(_,mouse)
+      if combat() then return end
+      local value=store()
+      local step=mouse=="RightButton" and -1 or 1
+      value.holdLength=(holdOption(value)-1+step)%#holdOptions+1
+      refreshRules()
+    end)
+    holdChoice:RegisterForClicks("LeftButtonUp","RightButtonUp")
     M.btn(rules,448,305,146,"Back to launcher",function()
       if combat() then return end
       rules:Hide()
@@ -311,7 +342,8 @@ local function switchLayout(index,temporary)
   end
   if not value.layouts[index] then openLayouts(); return end
   if temporary then
-    hold={index=index,ends=GetTime()+holdDuration}
+    local seconds=holdOptions[holdOption(value)].seconds
+    hold={index=index,ends=seconds and GetTime()+seconds or nil}
     shownIndex=index
   else selectManual(index) end
   if picker then picker.frame:Hide() end
@@ -388,6 +420,8 @@ local function build()
     shownIndex=contextLayout(value)
     refresh()
   end)
+  holdLabel=M.flat(panel,204,20,54,"GameFontHighlightSmall")
+  holdLabel:SetJustifyH("RIGHT")
   autoButton:RegisterForClicks("LeftButtonUp","RightButtonUp")
   autoButton:SetScript("OnEnter",function(self)
     GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
@@ -409,7 +443,8 @@ local function build()
     local index=contextLayout(value)
     local expired=hold and not heldLayout(value)
     if expired then hold=nil end
-    if index~=shownIndex or expired then shownIndex=index; refresh() end
+    if index~=shownIndex or expired then shownIndex=index; refresh()
+    elseif hold then paintHold(value) end
   end)
   for i=1,3 do
     local button=M.btn(panel,346+(i-1)*38,14,34,"",function()
@@ -425,7 +460,7 @@ local function build()
       GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
       GameTooltip:SetText(layoutName(i,layout))
       GameTooltip:AddLine(layout and (i==(shownIndex or value.active) and "Current layout" or "Switch to this layout") or "Open layout setup",1,1,1)
-      if layout and value.auto then GameTooltip:AddLine("Shift-click to hold this layout for five minutes.",1,1,1) end
+      if layout and value.auto then GameTooltip:AddLine("Shift-click to hold this layout. Hold length: "..holdOptions[holdOption(value)].label,1,1,1) end
       GameTooltip:Show()
     end)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)
