@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.2.0 is live with a verified 2.1.0 backup. Keep 2.3.0 separate until requested.
+2.3.0 is live with a verified 2.2.0 backup. Keep 2.4.0 separate until requested.
+
+2.4.0 stores shortcut IDs, cleared slots and optional compact density under MRFCharacter.launcher. Existing characters retain the default eight slots until editing. The slot picker is searchable, reassigning a duplicate swaps positions, and disabled tools can be configured from All tools. /mrf hud overlap adds feature-level provider checks to the audit. The [December 17 addon review](ADDON-REVIEW-2.4.md) covers fourteen updated gameplay families and two metadata or timestamp changes.
 
 2.3.0 adds /mrf launcher and a header logo shortcut on the Field Dock. Modules/Launcher.lua registers an optional ElvUI DataText from Start.lua before PLAYER_ENTERING_WORLD. Assign MRF Launcher in ElvUI DataTexts → Panels. ElvUI owns the slot styling and placement. Shared MRF surfaces and selection marks live in Windows.lua, with profile palette and classic theme support in Appearance.lua. The integration uses the installed ElvUI DataTexts API. No MerathilisUI file or profile is patched. See TESTING.md for native slot, theme and dock checks.
 

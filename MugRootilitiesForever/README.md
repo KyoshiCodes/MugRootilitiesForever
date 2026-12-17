@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**2.3.0 · WoW Forever · interface 16001**
+**2.4.0 · WoW Forever · interface 16001**
+
+### New in 2.4.0
+
+- Open **/mrf launcher edit** or choose **Edit shortcuts** in the launcher. Click a slot to search for a tool. Assigning a tool already on the launcher swaps its two slots. Use **Clear slot** to free space or **Restore defaults** to restore the original eight shortcuts.
+- Use **Compact cards** to reduce the launcher's height. Hover for the description. Your layout and density are saved per character. Shift-click the Field Dock logo or ElvUI DataText to go straight to editing.
+- Open **/mrf hud overlap** to compare possible duplicate displays and alerts by feature. The review uses loaded provider and enabled MRF module state. Hover each row for the comparison, or click to review the MRF feature.
 
 ### New in 2.3.0
 

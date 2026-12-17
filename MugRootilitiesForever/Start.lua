@@ -13,7 +13,7 @@ function M.recording() return MRFCharacter.fieldbook.record==true end
 local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
-  if arg=="launcher" then M.launcherOpen(); return end
+  if arg=="launcher" or arg=="launcher edit" then M.launcherOpen(arg=="launcher edit"); return end
   local tools=arg=="tools" and "" or arg:match("^tools%s+(.+)$")
   if tools and M.active.home then M.actions.home(3,tools:sub(1,64)); return end
   if arg=="readiness" and M.active.home then M.readinessOpen(); return end
@@ -111,6 +111,7 @@ local function command(msg)
   if arg=="run compare" and M.active.meter then M.runCompareOpen(); return end
   if arg=="run journal" and M.active.meter then M.runsOpen(5); return end
   if arg=="runs" and M.active.meter then M.runsOpen(); return end
+  if arg=="hud overlap" then M.auditOpen(5); return end
   if arg=="audit" then M.auditOpen(); return end
   if arg=="pvp review" and M.active.pvp then M.pvpReviewOpen(); return end
   if (arg=="stats" or arg=="lastkill") and M.active.pvp then M.statsOpen(arg=="lastkill" and 2 or 1); return end

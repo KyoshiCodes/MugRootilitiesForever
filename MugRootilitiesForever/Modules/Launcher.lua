@@ -1,47 +1,212 @@
 local _,M=...
-local panel
+local panel,picker,selected
+local editActive=false
+local buttons={}
+local editButton,density,reset
 local function combat()
   return InCombatLockdown and InCombatLockdown()
 end
 
-local cards={
-  {"home",nil,"Overview and next actions"},
-  {"quests",nil,"Tracked objectives and routes"},
-  {"plan",nil,"Talents, leveling and equipment"},
-  {"pack",nil,"Supplies and carried items"},
-  {"home","Material Projects","Lists, sources and farming receipts","INV_Misc_Note_01",function() M.materialProjectOpen() end},
-  {"meter",nil,"Start a run or review pickups"},
-  {"pvp",nil,"Threats, encounters and rivals"},
-  {"editor",nil,"Move, scale and filter HUD widgets"},
+local defaults={"home","quests","plan","pack","projects","meter","pvp","editor"}
+local tools={
+  home={note="Overview and next actions"},
+  quests={note="Tracked objectives and routes"},
+  plan={note="Talents, leveling and equipment"},
+  pack={note="Supplies and carried items"},
+  meter={note="Start a run or review pickups"},
+  pvp={note="Threats, encounters and rivals"},
+  editor={note="Move, scale and filter HUD widgets"},
+  class={note="Readiness for your class"},
+  goals={note="Tracked items, recipes and hunts"},
+  hunter={note="Ammo, pet care and beast tools"},
+  receipt={note="Recent pickups and goal progress"},
+  style={note="Theme, accent and panel scale"},
+  transit={note="Boat and zeppelin departures"},
+  travel={note="Leveling progress and directions"},
+  alerts={note="Supplies and PvP warning thresholds"},
+  projects={module="home",title="Material Projects",note="Lists and material sources",open=function() M.materialProjectOpen() end},
+  projectRuns={module="home",title="Project Runs",note="Loot receipts by project",open=function() M.materialProjectOpen(5) end},
+  ready={module="home",title="Readiness",note="Check what to do next",open=function() M.readinessOpen() end},
+  inventory={module="home",title="Item Locations",note="Find items across bags and banks",open=function() M.itemLocationSearch("") end},
+  dock={module="hud",title="Field Dock Settings",note="Configure dock rows and shortcuts",open=function() M.dockSettings() end},
+  overlap={module="editor",title="HUD Overlap Review",note="Find possible duplicate displays",open=function() M.auditOpen(5) end},
+  dungeon={module="plan",title="Dungeon Preparation",note="Group finder, journal and gear targets",open=function() M.fieldGuide(3) end},
+  gear={module="plan",title="Equipment Upgrades",note="Compare upgrades and their sources",open=function() M.gearOpen() end},
+  workshop={module="meter",title="Workshop",note="Recipe scans and craft plans",open=function() M.workshopOpen() end},
+  drops={module="meter",title="Drop Explorer",note="Creature sources and observed loot",open=function() M.dropOpen() end},
+  runs={module="meter",title="Run Library",note="Saved runs and comparisons",open=function() M.runsOpen() end},
+  economy={module="meter",title="Economy",note="Trade costs and session value",open=function() M.economyOpen() end},
+  radar={module="pvp",title="Threat Radar",note="Nearby enemies and recent targeting",open=function() M.radarOpen() end},
+  itinerary={module="travel",title="Itineraries",note="Saved routes and travel tasks",open=function() M.itineraryOpen() end},
 }
+local ordered={}
+for key,tool in pairs(tools) do
+  local module=M.byID[tool.module or key]
+  tool.module=module.id
+  tool.title=tool.title or module.title
+  tool.icon=module.icon
+  ordered[#ordered+1]=key
+end
+table.sort(ordered,function(a,b) return tools[a].title<tools[b].title end)
+local function prefs()
+  local value=MRFCharacter.launcher
+  if type(value)~="table" then
+    value={}
+    MRFCharacter.launcher=value
+  end
+  if type(value.slots)~="table" then value.slots={unpack(defaults)} end
+  return value
+end
+local function accessible(tool)
+  return tool and M.active[tool.module]
+end
+local function reason(tool)
+  return "Enable "..M.byID[tool.module].title.." in Modules"
+end
 
-function M.launcherOpen()
+local function refresh()
+  local settings=prefs()
+  local compact=settings.compact
+  local height=compact and 38 or 55
+  local step=height+10
+  for i,card in ipairs(buttons) do
+    local tool=tools[settings.slots[i]]
+    local active=accessible(tool)
+    local button=card.button
+    button:ClearAllPoints()
+    button:SetPoint("TOPLEFT",16+296*((i-1)%2),-59-step*math.floor((i-1)/2))
+    button:SetHeight(height)
+    button:SetEnabled(not not (editActive or active))
+    card.icon:SetTexture(tool and tool.icon or 134400)
+    card.title:SetText((editActive and i..". " or "")..(tool and tool.title or "Empty slot"))
+    card.title:SetTextColor(1,1,1,(active or editActive) and 1 or .55)
+    card.title:ClearAllPoints()
+    card.title:SetPoint("TOPLEFT",49,compact and -12 or -8)
+    card.note:SetText(tool and (active and tool.note or reason(tool)) or "")
+    card.note:SetShown(not compact)
+  end
+  panel:SetHeight(59+step*4+37)
+  editButton:SetText(editActive and "Done editing" or "Edit shortcuts")
+  density:SetText(compact and "Roomier cards" or "Compact cards")
+  reset:SetShown(editActive)
+end
+
+local function show()
+  refresh()
+  panel:Show()
+end
+local function finishPicker()
+  picker.frame:Hide()
+  show()
+end
+local function choose(key)
   if combat() then return end
-  if panel and panel:IsShown() then panel:Hide(); return end
-  if not panel then
-    panel=M.panel("Launcher","MRF   /   Launcher",330)
-    for i,card in ipairs(cards) do
-      local id,title,note,icon,open=unpack(card,1,5)
-      local module=M.byID[id]
-      local button=M.control(panel,"row")
-      button:SetSize(282,55)
-      button:SetPoint("TOPLEFT",16+296*((i-1)%2),-59-65*math.floor((i-1)/2))
-      local image=button:CreateTexture(nil,"ARTWORK")
-      image:SetSize(29,29); image:SetPoint("LEFT",10,0)
-      image:SetTexture(icon and "Interface\\Icons\\"..icon or module.icon)
-      image:SetTexCoord(.07,.93,.07,.93)
-      local active=M.active[id]
-      M.flat(button,49,8,222,active and "GameFontHighlight" or "GameFontDisableSmall"):SetText(title or module.title)
-      M.flat(button,49,29,222,"GameFontHighlightSmall"):SetText(active and note or "Enable "..module.title.." in Modules")
-      button:SetEnabled(not not active)
-      button:SetScript("OnClick",function()
-        if combat() or not M.active[id] then return end
-        panel:Hide()
-        if open then open() else M.action(id) end
-      end)
+  local slots=prefs().slots
+  if key then
+    for i=1,#defaults do
+      if i~=selected and slots[i]==key then slots[i]=slots[selected]; break end
     end
   end
-  panel:Show()
+  slots[selected]=key or false
+  finishPicker()
+end
+
+local function configure(slot)
+  if combat() then return end
+  if not picker then
+    picker=M.sheet("LauncherSetup","MRF   /   Choose shortcut",{"Available","All tools"},function(v)
+      local rows={}
+      local query=v.input:GetText():lower():match("^%s*(.-)%s*$")
+      local slots=prefs().slots
+      for _,key in ipairs(ordered) do
+        local tool=tools[key]
+        local active=accessible(tool)
+        if (active or v.tab==2) and (tool.title.." "..tool.note):lower():find(query,1,true) then
+          local location
+          for i=1,#defaults do if slots[i]==key then location=i; break end end
+          local detail=active and tool.note or reason(tool)
+          if location then detail=detail.."   •   Slot "..location end
+          rows[#rows+1]={M.icon(tool.icon)..tool.title,detail,function() choose(key) end}
+        end
+      end
+      if #rows==0 then rows[1]={"No matching tools","Try a different search or choose All tools."} end
+      return rows,"Editing slot "..selected,"Selecting a tool already on the launcher swaps the two slots."
+    end)
+    picker.input=M.entry(picker.frame,278,489,128,40)
+    local hint=M.flat(picker.input,8,6,112,"GameFontDisableSmall")
+    hint:SetText("Search tools")
+    local function showHint(input)
+      hint:SetShown(input:GetText()=="" and not input:HasFocus())
+    end
+    picker.input:SetScript("OnEditFocusGained",showHint)
+    picker.input:SetScript("OnEditFocusLost",showHint)
+    picker.input:SetScript("OnTextChanged",function(input)
+      showHint(input)
+      picker.page=1
+      picker.refresh()
+    end)
+    M.btn(picker.frame,414,489,78,"Clear slot",function() choose() end)
+    M.btn(picker.frame,500,489,94,"Cancel",finishPicker)
+  end
+  selected=slot
+  panel:Hide()
+  picker.input:SetText("")
+  picker.open(1)
+end
+
+local function build()
+  panel=M.panel("Launcher","MRF   /   Launcher",356)
+  for i=1,#defaults do
+    local button=M.control(panel,"row")
+    button:SetWidth(282)
+    local image=button:CreateTexture(nil,"ARTWORK")
+    image:SetSize(25,25); image:SetPoint("LEFT",12,0)
+    image:SetTexCoord(.07,.93,.07,.93)
+    buttons[i]={button=button,icon=image,title=M.flat(button,49,8,222),
+      note=M.flat(button,49,29,222,"GameFontHighlightSmall")}
+    button:SetScript("OnEnter",function(self)
+      local tool=tools[prefs().slots[i]]
+      if not tool then return end
+      GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+      GameTooltip:SetText(tool.title)
+      GameTooltip:AddLine(accessible(tool) and tool.note or reason(tool),1,1,1,true)
+      GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    button:SetScript("OnClick",function()
+      if combat() then return end
+      if editActive then configure(i); return end
+      local tool=tools[prefs().slots[i]]
+      if not accessible(tool) then return end
+      panel:Hide()
+      if tool.open then tool.open() else M.action(tool.module) end
+    end)
+  end
+  local function footer(x,w,title,fn)
+    local button=M.btn(panel,0,0,w,title,function() if not combat() then fn() end end)
+    button:ClearAllPoints()
+    button:SetPoint("BOTTOMLEFT",x,10)
+    return button
+  end
+  editButton=footer(16,136,"Edit shortcuts",function() editActive=not editActive; refresh() end)
+  density=footer(160,125,"Compact cards",function()
+    local settings=prefs()
+    settings.compact=not settings.compact or nil
+    refresh()
+  end)
+  reset=footer(450,144,"Restore defaults",function()
+    prefs().slots={unpack(defaults)}
+    refresh()
+  end)
+end
+
+function M.launcherOpen(edit)
+  if combat() then return end
+  if picker then picker.frame:Hide() end
+  if panel and panel:IsShown() and not edit then panel:Hide(); return end
+  editActive=not not edit
+  if not panel then build() end
+  show()
 end
 
 function M.initLauncher()
@@ -53,16 +218,17 @@ function M.initLauncher()
   end
   local function click(_,button)
     if combat() then return end
-    if button=="LeftButton" then M.launcherOpen()
+    if button=="LeftButton" then M.launcherOpen(IsShiftKeyDown and IsShiftKeyDown())
     elseif button=="RightButton" then
       if panel then panel:Hide() end
+      if picker then picker.frame:Hide() end
       M.toggle()
     end
   end
   local function hover(slot)
     data:SetupTooltip(slot)
     data.tooltip:AddLine("MRF Launcher")
-    data.tooltip:AddLine("Left-click to open your tools.",1,1,1)
+    data.tooltip:AddLine("Left-click to open tools. Shift-click to edit.",1,1,1)
     data.tooltip:AddLine("Right-click to manage modules.",1,1,1)
     data.tooltip:Show()
   end

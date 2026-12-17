@@ -6132,3 +6132,72 @@ tap("Bag Desk")
 assert(MRFPanelPack:IsShown())
 """)
 print("2.3.0 native DataText registration, launcher routes, profile changes, combat and standalone fallback passed.")
+
+launcher240=boot("""
+enabled={Questie=true,SentinelHunterTools=true}
+MRFCharacter={enabled={pvp=false}}
+""")
+launcher240.execute(ui7+"""
+local function filter(query)
+ for _,f in ipairs(frames) do
+  if f.parent==MRFPanelLauncherSetup and f.kind=="EditBox" then
+   f:SetText(query)
+   f.scripts.OnTextChanged(f)
+   return
+  end
+ end
+ error("Missing shortcut search")
+end
+cmd("launcher edit")
+assert(MRFPanelLauncher:IsShown())
+tap("1. Dashboard")
+assert(MRFPanelLauncherSetup:IsShown() and not MRFPanelLauncher:IsShown())
+filter("Bag Desk")
+tap("|t Bag Desk")
+local settings=MRFCharacter.launcher
+assert(settings.slots[1]=="pack" and settings.slots[4]=="home")
+tap("1. Bag Desk")
+filter("Project Runs")
+tap("|t Project Runs")
+assert(settings.slots[1]=="projectRuns")
+tap("2. Quest Desk")
+tap("Clear slot")
+assert(settings.slots[2]==false)
+tap("2. Empty slot")
+tap("All tools")
+filter("Threat Radar")
+tap("|t Threat Radar")
+assert(settings.slots[2]=="radar")
+tap("Compact cards")
+assert(settings.compact and MRFPanelLauncher.height==288)
+tap("Done editing")
+tap("Project Runs")
+assert(MRFPanelMaterialProjects:IsShown() and not MRFPanelLauncher:IsShown())
+MRFPanelMaterialProjects:Hide()
+cmd("launcher edit")
+tap("2. Threat Radar")
+filter("not_a_tool")
+tap("Cancel")
+assert(settings.slots[2]=="radar")
+tap("Restore defaults")
+assert(settings.slots[1]=="home" and settings.slots[2]=="quests" and settings.compact)
+cmd("hud overlap")
+assert(MRFPanelAudit:IsShown())
+local overlap
+for _,f in ipairs(frames) do
+ if f:IsVisible() and rawget(f,"text")=="2 possible overlaps   •   Loaded addons and enabled modules" then overlap=f end
+end
+assert(overlap,"Expected Questie and pet-reminder overlaps only")
+tap("Watched quest objectives")
+assert(not MRFPanelAudit:IsShown())
+""")
+launcher240saved=boot("""
+MRFCharacter={launcher={slots={"runs",false,"gear"},compact=true}}
+""")
+launcher240saved.execute(ui7+"""
+cmd("launcher")
+tap("Run Library")
+assert(MRFPanelRuns:IsShown())
+assert(MRFCharacter.launcher.slots[2]==false and MRFCharacter.launcher.compact)
+""")
+print("2.4.0 slot search, swap, clear, reset, saved density, destination routes and HUD overlap passed.")

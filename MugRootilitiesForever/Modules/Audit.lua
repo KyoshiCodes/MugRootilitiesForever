@@ -102,8 +102,46 @@ local function compareRows(v)
   return rows,"Standalone    /    MRF    •    Character decisions","Click an addon to inspect the feature and record a decision."
 end
 
+local hudChecks={
+  {"Ammo and quiver space","bar",{"HunterForever","HunterAmmoForever"},
+    "Compare the two ammo bars. Keep auto-buy or broker display if you use it."},
+  {"Hunter pet reminders","hunter",{"HunterGod","SentinelHunterTools"},
+    "Compare missing-pet and readiness warnings on your Hunter before muting a duplicate."},
+  {"Watched quest objectives","hud",{"Questie","RXPGuides"},
+    "Use Field Dock Settings to choose which watch rows MRF shows. Guide steps and full quest tracking can still serve different jobs.",function() M.dockSettings() end},
+  {"Transit popups","transit",{"OneForAll","HawkTimer"},
+    "Watch a departure at the pier or zeppelin tower and keep the popup you prefer."},
+  {"Vendor price tooltips","vendor",{"BetterVendorPrice"},
+    "Compare the vendor lines on the same stack. Vendor Lens has a separate module toggle."},
+  {"Threat and targeting warnings","pvp",{"Overlord","SentinelHunterTools"},
+    "Compare alerts in a real encounter. Shared PvP reports and group alerts have separate uses.",function() M.radarOpen() end},
+  {"Session and gathering summaries","meter",{"GatheringTracker","OpenXP"},
+    "Hide a repeated on-screen total while preserving any group sessions or leveling guides you use."},
+}
+local function hudRows()
+  local rows,n={},0
+  for _,check in ipairs(hudChecks) do
+    local title,id,providers,note,open=unpack(check,1,5)
+    local peers={}
+    for _,addon in ipairs(providers) do if M.loaded(addon) then peers[#peers+1]=addon end end
+    local enabled=M.active[id]
+    local overlap=enabled and #peers>0
+    if overlap then n=n+1 end
+    local state=enabled and "MRF module on" or "MRF module off"
+    local detail=state.."   •   "..(#peers>0 and table.concat(peers,", ") or "No listed provider loaded")
+    rows[#rows+1]={title,detail,enabled and function()
+      view.frame:Hide()
+      if open then open() else M.action(id) end
+    end or nil,note,overlap and 1 or 0}
+  end
+  table.sort(rows,function(a,b) return a[5]>b[5] or (a[5]==b[5] and a[1]<b[1]) end)
+  return rows,n.." possible overlaps   •   Loaded addons and enabled modules",
+    "Hover for the comparison. Click an enabled MRF feature to review it."
+end
+
 local function build(v)
   local rows,n={},0
+  if v.tab==5 then return hudRows() end
   if v.tab==4 then return compareRows(v) end
   for _,a in ipairs(checks[v.tab]) do
     local loaded=M.loaded(a[1])
@@ -116,12 +154,12 @@ local function build(v)
   end
   return rows,n.." loaded among "..#rows.." checks on this tab    •    Read only","Not loaded can mean disabled, missing or waiting for demand. Refresh after loading a tool."
 end
-function M.auditOpen()
+function M.auditOpen(tab)
   if not view then
-    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare"},build)
+    view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap"},build)
     M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
     M.btn(view.frame,454,489,135,"Refresh",view.refresh)
   end
   comparison=nil
-  view.open(1)
+  view.open(tab or 1)
 end
