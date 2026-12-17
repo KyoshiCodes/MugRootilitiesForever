@@ -419,6 +419,12 @@ local function updateHoldPanel()
   local enabled=index and not combat()
   holdActions.status:SetText(index and (layoutName(index,value.layouts[index]).."  •  "..remainingHold()) or "No active hold")
   holdActions.rule:SetText("Default hold: "..holdOptions[holdOption(value)].label)
+  for i,choice in ipairs(holdActions.layouts) do
+    local saved=value.layouts[i]
+    choice.button:SetText(layoutName(i,saved))
+    choice.button:SetEnabled(not not (enabled and saved and i~=index))
+    choice.marker:SetShown(i==index)
+  end
   for _,button in ipairs(holdActions.timed) do button:SetEnabled(not not (enabled and hold.ends)) end
   holdActions.reset:SetEnabled(not not enabled)
   holdActions.resume:SetEnabled(not not enabled)
@@ -438,32 +444,43 @@ local function openHoldControls()
   if layouts then layouts:Hide() end
   if rules then rules:Hide() end
   if not holdPanel then
-    holdPanel=M.panel("LauncherHold","MRF   /   Launcher hold",228)
+    holdPanel=M.panel("LauncherHold","MRF   /   Launcher hold",251)
     holdActions.status=M.flat(holdPanel,20,64,440,"GameFontNormalLarge")
     holdActions.rule=M.flat(holdPanel,20,94,440,"GameFontHighlightSmall")
+    holdActions.layouts={}
+    for i=1,3 do
+      local button=M.btn(holdPanel,16+(i-1)*195,113,188,"",function()
+        local value=store()
+        if heldLayout(value) and value.layouts[i] and not combat() then
+          hold.index=i
+          updateHoldPanel()
+        end
+      end)
+      holdActions.layouts[i]={button=button,marker=M.selection(button)}
+    end
     holdActions.timed={}
     for i,minutes in ipairs({1,5}) do
-      holdActions.timed[i]=M.btn(holdPanel,16+(i-1)*104,126,96,"+"..minutes.." min",function()
+      holdActions.timed[i]=M.btn(holdPanel,16+(i-1)*104,152,96,"+"..minutes.." min",function()
         if heldLayout(store()) and hold.ends and not combat() then
           hold.ends=hold.ends+60*minutes
           updateHoldPanel()
         end
       end)
     end
-    holdActions.timed[3]=M.btn(holdPanel,224,126,139,"Until resumed",function()
+    holdActions.timed[3]=M.btn(holdPanel,224,152,139,"Until resumed",function()
       if heldLayout(store()) and hold.ends and not combat() then hold.ends=nil; updateHoldPanel() end
     end)
-    holdActions.reset=M.btn(holdPanel,371,126,223,"Restart at default length",function()
+    holdActions.reset=M.btn(holdPanel,371,152,223,"Restart at default length",function()
       local value=store()
       if heldLayout(value) and not combat() then hold.ends=holdDeadline(value); updateHoldPanel() end
     end)
-    holdActions.resume=M.btn(holdPanel,16,172,144,"Resume Auto",function()
+    holdActions.resume=M.btn(holdPanel,16,198,144,"Resume Auto",function()
       if not combat() then hold=nil; returnFromHold() end
     end)
-    M.btn(holdPanel,168,172,141,"Auto rules",function()
+    M.btn(holdPanel,168,198,141,"Auto rules",function()
       if not combat() then holdPanel:Hide(); openRules() end
     end)
-    M.btn(holdPanel,438,172,156,"Back to launcher",function() if not combat() then returnFromHold() end end)
+    M.btn(holdPanel,438,198,156,"Back to launcher",function() if not combat() then returnFromHold() end end)
     local elapsed=0
     holdPanel:SetScript("OnUpdate",function(_,dt)
       elapsed=elapsed+dt
@@ -475,8 +492,10 @@ local function openHoldControls()
 end
 
 local function build()
-  panel=M.panel("Launcher","MRF   /   Launcher",356)
+  local line
+  panel,line=M.panel("Launcher","MRF   /   Launcher",356)
   panel:Hide()
+  if M.hudIdentityAttach then M.hudIdentityAttach(panel,{slots=1,x=186,y=-25,line=line}) end
   autoButton=M.btn(panel,265,14,76,"Auto: Off",function(_,mouse)
     if combat() then return end
     local value=store()

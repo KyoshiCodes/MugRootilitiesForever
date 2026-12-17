@@ -54,6 +54,7 @@ function M.restyle()
   for f,style in pairs(fonts) do M.font(f,style) end
   for t,rgba in pairs(fills) do M.tint(t,unpack(rgba)) end
   for t,role in pairs(surfaces) do paintChrome(t,role) end
+  if M.refreshHudIdentity then M.refreshHudIdentity() end
 end
 function M.label(f,x,y,w,value,style)
   style=style or "GameFontHighlight"
@@ -134,11 +135,11 @@ function M.panel(id,title,h)
   close:SetScript("OnClick",function() f:Hide() end)
   M.btn(f,470,14,95,"Modules",function() f:Hide(); M.toggle() end)
   table.insert(UISpecialFrames,name)
-  return f
+  return f,strip
 end
 
 function M.check()
-  M.say("3.1.0  •  module check")
+  M.say("3.2.0  •  module check")
   if M.loaded("HunterForever") then
     M.say("Standalone HunterForever owns /hf. Disable it and reload for the MRF bar.")
   elseif M.active.bar and M.hunter.fieldBar then

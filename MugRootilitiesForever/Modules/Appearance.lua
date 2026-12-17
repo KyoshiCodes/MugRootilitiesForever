@@ -97,7 +97,7 @@ M.file("style",function()
   end
   M.actions.style=function()
     if not panel then
-      panel=M.panel("Style","MRF   /   Appearance",265)
+      panel=M.panel("Style","MRF   /   Appearance",366)
       info=M.label(panel,20,58,565,"")
       M.btn(panel,18,88,172,"Use ElvUI theme",function() prefs.theme="auto"; prefs.hex=nil; box:SetText(""); refresh() end)
       M.btn(panel,198,88,126,"MRF classic",function() prefs.theme="classic"; prefs.hex=nil; box:SetText(""); refresh() end)
@@ -113,6 +113,7 @@ M.file("style",function()
       end)
       M.label(panel,20,179,562,"Choose MRF Launcher in ElvUI DataTexts to use your profile's font and panel styling.")
       M.label(panel,20,208,562,"The Field Dock logo also opens the launcher. Class colors and warning colors stay distinct.")
+      M.hudIdentityOptions(panel)
     end
     box:SetText(prefs.hex or "")
     panel:Show(); refresh()

@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.1.0 development package
+### 3.2.0 development package
+
+1. Open /mrf style on a Hunter and choose Class motifs. Confirm the Field Dock shows the equipped ranged weapon and ammo, then swap ammo and summon or dismiss a pet. Check the pin, XP and bag labels on a collapsed and expanded dock. Open the launcher and verify its artwork fits beside the title at small and large UI scales.
+2. Select Race & faction and compare a Horde and an Alliance character. Confirm the portrait, class symbol and faction badge. Try Class, Faction and Profile accents in the ElvUI and Classic MRF themes. Return artwork to Off and verify the status area expands. Confirm per-character settings and test at least one non-Hunter class.
+3. Hold a layout with Auto enabled. Open the hold controls, switch to another saved layout, and verify the countdown continues. Repeat with an untimed hold and then resume Auto. Right-click the Field Dock logo with a favorite saved set and confirm its hidden widgets receive outlines. Check the same shortcut without a favorite and test the combat guards.
+
+### 3.1.0 live package
 
 1. With Auto on, hold a layout for one minute. Right-click Auto: Held or run /mrf launcher hold. Extend by one minute and then five minutes. Verify the countdown is extended from its previous deadline. Choose Until resumed, then Restart at default length. Check that your saved default is unchanged. Let the timer expire while the panel is open, and confirm the edit controls clear. Verify Resume Auto and the combat guard.
 2. In HUD sets, save a group, then restore one member and select a different hidden widget. Use Add current picks to set. Confirm the original members remain, including the restored member. Try adding a duplicate and exceeding seven members. Check that the saved set stays intact.
 3. Mark a saved set as favorite and run /mrf hud favorite. Confirm the correct set opens and only its hidden members receive outlines. Assign Favorite HUD Set to the launcher and use it from a second layout. Change the favorite, reload, and check the shortcut follows the new favorite. Remove the favorite and verify the command opens the set list.
 
-### 3.0.0 live package
+### 3.0.0 package
 
 1. Open /mrf launcher rules and select a one-minute hold. Shift-click a different layout with Auto enabled. Verify the countdown and wait for the activity rule to resume. Try ten minutes and Until resumed. Verify Auto: Held resumes immediately, and that the chosen length survives reload while an active hold clears.
 2. In /mrf hud hidden, select widgets using Shift-right-click. Switch to HUD sets, save them in an empty slot and give it a name. Close the audit and reload. Open /mrf hud sets and right-click the named set to preview, then click it and recall the widgets to Hidden HUD. Check that a second saved set retains independent picks and names.

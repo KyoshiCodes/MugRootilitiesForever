@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-3.0.0 is live with a verified 2.9.0 backup. Keep 3.1.0 separate until requested.
+3.1.0 is live with a verified 3.0.0 backup. Keep 3.2.0 separate until requested.
+
+3.2.0 adds Modules/HudIdentity.lua to the Appearance module. The opt-in per-character art uses native WoW textures and portraits, with nine class motif sets and equipped Hunter weapon and ammo updates. Race & faction artwork and the optional class/faction accent apply to registered MRF surfaces. The hold panel can transfer an active hold to another saved layout without moving its deadline. Right-clicking the Field Dock logo opens and previews the favorite HUD comparison set. Client checks cover actual texture rendering, spacing and scale.
 
 3.1.0 adds an active hold panel reached from /mrf launcher hold or by right-clicking Auto: Held. Time extensions and the switch to an untimed hold affect only the current session, and restart reads the configured default. Existing HUD comparison sets can merge new picks without dropping keys for unavailable widgets. The favorite slot is stored in MRFCharacter.hudFavoriteComparison and opens via /mrf hud favorite or an optional launcher shortcut. Preview still resolves against currently hidden registered widgets.
 

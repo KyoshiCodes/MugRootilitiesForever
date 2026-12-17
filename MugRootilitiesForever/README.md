@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.1.0 · WoW Forever · interface 16001**
+**3.2.0 · WoW Forever · interface 16001**
+
+### New in 3.2.0
+
+- **Theme the Field Dock and launcher.** Open **/mrf style → HUD identity** and choose **Class motifs** or **Race & faction**. Class motifs use native WoW icons for all nine Forever classes. Hunters show their equipped ranged weapon and ammo icons plus the active pet portrait when available. Race & faction uses your character portrait, class icon, and faction badge. Independently choose a profile, class, or faction accent. Artwork is off by default and choices are saved per character.
+- **Transfer a launcher hold.** In **/mrf launcher hold**, click another saved layout while a hold is active. Its remaining time and your Auto rules carry over.
+- **Preview your favorite HUD set from the dock.** Right-click the MRF logo in the Field Dock to preview its hidden members. Left-click still opens the launcher.
 
 ### New in 3.1.0
 

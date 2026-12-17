@@ -6764,6 +6764,10 @@ cmd("launcher hold 2")
 clock=80
 tap("Auto: Held","RightButton")
 assert(MRFPanelLauncherHold:IsShown() and visibleText("War setup  •  0:30"))
+tap("General setup")
+assert(visibleText("General setup  •  0:30") and db.active==1 and db.auto)
+tap("War setup")
+assert(visibleText("War setup  •  0:30"))
 tap("+1 min")
 assert(visibleText("War setup  •  1:30") and db.holdLength==1)
 tap("+5 min")
@@ -6830,3 +6834,121 @@ assert(MRFPanelAudit:IsShown() and MRFHiddenHUDPreview:IsShown())
 assert(MRFHiddenHUDPreview.label.text=="1. Departures" and M.widgetVisibility("MRFTransitStrip")=="Hidden")
 """)
 print("3.1.0 live hold extensions, default restart, atomic set additions and saved favorites passed.")
+
+
+identity320=boot("""
+local original=CreateFrame
+function CreateFrame(kind,name,parent)
+ local frame=original(kind,name,parent)
+ function frame:CreateTexture()
+  local texture=original("Texture",nil,self)
+  function texture:SetTexture(value) self.texture=value end
+  function texture:SetColorTexture(r,g,b,a) self.rgba={r,g,b,a} end
+  return texture
+ end
+ return frame
+end
+RAID_CLASS_COLORS={HUNTER={r=.62,g=.77,b=.31}}
+function UnitRace() return "Dwarf","Dwarf" end
+function UnitFactionGroup() return "Alliance","Alliance" end
+function UnitExists(unit) return unit=="pet" and petShown end
+function SetPortraitTexture(frame,unit) frame:SetTexture("portrait:"..unit) end
+function GetInventoryItemTexture(_,slot)
+ if slot==18 then return 32018 end
+ if slot==0 then return ammoIcon or 32000 end
+end
+C_Item.GetItemIconByID=function(id) if id==18606 then return 32186 end end
+""")
+identity320.execute(ui7+"""
+local function descendant(f,root)
+ while f do
+  if f==root then return true end
+  f=rawget(f,"parent")
+ end
+end
+local function hasIcon(value,root)
+ for _,f in ipairs(frames) do
+  if rawget(f,"texture")==value and f:IsVisible() and descendant(f,root) then return true end
+ end
+end
+local function hasColor(r,g,b)
+ for _,f in ipairs(frames) do
+  local c=rawget(f,"rgba")
+  if c and f.parent==MRFFieldDock and c[1]==r and c[2]==g and c[3]==b and c[4]==.9 then return true end
+ end
+end
+fire("PLAYER_LOGIN")
+assert(not hasIcon(32000,MRFFieldDock))
+cmd("style")
+tap("Class motifs")
+assert(hasIcon(32018,MRFFieldDock) and hasIcon(32000,MRFFieldDock))
+assert(hasIcon("Interface\\\\Icons\\\\Ability_Hunter_BeastCall",MRFFieldDock))
+ammoIcon=32001
+petShown=true
+fire("UNIT_INVENTORY_CHANGED","player")
+fire("UNIT_PET","player")
+assert(hasIcon(32001,MRFFieldDock) and hasIcon("portrait:pet",MRFFieldDock))
+tap("Accent: Profile")
+assert(hasColor(.62,.77,.31))
+tap("Race & faction")
+assert(hasIcon("portrait:player",MRFFieldDock) and hasIcon(32186,MRFFieldDock))
+assert(M.hudIdentityCaption():find("Dwarf",1,true) and M.hudIdentityCaption():find("Alliance",1,true))
+tap("Accent: Class")
+assert(hasColor(.35,.66,1))
+cmd("launcher")
+assert(hasIcon("portrait:player",MRFPanelLauncher))
+MRFPanelLauncher:Hide()
+tap("Use ElvUI theme")
+assert(hasColor(.35,.66,1))
+local off
+for _,f in ipairs(frames) do
+ if f.parent==MRFPanelStyle and rawget(f,"text")=="Off" then off=f end
+end
+assert(off);off.scripts.OnClick(off)
+assert(not hasIcon("portrait:player",MRFFieldDock))
+local favoriteOpened,logo
+M.previewFavoriteHudSet=function() favoriteOpened=true end
+for _,f in ipairs(frames) do
+ local head=rawget(f,"parent")
+ if head and rawget(head,"parent")==MRFFieldDock and f.kind=="Button" and f.x==3 then logo=f end
+end
+assert(logo)
+logo.scripts.OnClick(logo,"RightButton")
+assert(favoriteOpened)
+""")
+
+identity320mage=boot("""
+class="MAGE"
+MRFCharacter={appearance={theme="classic",size=100,hudArt="class",hudAccent="faction"}}
+function UnitFactionGroup() return "Horde","Horde" end
+local original=CreateFrame
+function CreateFrame(kind,name,parent)
+ local frame=original(kind,name,parent)
+ function frame:CreateTexture()
+  local texture=original("Texture",nil,self)
+  function texture:SetTexture(value) self.texture=value end
+  return texture
+ end
+ return frame
+end
+""")
+identity320mage.execute(ui7+"""
+fire("PLAYER_LOGIN")
+local expected={
+ DRUID="Spell_Nature_HealingTouch",HUNTER="INV_Weapon_Bow_07",MAGE="Spell_Frost_FrostBolt02",
+ PALADIN="Spell_Holy_HolyBolt",PRIEST="Spell_Holy_PowerWordShield",ROGUE="INV_Weapon_ShortBlade_05",
+ SHAMAN="Spell_Nature_Lightning",WARLOCK="Spell_Shadow_ShadowBolt",WARRIOR="INV_Sword_04",
+}
+for token,texture in pairs(expected) do
+ class=token
+ M.refreshHudIdentity()
+ local found
+ local name="Interface\\\\Icons\\\\"..texture
+ for _,f in ipairs(frames) do
+  if rawget(f,"texture")==name and f:IsVisible() then found=true end
+ end
+ assert(found,token)
+end
+assert(MRFCharacter.appearance.hudArt=="class")
+""")
+print("3.2.0 hold transfers, HUD identity, Hunter gear and portraits, class/faction accents and dock favorite access passed.")
