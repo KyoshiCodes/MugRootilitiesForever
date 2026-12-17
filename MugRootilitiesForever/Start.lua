@@ -110,6 +110,7 @@ local function command(msg)
     return
   end
   if arg=="navigation" and M.active.travel then M.nativeNavigationOpen(); return end
+  if arg=="navigation bookmarks" and M.active.travel then M.nativeNavigationOpen(2); return end
   if arg=="price desk" and M.active.meter then M.priceDeskOpen(); return end
   if (arg=="radar" or arg=="radar recent") and M.active.pvp then
     M.radarOpen(arg=="radar recent" and 3 or 1); return

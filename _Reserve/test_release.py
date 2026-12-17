@@ -7228,3 +7228,47 @@ InCombatLockdown=function() return true end
 after();assert(moves=="34" and not M.vendorfull.restacking)
 """)
 print("3.6.0 dependency gates, vendor migration, bag cues, tooltip ownership and restack combat guards passed.")
+
+navigation370=boot("""
+enabled.TomTom=true
+TomTom={waypointprofile={
+ [1411]={a={1411,.36,.44,title="Bank"},b={1411,.36,.44,title="bank"},
+  invalid={1411,2,.44,title="Invalid"},mismatch={1412,.36,.44,title="Wrong zone"}},
+ [1412]={c={1412,.1,.2,title="Vendor"}},
+}}
+UiMapPoint={CreateFromCoordinates=function(map,x,y)
+ return {uiMapID=map,position={GetXY=function() return x,y end}}
+end}
+C_Map={
+ GetBestMapForUnit=function() return 1411 end,
+ GetMapInfo=function(map) return {name="Zone "..map} end,
+ CanSetUserWaypointOnMap=function(map) return map==1411 end,
+ SetUserWaypoint=function(point) clientPin=point end,
+ GetUserWaypoint=function() return clientPin end,
+}
+""")
+navigation370.execute(ui7+"""
+local db=MRFCharacter.localNavigation
+cmd("navigation bookmarks")
+tap("Import TomTom bookmarks");assert(#db.bookmarks==2 and not db.target)
+tap("Import TomTom bookmarks");assert(#db.bookmarks==2 and TomTom.waypointprofile[1411].a.title=="Bank")
+local bank=db.bookmarks[1].title
+tap(bank);assert(db.target.map==1411 and db.target.x==.36)
+tap("Bookmark current waypoint");assert(#db.bookmarks==2)
+cmd("navigation")
+tap("Place a client map pin");assert(clientPin.uiMapID==1411)
+clientPin=UiMapPoint.CreateFromCoordinates(1412,.9,.2)
+tap("Use current client map pin");assert(db.target.map==1412 and db.target.x==.9)
+local original=clientPin
+tap("Place a client map pin");assert(clientPin==original)
+local input
+for _,f in ipairs(frames) do if f.kind=="EditBox" and f.parent==MRFPanelNativeNavigation then input=f end end
+input:SetText("1412 30 20 Camp North");input.scripts.OnEnterPressed();assert(db.target.title=="Camp North")
+cmd("navigation bookmarks");tap("Bookmark current waypoint");assert(#db.bookmarks==3)
+enabled.TomTom=false;TomTom=nil
+tap("Vendor");assert(db.target.title=="Vendor" and db.target.map==1412)
+tap("Vendor","RightButton");assert(#db.bookmarks==2 and db.target.title=="Vendor")
+InCombatLockdown=function() return true end
+tap(bank,"RightButton");assert(#db.bookmarks==2)
+""")
+print("3.7.0 TomTom import, bookmark independence, map-pin handoffs and combat checks passed.")

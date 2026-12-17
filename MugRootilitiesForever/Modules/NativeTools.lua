@@ -4,7 +4,10 @@ local R=M.read
 M.file("travel",function()
   local db=MRFCharacter.localNavigation or {}
   MRFCharacter.localNavigation=db
+  db.bookmarks=db.bookmarks or {}
   local view,strip,caption,timer
+  local bookmarks=db.bookmarks
+  local limit=250
   local directions={"E","SE","S","SW","W","NW","N","NE"}
   local function mapName(map)
     local info=R(C_Map and C_Map.GetMapInfo,map)
@@ -44,46 +47,126 @@ M.file("travel",function()
     elseif timer then timer:Cancel();timer=nil end
     update()
   end
-  function M.nativeWaypointSet(map,x,y,title)
-    if R(InCombatLockdown) or type(map)~="number" or map<=0 or map%1~=0
+  local function destination(map,x,y,title)
+    if type(map)~="number" or map<=0 or map%1~=0
         or type(x)~="number" or x~=x or x<0 or x>1
-        or type(y)~="number" or y~=y or y<0 or y>1 then return false end
-    local label=type(title)=="string" and title:gsub("[|%c]",""):sub(1,72) or ""
-    db.target={map=map,x=x,y=y,title=label~="" and label or mapName(map)}
+        or type(y)~="number" or y~=y or y<0 or y>1 then return end
+    local label=type(title)=="string" and title:gsub("[|%c]",""):match("^%s*(.-)%s*$") or ""
+    return {map=map,x=x,y=y,title=label~="" and label:sub(1,72) or mapName(map)}
+  end
+  function M.nativeWaypointSet(map,x,y,title)
+    if R(InCombatLockdown) then return false end
+    local point=destination(map,x,y,title)
+    if not point then return false end
+    db.target=point
     sync()
     return true
+  end
+  local function bookmarkKey(point)
+    return ("%d:%d:%d:%s"):format(point.map,math.floor(point.x*10000+.5),math.floor(point.y*10000+.5),point.title:lower())
+  end
+  local function saveWaypoint()
+    if R(InCombatLockdown) or not db.target then return end
+    local key=bookmarkKey(db.target)
+    for _,point in ipairs(bookmarks) do if bookmarkKey(point)==key then M.say("Waypoint already saved.");return end end
+    if #bookmarks>=limit then M.say("Remove a bookmark before saving another.");return end
+    local d=db.target
+    bookmarks[#bookmarks+1]=destination(d.map,d.x,d.y,d.title)
+    M.say("Saved waypoint "..d.title)
+  end
+  local function importWaypoints()
+    if R(InCombatLockdown) then return end
+    local profile=M.loaded("TomTom") and TomTom and TomTom.waypointprofile
+    if type(profile)~="table" then M.say("Load TomTom to read its current waypoint profile.");return end
+    local seen,candidates={},{}
+    for _,point in ipairs(bookmarks) do seen[bookmarkKey(point)]=true end
+    for map,points in pairs(profile) do
+      if type(map)=="number" and type(points)=="table" then
+        for _,waypoint in pairs(points) do
+          if type(waypoint)=="table" and waypoint[1]==map then
+            local point=destination(map,waypoint[2],waypoint[3],waypoint.title)
+            if point then
+              local key=bookmarkKey(point)
+              if not seen[key] then
+                seen[key]=true
+                point.source="TomTom"
+                candidates[#candidates+1]=point
+              end
+            end
+          end
+        end
+      end
+    end
+    table.sort(candidates,function(a,b) return bookmarkKey(a)<bookmarkKey(b) end)
+    local count=math.min(#candidates,math.max(0,limit-#bookmarks))
+    for i=1,count do bookmarks[#bookmarks+1]=candidates[i] end
+    M.say(("Imported %d waypoint(s). %d new waypoint(s) beyond the bookmark limit."):format(count,#candidates-count))
+  end
+  local function mapPin()
+    local d=db.target
+    if not d or R(InCombatLockdown) then return end
+    local allowed=C_Map and C_Map.SetUserWaypoint and R(C_Map.CanSetUserWaypointOnMap,d.map)
+    local point=allowed and R(UiMapPoint and UiMapPoint.CreateFromCoordinates,d.map,d.x,d.y)
+    if not point or not pcall(C_Map.SetUserWaypoint,point) then M.say("The client cannot place a map waypoint here.") end
+  end
+  local function useMapPin()
+    local point=R(C_Map and C_Map.GetUserWaypoint)
+    local xy=point and point.position
+    local x,y
+    if xy then x,y=R(xy.GetXY,xy) end
+    if not (point and M.nativeWaypointSet(point.uiMapID,x,y)) then M.say("No supported client map pin is available.") end
   end
   function M.clearNativeWaypoint()
     if R(InCombatLockdown) or not db.target then return false end
     db.target=nil;sync();return true
   end
   function M.useNativeNavigation() return db.prefer==true end
-  function M.nativeNavigationOpen()
+  function M.nativeNavigationOpen(tab)
     if not view then
-      view=M.sheet("NativeNavigation","MRF   /   Navigation",{"Waypoint"},function()
+      view=M.sheet("NativeNavigation","MRF   /   Navigation",{"Waypoint","Bookmarks"},function(v)
+        v.input:SetShown(v.tab==1);v.submit:SetShown(v.tab==1)
+        if v.tab==2 then
+          local rows={
+            {"Import TomTom bookmarks","Copy saved waypoints from the active TomTom profile.",importWaypoints},
+            {"Bookmark current waypoint",db.target and db.target.title or "Set a waypoint first.",saveWaypoint},
+          }
+          for i,point in ipairs(bookmarks) do
+            local index=i
+            rows[#rows+1]={point.title,
+              ("%s   •   %.2f, %.2f%s"):format(mapName(point.map),point.x*100,point.y*100,point.source and "   •   "..point.source or ""),
+              function(mouse)
+                if R(InCombatLockdown) then return end
+                if mouse=="RightButton" then table.remove(bookmarks,index)
+                else M.nativeWaypointSet(point.map,point.x,point.y,point.title) end
+              end}
+          end
+          return rows,("%d / %d bookmarks"):format(#bookmarks,limit),"Click to set the waypoint. Right-click to remove the bookmark."
+        end
         local d=db.target
         return {
           {d and d.title or "No waypoint",status()},
           {db.prefer and "Preferred provider: MRF" or "Preferred provider: External","Route buttons can send destinations directly to MRF.",function() db.prefer=not db.prefer end},
           {db.show and "Waypoint HUD on" or "Waypoint HUD off","Display the zone-relative heading or the destination map.",function() db.show=not db.show;sync() end},
+          {"Use current client map pin","Read the game's active waypoint into MRF guidance.",useMapPin},
+          {"Place a client map pin","Replace the current client map pin with this destination.",mapPin},
           {"Clear MRF waypoint","Dismiss the saved destination.",M.clearNativeWaypoint},
         },d and mapName(d.map) or "Enter Map ID and coordinates below",
-          "Enter MapID X Y, with X and Y from 0 to 100. The heading follows the map's axes."
+          "Enter MapID X Y and an optional label. Coordinates range from 0 to 100."
       end)
       view.input=M.entry(view.frame,278,489,199,60)
       local function submit()
-        local map,x,y=(view.input:GetText() or ""):match("^%s*(%d+)%s+([%d.]+)%s+([%d.]+)%s*$")
+        local map,x,y,label=(view.input:GetText() or ""):match("^%s*(%d+)%s+([%d.]+)%s+([%d.]+)%s*(.-)%s*$")
         map,x,y=tonumber(map),tonumber(x),tonumber(y)
-        if map and x and y and M.nativeWaypointSet(map,x/100,y/100) then
+        if map and x and y and M.nativeWaypointSet(map,x/100,y/100,label) then
           view.input:ClearFocus();view.refresh()
         else M.say("Enter a map ID and two coordinates from 0 to 100.") end
       end
       view.input:SetScript("OnEnterPressed",submit)
-      M.btn(view.frame,485,489,108,"Set waypoint",submit)
+      view.submit=M.btn(view.frame,485,489,108,"Set waypoint",submit)
     end
     local current=R(C_Map and C_Map.GetBestMapForUnit,"player")
     view.input:SetText(current and (current.." ") or "")
-    view.open(1)
+    view.open(tab or 1)
   end
   sync()
 end)

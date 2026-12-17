@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-3.5.0 is live with a verified 3.4.0 backup. Keep 3.6.0 separate until requested.
+3.6.0 is live with a verified 3.5.0 backup. Keep 3.7.0 separate until requested.
+
+3.7.0 adds persistent character bookmarks under MRFCharacter.localNavigation.bookmarks. /mrf navigation bookmarks imports the active TomTom waypoint profile, deduplicates copies and opens stored destinations independently. The Waypoint tab can read the game's current pin or place one explicitly on a supported map. Cutover reports partial TomTom coverage. See [the 3.7 review](ADDON-REVIEW-3.7.md) for remaining third-party integrations and [client checks](../TESTING.md) for navigation and vendor testing.
 
 3.6.0 adds a Cutover tab to Consolidation and an opt-in Better Vendor Tools module. While BetterVendorPrice is loaded, /mrf vendor stage copies its supported preferences and kept IDs to MRFAccount.vendorFull and enables vendorfull for the current character. The standalone owns /bvp until disabled and reloaded. Cutover checks reverse required dependencies and reads QuestieTrace consent and capture state. Keep QuestieTrace for the enabled profile, which granted capture consent. See [the replacement review](ADDON-REVIEW-3.6.md) for boundaries and [client checks](../TESTING.md) for the sequence and rollback.
 

@@ -41,6 +41,7 @@ local view,search,detail,returnPage
 local candidates={
   {id="BetterVendorPrice",scope="Tooltips, kept items, bag cues and restacking",note="Test a stack tooltip, kept item, cheapest-slot cue and manual restack."},
   {id="QuestieTrace",scope="Optional contribution capture",note="Disable on characters where you neither record nor contribute traces. Retest Questie and its database."},
+  {id="TomTom",scope="Native guidance, client map pin and saved waypoint import",note="Check external arrows, world and minimap pins, and cross-zone routing. Click to open MRF Bookmarks."},
 }
 
 local function traceCutoverState()
@@ -81,6 +82,9 @@ local function cutover(all,q)
         table.sort(required)
         state="Required by "..table.concat(required,", ")
       elseif not depsKnown or not item.known then state="Confirm addon state and dependencies"
+      elseif id=="TomTom" then
+        state=item.enabled and "Partial replacement    •    Keep for unverified integrations" or "Standalone off    •    Check destination workflows"
+        if M.nativeNavigationOpen then action=function() view.frame:Hide();M.nativeNavigationOpen(2) end end
       elseif not item.enabled then
         state=vendor and (M.active.vendorfull and "Standalone off    •    Test MRF replacement" or "Standalone off    •    Enable MRF replacement") or "Standalone off"
       elseif vendor then

@@ -28,6 +28,6 @@ M.consolidationFamilies={
   {{"RatingBuster","StatLogic"},"Gear","plan","Bag upgrades and customizable equipment priorities","Per-tooltip rating conversion and supported class/stat rules"},
   {{"ShortestPathForever"},"Travel","travel","MRF Navigation, itinerary and destination routing","Road, flight, travel graphs and cross-map handoffs"},
   {{"TellMeWhen","TellMeWhen_Options"},"HUD","alerts","MRF alerts, targeting radar and known warning widgets","General configurable proc, aura and cooldown engine"},
-  {{"TomTom"},"Travel","travel","MRF Navigation and stored waypoints","External waypoint ingress, map pin integration and cross-zone arrow behavior"},
+  {{"TomTom"},"Travel","travel","MRF guidance, saved waypoint import and client map pins","External arrows, multiple map and minimap pins, and cross-zone behavior"},
   {{"WowUp","wowup_data_addon"},"Maintenance",false,"MRF Update Watch and this migration inventory","Desktop package discovery and installation"},
 }

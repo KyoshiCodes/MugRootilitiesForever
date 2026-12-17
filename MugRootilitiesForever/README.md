@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.6.0 · WoW Forever · interface 16001**
+**3.7.0 · WoW Forever · interface 16001**
+
+### New in 3.7.0
+
+- Open **/mrf navigation bookmarks** to save the current waypoint or import saved points from the active TomTom profile. Click a bookmark for MRF guidance. Right-click to remove it from MRF. Imported bookmarks remain available after TomTom is disabled.
+- The **Waypoint** tab reads the client's current map pin and can place a client pin for the current MRF destination on supported maps. Coordinates accept an optional label.
+- **/mrf consolidate cutover** links TomTom to Bookmarks and identifies the navigation workflows that still need it.
 
 ### New in 3.6.0
 
