@@ -5,6 +5,7 @@ M.file("home",function()
   char.materialProjects=char.materialProjects or {active=1,lists={{items={}},{items={}},{items={}}}}
   local db=char.materialProjects
   local view,transferItem,transferPage
+  local projectRun,runPage
   local limit=12
 
   local function active()
@@ -217,6 +218,99 @@ M.file("home",function()
     return rows,foot
   end
 
+  local function projectReceipts(run,items)
+    local matches,total,kinds={},0,0
+    for _,receipt in pairs(run.items or {}) do
+      local id,n=receipt.id,receipt.n
+      if items[id] and type(n)=="number" and n>0 then
+        local match=matches[id]
+        if not match then
+          match={id=id,n=0,zones={}}
+          matches[id]=match
+          kinds=kinds+1
+        end
+        local zone=receipt.zone or "Unknown zone"
+        match.n=match.n+n
+        match.zones[zone]=(match.zones[zone] or 0)+n
+        total=total+n
+      end
+    end
+    return matches,total,kinds
+  end
+
+  local function receiptCount(total,kinds)
+    return ("%d %s    •    %d %s"):format(total,total==1 and "unit" or "units",kinds,kinds==1 and "material" or "materials")
+  end
+
+  local function projectRunRows(v)
+    local foot="Recorded pickups for items on this project. Rates use the run's active time."
+    if not M.active.meter then return {{"Enable Session Meter","Open Modules to record and save loot runs."}},foot end
+    local items=active().items
+    if not next(items) then return {{"Add project materials","The run review matches recorded receipts to the active project."}},foot end
+    local current,seconds,running=M.meterPendingRun()
+    local saved=char.meter.saved
+    if projectRun and projectRun~=current then
+      local found=false
+      for _,run in ipairs(saved) do if run==projectRun then found=true; break end end
+      if not found then projectRun=nil end
+    end
+    local rows={}
+    if projectRun then
+      rows[1]={"Back to project runs","Return to the run list.",function()
+        projectRun=nil
+        v.page=runPage or 1
+      end}
+      local run=projectRun
+      local matches,total,kinds=projectReceipts(run,items)
+      rows[2]={run.title or "Session Meter run",receiptCount(total,kinds),function()
+        v.frame:Hide()
+        if run==current then M.action("meter") else M.inspectRun(run) end
+      end,"Click to open Session Meter."}
+      local order={}
+      for id,match in pairs(matches) do
+        match.name,match.link,match.icon=itemData(id)
+        order[#order+1]=match
+      end
+      table.sort(order,function(a,b)
+        if a.n~=b.n then return a.n>b.n end
+        if a.name~=b.name then return a.name<b.name end
+        return a.id<b.id
+      end)
+      for _,match in ipairs(order) do
+        local areas={}
+        for zone,n in pairs(match.zones) do areas[#areas+1]=("%s ×%d"):format(zone,n) end
+        table.sort(areas)
+        local id=match.id
+        rows[#rows+1]={M.icon(match.icon)..match.name.."    +"..match.n,table.concat(areas,"    •    "),function()
+          v.frame:Hide()
+          M.itemDropOpen(id,v.resume)
+        end,table.concat(areas,"\n").."\nClick for creature drop sources.",link=match.link}
+      end
+      if #rows==2 then rows[3]={"No matching receipts yet","Pickups recorded for the project's materials will appear here."} end
+      return rows,foot
+    end
+
+    local function show(run,elapsed,status)
+      local _,total,kinds=projectReceipts(run,items)
+      if total==0 and not status then return end
+      local note=receiptCount(total,kinds)
+      if type(elapsed)=="number" and elapsed>=60 then
+        note=note..("    •    %.1f units/h    •    %.1f min"):format(total*3600/elapsed,elapsed/60)
+      elseif type(elapsed)=="number" and elapsed>0 then note=note.."    •    Under 1 min" end
+      local name=(status and status.."    •    " or "")..(run.title or "Session Meter run")
+      rows[#rows+1]={name,note,function()
+        projectRun,runPage=run,v.page
+        v.select(5)
+      end}
+    end
+    if current then show(current,seconds,running and "Recording" or "Paused") end
+    for _,run in ipairs(saved) do if run~=current then show(run,run.elapsed) end end
+    if #rows==0 then rows[1]={"No matching runs","Record a session while collecting materials for this project.",function()
+      v.frame:Hide(); M.action("meter")
+    end} end
+    return rows,foot
+  end
+
   local function build(v)
     local edit,settings=v.tab==1,v.tab==3
     v.selector:SetText("List "..db.active.."  >")
@@ -231,6 +325,7 @@ M.file("home",function()
       rows={{"Project name","Set a name for the current list. An empty name restores its default."},
         {"Switch projects","Use the list selector to open another character-specific list."}}
     elseif v.tab==4 then rows,foot=transfers(v)
+    elseif v.tab==5 then rows,foot=projectRunRows(v)
     else rows,foot=sources(v) end
     local name,ready,total=M.materialProjectProgress()
     return rows,("%s    •    %d / %d materials ready"):format(name,ready,total),foot
@@ -238,12 +333,12 @@ M.file("home",function()
 
   function M.materialProjectOpen(tab,slot)
     if slot and db.lists[slot] then db.active=slot end
-    transferItem=nil
+    transferItem,projectRun=nil,nil
     if not view then
-      view=M.sheet("MaterialProjects","MRF   /   Material projects",{"Materials","Sources","Settings","Transfers"},build)
+      view=M.sheet("MaterialProjects","MRF   /   Material projects",{"Materials","Sources","Settings","Transfers","Runs"},build)
       view.selector=M.btn(view.frame,331,13,126,"List",function()
         db.active=db.active%#db.lists+1
-        transferItem=nil
+        transferItem,projectRun=nil,nil
         view.input:SetText(""); view.quantity:SetText("")
         view.name:SetText(active().name or "")
         view.select(view.tab)
@@ -271,6 +366,12 @@ M.file("home",function()
       end
       view.rename=M.btn(view.frame,483,489,108,"Save name",rename)
       view.name:SetScript("OnEnterPressed",rename)
+      local elapsed=0
+      view.frame:SetScript("OnUpdate",function(_,dt)
+        if view.tab~=5 or not M.active.meter then elapsed=0; return end
+        elapsed=elapsed+dt
+        if elapsed>=5 then elapsed=0; view.refresh() end
+      end)
       local events=CreateFrame("Frame")
       for _,event in ipairs({"BAG_UPDATE_DELAYED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED",
           "PLAYERBANKBAGSLOTS_CHANGED","PLAYER_REGEN_ENABLED","PLAYER_REGEN_DISABLED","GET_ITEM_INFO_RECEIVED"}) do

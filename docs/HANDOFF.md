@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.0.0 is live with a verified 1.9.0 backup. Keep 2.1.0 separate until requested.
+2.1.0 is live with a verified 2.0.0 backup. Keep 2.2.0 separate until requested.
+
+2.2.0 adds Project Runs under Material Projects, reachable with /mrf project runs. It checks the active project against existing pending and saved Session Meter receipts. Per-run details group quantities by item and recorded zone and open Drop Explorer or the original Session Meter run. Rates use sampled active time and require at least 60 seconds. No extra loot history or project state is stored. See TESTING.md for live session and theme checks.
 
 2.1.0 adds project Transfers, using the existing allocation of same-realm stock and substituting live unlocked current-bank quantities when available. Saved stock is a separate proposal from Sources and its confirmed shortages. Loot Receipt records the project slot, name and target at pickup and uses actual carried counts for its progress display. Check both themes and in-game stock and pickup behavior with TESTING.md.
 

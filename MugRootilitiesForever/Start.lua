@@ -18,9 +18,8 @@ local function command(msg)
   if arg=="readiness" and M.active.home then M.readinessOpen(); return end
   if arg=="action queue" and M.active.home then M.readinessOpen(5); return end
   if arg=="action next" and M.active.home then M.nextQueuedAction(); return end
-  if (arg=="project" or arg=="project sources" or arg=="project transfers") and M.active.home then
-    M.materialProjectOpen(arg=="project transfers" and 4 or arg=="project sources" and 2 or 1); return
-  end
+  local projectTabs={project=1,["project sources"]=2,["project transfers"]=4,["project runs"]=5}
+  if projectTabs[arg] and M.active.home then M.materialProjectOpen(projectTabs[arg]); return end
   local where=arg=="where" and "" or arg:match("^where%s+(.+)$")
   if where and M.active.home then M.itemLocationSearch(where); return end
   local query=arg:match("^find%s+(.+)$")
@@ -171,7 +170,7 @@ local function command(msg)
       M.say(row.title.." • "..(M.active[row.id] and "On" or M.blocked[row.id] or "Off"))
     end
   elseif M.byID[arg] and M.active[arg] and M.byID[arg].action then M.action(arg)
-  else M.say("/mrf • tools • readiness • action queue • action next • project • project transfers • matchcompare • lastmatch • kd • rewards • turnins • objectives • details recap • receipt • errands • errands watched • trip shopping • trip tasks • trip route • itinerary • pack • bag locations • supplies • supplyrun • supply item • merchant • wealth • forecast • battlegrounds • combat • performance • center • bank • where • loadouts • transfers • recap • heat • hunts • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • pvp review • intel • revenge • feats • music • runs • run journal • run compare • economy • guide • class kit • class restock • class bank • dungeon prep • dungeon loot • dungeon targets • dungeon sources • dungeon priority • dungeon pickups • builds • training • scout • rival • routes • farm zones • farm reputation • pace • rep goal • alerts • status • check • hud • hud watch • tree • gear • drops • drop sources • talents • talentcheck • plan • transit • transit pinned • pvp • meter • quests • quest watch • quest map • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
+  else M.say("/mrf • tools • readiness • action queue • action next • project • project transfers • project runs • matchcompare • lastmatch • kd • rewards • turnins • objectives • details recap • receipt • errands • errands watched • trip shopping • trip tasks • trip route • itinerary • pack • bag locations • supplies • supplyrun • supply item • merchant • wealth • forecast • battlegrounds • combat • performance • center • bank • where • loadouts • transfers • recap • heat • hunts • hub • alts • inventory • trades • timeline • wishlist • harvest • yields • home • today • upgrades • war • circuit • stock • market • character • world • workshop • editor • audit • updates • radar • trends • battle • dock • shop • coach • roadmap • profit • craft • discord • command • stats • pvp review • intel • revenge • feats • music • runs • run journal • run compare • economy • guide • class kit • class restock • class bank • dungeon prep • dungeon loot • dungeon targets • dungeon sources • dungeon priority • dungeon pickups • builds • training • scout • rival • routes • farm zones • farm reputation • pace • rep goal • alerts • status • check • hud • hud watch • tree • gear • drops • drop sources • talents • talentcheck • plan • transit • transit pinned • pvp • meter • quests • quest watch • quest map • bars • class • travel • style • guild • hunter • goals • recipes • journal • credits") end
 end
 function MugRootilitiesForever_Open() if MRFCharacter then M.toggle() end end
 frame:RegisterEvent("ADDON_LOADED")

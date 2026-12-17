@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 2.1.0 development package
+### 2.2.0 development package
+
+1. Add a material to a project and record one matching pickup and one unrelated item in Session Meter. Open /mrf project runs and compare the live counts. Pause the timer and verify active-time rates. Save the run and confirm it appears once.
+2. Open a matching saved run with receipts across several zones. Compare the quantities and zones with Session Meter. Open an item in Drop Explorer, return to the same run, then open the full run in Session Meter.
+3. Switch project lists and check that matching runs change. Delete a selected run in the Run Library and reopen Project Runs. Check both themes and verify that enabling no Session Meter produces the module prompt.
+
+### 2.1.0 live package
 
 1. With saved stock on the current character and an alt on the same realm, open /mrf project transfers. Verify the quantities and snapshot dates. Open the current character's bank and confirm live unlocked stock replaces the main bank snapshot, including when the live bank contains zero matching items.
 2. Click a transfer item for its source breakdown and open Item Locations. Confirm another realm is excluded. Open project Sources and check that cached estimates still use only confirmed bag and live bank stock.
 3. Enable Loot Receipt in tracked-pickup mode and loot a project material with no Bag Desk target. Check the carried progress, switch projects, and click the receipt to return to the original list. Check both themes and a pickup that is also a dungeon target.
 
-### 2.0.0 live package
+### 2.0.0 regression checks
 
 1. Use /mrf project to add an item link and quantity, edit a target, name the list in Settings, and switch to another list. Reload to check that the lists, names and active selection persist for the character.
 2. In Workshop → Recipe check, scan a changed recipe and add the full material batch to the active project. Check a material already on the list with a larger target. Try importing into a list with insufficient space and confirm the saved targets are preserved.

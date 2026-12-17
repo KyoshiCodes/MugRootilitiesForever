@@ -6022,3 +6022,49 @@ tap("Project fixture 801")
 assert(MRFPanelMaterialProjects:IsShown() and MRFCharacter.materialProjects.active==1)
 """)
 print("2.1.0 project transfer coverage, live bank replacement, and Loot Receipt project snapshots passed.")
+
+
+project220=boot()
+project220.execute(ui7+"""
+C_Item.GetItemInfo=function(id) return "Material "..id,"item:"..id end
+assert(M.importMaterialProject({[801]=12,[802]=4}))
+local meter=MRFCharacter.meter
+local live={title="Current fixture",items={a={id=801,n=2,zone="Meadow"},b={id=999,n=60,zone="Meadow"}}}
+local saved={title="Matching fixture",elapsed=600,mobs={},items={
+ a={id=801,n=4,zone="Meadow"},b={id=801,n=1,zone="Valley"},c={id=802,n=2,zone="Valley"}
+}}
+meter.saved={saved,{title="Other fixture",elapsed=60,mobs={},items={{id=999,n=100}}}}
+local seconds,recording=30,true
+M.meterPendingRun=function() return live,seconds,recording end
+local function visible(text)
+ for _,f in ipairs(frames) do
+  local value=rawget(f,"text")
+  if f:IsVisible() and type(value)=="string" and value:find(text,1,true) then return f end
+ end
+end
+cmd("project runs")
+assert(visible("Recording    •    Current fixture") and visible("2 units    •    1 material    •    Under 1 min"))
+assert(visible("Matching fixture") and visible("42.0 units/h") and not visible("Other fixture"))
+tap("Matching fixture")
+assert(visible("Material 801    +5") and visible("Meadow ×4    •    Valley ×1"))
+tap("Material 801")
+assert(MRFPanelDrops:IsShown() and visible("Material 801"))
+tap("Return to item")
+assert(MRFPanelMaterialProjects:IsShown() and visible("Valley ×1"))
+local inspect
+M.inspectRun=function(run) inspect=run end
+tap("Matching fixture")
+assert(inspect==saved)
+cmd("project runs")
+seconds,recording=120,false
+live.items.a.n=5
+MRFPanelMaterialProjects.scripts.OnUpdate(MRFPanelMaterialProjects,5)
+assert(visible("Paused    •    Current fixture") and visible("150.0 units/h"))
+tap("Matching fixture")
+meter.saved={}
+MRFPanelMaterialProjects.scripts.OnUpdate(MRFPanelMaterialProjects,5)
+assert(not visible("Back to project runs") and visible("Current fixture"))
+M.active.meter=false
+cmd("project runs");assert(visible("Enable Session Meter"))
+""")
+print("2.2.0 project run matching, chronological receipts, live timing, and source handoffs passed.")

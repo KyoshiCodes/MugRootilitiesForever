@@ -1,6 +1,10 @@
 # Mug Rootilities Forever (MRF)
 
-**2.1.0 · WoW Forever · interface 16001**
+**2.2.0 · WoW Forever · interface 16001**
+
+### New in 2.2.0
+
+Open **/mrf project runs** to see which receipts from your current and saved Session Meter runs match the active material project. Click a run for item quantities and recorded zones, then open the run in Session Meter or click an item for Drop Explorer. Hourly rates appear after at least one minute of active time.
 
 ### New in 2.1.0
 
