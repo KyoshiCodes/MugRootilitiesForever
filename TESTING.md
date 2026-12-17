@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.0.0 development package
+### 3.1.0 development package
+
+1. With Auto on, hold a layout for one minute. Right-click Auto: Held or run /mrf launcher hold. Extend by one minute and then five minutes. Verify the countdown is extended from its previous deadline. Choose Until resumed, then Restart at default length. Check that your saved default is unchanged. Let the timer expire while the panel is open, and confirm the edit controls clear. Verify Resume Auto and the combat guard.
+2. In HUD sets, save a group, then restore one member and select a different hidden widget. Use Add current picks to set. Confirm the original members remain, including the restored member. Try adding a duplicate and exceeding seven members. Check that the saved set stays intact.
+3. Mark a saved set as favorite and run /mrf hud favorite. Confirm the correct set opens and only its hidden members receive outlines. Assign Favorite HUD Set to the launcher and use it from a second layout. Change the favorite, reload, and check the shortcut follows the new favorite. Remove the favorite and verify the command opens the set list.
+
+### 3.0.0 live package
 
 1. Open /mrf launcher rules and select a one-minute hold. Shift-click a different layout with Auto enabled. Verify the countdown and wait for the activity rule to resume. Try ten minutes and Until resumed. Verify Auto: Held resumes immediately, and that the chosen length survives reload while an active hold clears.
 2. In /mrf hud hidden, select widgets using Shift-right-click. Switch to HUD sets, save them in an empty slot and give it a name. Close the audit and reload. Open /mrf hud sets and right-click the named set to preview, then click it and recall the widgets to Hidden HUD. Check that a second saved set retains independent picks and names.
 3. Restore one saved widget and preview the set again. Confirm the set reports the reduced hidden count and outlines only its hidden members. Hide the widget again and check that the same set includes it without another save. Test replacing a set, a set whose widgets are all unavailable, and comparison controls in combat. Verify recall and preview leave saved widget visibility, positions and scales alone.
 
-### 2.9.0 live package
+### 2.9.0 package
 
 1. With Auto enabled and distinct general, recording and PvP layouts, Shift-click a layout number. Verify Auto: Held and the countdown tooltip. Start a run or enter a different assigned activity. Verify the held layout stays selected. Click Auto: Held to resume early. Repeat with /mrf launcher hold 2 and let it expire while the launcher is closed. Verify the active rule applies when it opens again. Check a normal numbered click, combat and a reload.
 2. Open /mrf hud hidden with more than one page of widgets and type a case-insensitive partial name into Find hidden widgets. Check the empty state and stable row numbers. Shift-right-click a match, change the search, select a second widget, and preview the selection. Verify both outlines match the original numbers even when the first item is filtered out. Right-clicking a row still shows one outline.

@@ -279,12 +279,27 @@ local function previewComparison(v,set)
   M.previewHiddenPage(entries)
 end
 
-local function saveComparison(index,picked)
+local function newMembers(set,picked)
+  local seen,additions={},{}
+  for _,member in ipairs(set and set.members or {}) do seen[member.key]=true end
+  for _,w in ipairs(picked) do
+    if not seen[w.key] then additions[#additions+1]={key=w.key,title=w.title} end
+  end
+  return additions
+end
+
+local function saveComparison(index,picked,merge)
   if M.read(InCombatLockdown) or #picked==0 then return end
   local sets=comparisonSets()
   local set=sets[index] or {}
   local members={}
-  for _,w in ipairs(picked) do members[#members+1]={key=w.key,title=w.title} end
+  for _,w in ipairs(merge and set.members or {}) do members[#members+1]=w end
+  local additions=newMembers(merge and set,picked)
+  if #members+#additions>previewLimit then
+    M.say("A comparison set can hold up to seven widgets.")
+    return
+  end
+  for _,w in ipairs(additions) do members[#members+1]=w end
   set.members=members
   sets[index]=set
   MRFCharacter.hudComparisonSets=sets
@@ -300,7 +315,8 @@ local function savedRows(v)
       local total=set and set.members and #set.members or 0
       local count=#comparisonWidgets(set)
       local detail=total>0 and ("%d of %d widgets hidden"):format(count,total) or "Empty set"
-      rows[i]={comparisonName(i,set),detail,function(mouse)
+      local name=comparisonName(i,set)..(MRFCharacter.hudFavoriteComparison==i and "  •  Favorite" or "")
+      rows[i]={name,detail,function(mouse)
         if mouse=="RightButton" then previewComparison(v,set); return end
         clearPreview()
         setIndex=i
@@ -335,6 +351,20 @@ local function savedRows(v)
     #picked>0 and ("%d selected widgets from Hidden HUD."):format(#picked) or "Select widgets on Hidden HUD first.",
     #picked>0 and function() clearPreview(); saveComparison(index,picked) end or nil}
   if total>0 then
+    local additions=#newMembers(set,picked)
+    local free=previewLimit-total
+    if additions>0 then
+      rows[#rows+1]={"Add current picks to set",additions<=free and ("Add "..additions.." while keeping saved members.")
+        or ("Free slots: "..free..". Select fewer new widgets."),
+        additions<=free and function() clearPreview(); saveComparison(index,picked,true) end or nil}
+    end
+    local favorite=MRFCharacter.hudFavoriteComparison==index
+    rows[#rows+1]={favorite and "Remove favorite" or "Make favorite",
+      "Open the favorite set with /mrf hud favorite or the launcher shortcut.",function()
+        if not M.read(InCombatLockdown) then
+          MRFCharacter.hudFavoriteComparison=not favorite and index or nil
+        end
+      end}
     local hidden,names={},{}
     for _,w in ipairs(entries) do hidden[w.key]=true end
     for _,w in ipairs(set.members) do names[#names+1]=w.title..(hidden[w.key] and "  •  Hidden" or "  •  Off list") end
@@ -379,7 +409,7 @@ local function build(v)
   end
   return rows,n.." loaded among "..#rows.." checks on this tab    •    Read only","Not loaded can mean disabled, missing or waiting for demand. Refresh after loading a tool."
 end
-function M.auditOpen(tab)
+function M.auditOpen(tab,focusSet,startPreview)
   if not view then
     view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap","Hidden HUD","HUD sets"},build)
     view.frame:SetScript("OnHide",function()
@@ -447,8 +477,23 @@ function M.auditOpen(tab)
     end)
     openEditor=M.btn(view.frame,410,489,84,"HUD Editor",function() view.frame:Hide(); M.editorOpen(3) end)
   end
-  comparison,hudFeature,setIndex,previewPicks=nil,nil,nil,{}
+  comparison,hudFeature,setIndex,previewPicks=nil,nil,focusSet,{}
   clearPreview()
   hiddenSearch:SetText("")
+  local set=focusSet and comparisonSets()[focusSet]
+  if set then setNameBox:SetText(set.name or "") end
   view.open(tab or 1)
+  if set and startPreview then previewComparison(view,set) end
+end
+
+function M.previewFavoriteHudSet()
+  if M.read(InCombatLockdown) then return end
+  local index=MRFCharacter.hudFavoriteComparison
+  local set=index and comparisonSets()[index]
+  if set and set.members and #set.members>0 then
+    M.auditOpen(7,index,true)
+  else
+    M.auditOpen(7)
+    M.say("Open a saved comparison set and choose Make favorite.")
+  end
 end

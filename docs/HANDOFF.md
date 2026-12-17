@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.9.0 is live with a verified 2.8.0 backup. Keep 3.0.0 separate until requested.
+3.0.0 is live with a verified 2.9.0 backup. Keep 3.1.0 separate until requested.
+
+3.1.0 adds an active hold panel reached from /mrf launcher hold or by right-clicking Auto: Held. Time extensions and the switch to an untimed hold affect only the current session, and restart reads the configured default. Existing HUD comparison sets can merge new picks without dropping keys for unavailable widgets. The favorite slot is stored in MRFCharacter.hudFavoriteComparison and opens via /mrf hud favorite or an optional launcher shortcut. Preview still resolves against currently hidden registered widgets.
 
 3.0.0 stores the character's hold duration preference under MRFCharacter.launcher.holdLength. Existing characters default to five minutes. Until resumed uses a session-only hold with no deadline. A launcher label shows the remaining time for timed holds. The audit's HUD sets tab stores three named sets in MRFCharacter.hudComparisonSets, using stable widget keys and labels for display. It resolves hidden members against current registrations on preview or recall, so restoring a widget does not discard its membership. See TESTING.md for hold and set checks.
 

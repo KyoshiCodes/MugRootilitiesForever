@@ -13,6 +13,7 @@ function M.recording() return MRFCharacter.fieldbook.record==true end
 local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
+  if arg=="launcher hold" then M.launcherHoldOpen(); return end
   local launcherHold=arg:match("^launcher hold ([123])$")
   local launcherSlot=launcherHold or arg:match("^launcher ([123])$")
   local launcherRules=arg=="launcher rules"
@@ -120,6 +121,7 @@ local function command(msg)
   if arg=="hud overlap" then M.auditOpen(5); return end
   if arg=="hud hidden" then M.auditOpen(6); return end
   if arg=="hud sets" then M.auditOpen(7); return end
+  if arg=="hud favorite" then M.previewFavoriteHudSet(); return end
   if arg=="audit" then M.auditOpen(); return end
   if arg=="pvp review" and M.active.pvp then M.pvpReviewOpen(); return end
   if (arg=="stats" or arg=="lastkill") and M.active.pvp then M.statsOpen(arg=="lastkill" and 2 or 1); return end

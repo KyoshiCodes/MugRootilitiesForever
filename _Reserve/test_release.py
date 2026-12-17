@@ -6733,3 +6733,100 @@ assert(MRFHiddenHUDPreview:IsShown() and MRFHiddenHUDPreview.label.text=="1. Dep
 assert(MRFCharacter.launcher.holdLength==3 and M.widgetVisibility("MRFTransitStrip")=="Hidden")
 """)
 print("3.0.0 hold lengths, countdown, session holds, saved comparison recall and partial availability passed.")
+
+
+hud310=boot("""
+MRFCharacter={
+  launcher={active=1,auto=true,holdLength=1,rules={general=1},layouts={
+    {name="General setup",slots={"home"}},
+    {name="War setup",slots={"radar"}},
+  }},
+  widgets={MRFTransitStrip={mode=5,size=110},MRFPvPWarning={mode=5,size=120}},
+  hudComparisonSets={
+    {name="Travel and friends",members={
+      {key="MRFTransitStrip",title="Departures"},
+      {key="unavailable",title="Unavailable widget"},
+    }},
+  },
+}
+clock=50
+function GetTime() return clock end
+function IsShiftKeyDown() return shift end
+""")
+hud310.execute(ui7+"""
+local db=MRFCharacter.launcher
+local function visibleText(query)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==query then return true end
+ end
+end
+cmd("launcher hold 2")
+clock=80
+tap("Auto: Held","RightButton")
+assert(MRFPanelLauncherHold:IsShown() and visibleText("War setup  •  0:30"))
+tap("+1 min")
+assert(visibleText("War setup  •  1:30") and db.holdLength==1)
+tap("+5 min")
+assert(visibleText("War setup  •  6:30"))
+tap("Until resumed")
+assert(visibleText("War setup  •  No timer"))
+clock=2000
+MRFPanelLauncherHold.scripts.OnUpdate(MRFPanelLauncherHold,1)
+assert(visibleText("War setup  •  No timer"))
+tap("Restart at default length")
+assert(visibleText("War setup  •  1:00"))
+InCombatLockdown=function() return true end
+tap("+1 min")
+assert(visibleText("War setup  •  1:00"))
+InCombatLockdown=function() return false end
+tap("Resume Auto")
+assert(visibleText("General setup  >") and db.auto and db.active==1)
+cmd("launcher hold")
+assert(visibleText("No active hold"))
+tap("Back to launcher")
+cmd("launcher")
+
+cmd("hud hidden")
+shift=true;tap("PvP warning","RightButton");shift=false
+tap("HUD sets")
+tap("Travel and friends")
+tap("Add current picks to set")
+local sets=MRFCharacter.hudComparisonSets
+assert(#sets[1].members==3 and sets[1].members[2].key=="unavailable" and sets[1].members[3].key=="MRFPvPWarning")
+tap("Make favorite")
+assert(MRFCharacter.hudFavoriteComparison==1)
+MRFPanelAudit:Hide()
+cmd("hud favorite")
+assert(MRFHiddenHUDPreview:IsShown() and MRFHiddenHUDPreview2:IsShown())
+assert(visibleText("2 of 3 members are currently hidden."))
+tap("Remove favorite")
+assert(not MRFCharacter.hudFavoriteComparison)
+MRFPanelAudit:Hide()
+cmd("hud favorite")
+assert(visibleText("Travel and friends") and not MRFHiddenHUDPreview:IsShown())
+
+sets[2]={name="Nearly full",members={}}
+for i=1,6 do sets[2].members[i]={key="unavailable"..i,title="Unavailable "..i} end
+tap("Hidden HUD")
+shift=true;tap("Departures","RightButton");tap("PvP warning","RightButton");shift=false
+tap("HUD sets");tap("Nearly full")
+assert(visibleText("Free slots: 1. Select fewer new widgets."))
+tap("Add current picks to set")
+assert(#sets[2].members==6)
+""")
+
+hud310saved=boot("""
+MRFCharacter={
+  hudFavoriteComparison=1,
+  hudComparisonSets={{name="Persistent favorite",members={{key="MRFTransitStrip",title="Departures"}}}},
+  launcher={layouts={{slots={"favoriteSet"}}},active=1},
+  widgets={MRFTransitStrip={mode=5,size=110}},
+}
+""")
+hud310saved.execute(ui7+"""
+cmd("launcher")
+tap("Favorite HUD Set")
+assert(MRFPanelAudit:IsShown() and MRFHiddenHUDPreview:IsShown())
+assert(MRFHiddenHUDPreview.label.text=="1. Departures" and M.widgetVisibility("MRFTransitStrip")=="Hidden")
+""")
+print("3.1.0 live hold extensions, default restart, atomic set additions and saved favorites passed.")

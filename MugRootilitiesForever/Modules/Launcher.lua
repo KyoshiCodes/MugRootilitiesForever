@@ -3,7 +3,8 @@ local panel,picker,selected,layouts,layoutInput,layoutRows,rules,ruleRows,ruleMo
 local editActive=false
 local buttons,quickLayouts={},{}
 local editButton,density,reset,layoutButton,autoButton,holdLabel,shownIndex
-local hold,holdChoice
+local hold,holdChoice,holdPanel
+local holdActions={}
 local holdOptions={
   {label="1 min",seconds=60},
   {label="5 min",seconds=300},
@@ -39,6 +40,7 @@ local tools={
   overlap={module="editor",title="HUD Overlap Review",note="Find possible duplicate displays",open=function() M.auditOpen(5) end},
   hidden={module="editor",title="Hidden HUD",note="Review and restore hidden displays",open=function() M.auditOpen(6) end},
   hudSets={module="editor",title="HUD Comparison Sets",note="Recall saved groups of hidden displays",open=function() M.auditOpen(7) end},
+  favoriteSet={module="editor",title="Favorite HUD Set",note="Preview your favorite saved group",open=function() M.previewFavoriteHudSet() end},
   dungeon={module="plan",title="Dungeon Preparation",note="Group finder, journal and gear targets",open=function() M.fieldGuide(3) end},
   gear={module="plan",title="Equipment Upgrades",note="Compare upgrades and their sources",open=function() M.gearOpen() end},
   workshop={module="meter",title="Workshop",note="Recipe scans and craft plans",open=function() M.workshopOpen() end},
@@ -78,6 +80,11 @@ end
 
 local function holdOption(value)
   return holdOptions[value.holdLength] and value.holdLength or 2
+end
+
+local function holdDeadline(value)
+  local seconds=holdOptions[holdOption(value)].seconds
+  return seconds and GetTime()+seconds or nil
 end
 
 local function remainingHold()
@@ -342,8 +349,7 @@ local function switchLayout(index,temporary)
   end
   if not value.layouts[index] then openLayouts(); return end
   if temporary then
-    local seconds=holdOptions[holdOption(value)].seconds
-    hold={index=index,ends=seconds and GetTime()+seconds or nil}
+    hold={index=index,ends=holdDeadline(value)}
     shownIndex=index
   else selectManual(index) end
   if picker then picker.frame:Hide() end
@@ -407,13 +413,78 @@ local function configure(slot)
   picker.open(1)
 end
 
+local function updateHoldPanel()
+  local value=store()
+  local index=heldLayout(value)
+  local enabled=index and not combat()
+  holdActions.status:SetText(index and (layoutName(index,value.layouts[index]).."  •  "..remainingHold()) or "No active hold")
+  holdActions.rule:SetText("Default hold: "..holdOptions[holdOption(value)].label)
+  for _,button in ipairs(holdActions.timed) do button:SetEnabled(not not (enabled and hold.ends)) end
+  holdActions.reset:SetEnabled(not not enabled)
+  holdActions.resume:SetEnabled(not not enabled)
+end
+
+local function returnFromHold()
+  holdPanel:Hide()
+  shownIndex=contextLayout(store())
+  editActive=false
+  show()
+end
+
+local function openHoldControls()
+  if combat() then return end
+  panel:Hide()
+  if picker then picker.frame:Hide() end
+  if layouts then layouts:Hide() end
+  if rules then rules:Hide() end
+  if not holdPanel then
+    holdPanel=M.panel("LauncherHold","MRF   /   Launcher hold",228)
+    holdActions.status=M.flat(holdPanel,20,64,440,"GameFontNormalLarge")
+    holdActions.rule=M.flat(holdPanel,20,94,440,"GameFontHighlightSmall")
+    holdActions.timed={}
+    for i,minutes in ipairs({1,5}) do
+      holdActions.timed[i]=M.btn(holdPanel,16+(i-1)*104,126,96,"+"..minutes.." min",function()
+        if heldLayout(store()) and hold.ends and not combat() then
+          hold.ends=hold.ends+60*minutes
+          updateHoldPanel()
+        end
+      end)
+    end
+    holdActions.timed[3]=M.btn(holdPanel,224,126,139,"Until resumed",function()
+      if heldLayout(store()) and hold.ends and not combat() then hold.ends=nil; updateHoldPanel() end
+    end)
+    holdActions.reset=M.btn(holdPanel,371,126,223,"Restart at default length",function()
+      local value=store()
+      if heldLayout(value) and not combat() then hold.ends=holdDeadline(value); updateHoldPanel() end
+    end)
+    holdActions.resume=M.btn(holdPanel,16,172,144,"Resume Auto",function()
+      if not combat() then hold=nil; returnFromHold() end
+    end)
+    M.btn(holdPanel,168,172,141,"Auto rules",function()
+      if not combat() then holdPanel:Hide(); openRules() end
+    end)
+    M.btn(holdPanel,438,172,156,"Back to launcher",function() if not combat() then returnFromHold() end end)
+    local elapsed=0
+    holdPanel:SetScript("OnUpdate",function(_,dt)
+      elapsed=elapsed+dt
+      if elapsed>=1 then elapsed=0; updateHoldPanel() end
+    end)
+  end
+  updateHoldPanel()
+  holdPanel:Show()
+end
+
 local function build()
   panel=M.panel("Launcher","MRF   /   Launcher",356)
   panel:Hide()
   autoButton=M.btn(panel,265,14,76,"Auto: Off",function(_,mouse)
     if combat() then return end
     local value=store()
-    if mouse=="RightButton" or not value.auto and not (value.rules and next(value.rules)) then openRules(); return end
+    if mouse=="RightButton" then
+      if heldLayout(value) then openHoldControls() else openRules() end
+      return
+    end
+    if not value.auto and not (value.rules and next(value.rules)) then openRules(); return end
     if heldLayout(value) then hold=nil
     else value.auto=not value.auto or nil; hold=nil end
     editActive=false
@@ -428,7 +499,7 @@ local function build()
     GameTooltip:SetText("Automatic layouts")
     GameTooltip:AddLine(contextStatus(store()),1,1,1,true)
     GameTooltip:AddLine(heldLayout(store()) and "Click to resume Auto now." or "Click to toggle Auto.",1,1,1)
-    GameTooltip:AddLine("Right-click opens rules.",1,1,1)
+    GameTooltip:AddLine(heldLayout(store()) and "Right-click to adjust the hold." or "Right-click opens rules.",1,1,1)
     GameTooltip:Show()
   end)
   autoButton:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -519,6 +590,7 @@ function M.launcherOpen(edit,chooseLayout,index,chooseRules,temporary)
   if picker then picker.frame:Hide() end
   if layouts then layouts:Hide() end
   if rules then rules:Hide() end
+  if holdPanel then holdPanel:Hide() end
   if panel and panel:IsShown() and not edit and not chooseLayout and not index and not chooseRules then panel:Hide(); return end
   editActive=not not edit
   if not panel then build() end
@@ -526,6 +598,12 @@ function M.launcherOpen(edit,chooseLayout,index,chooseRules,temporary)
   if chooseRules then openRules()
   elseif index then switchLayout(index,temporary)
   elseif chooseLayout then openLayouts() else show() end
+end
+
+function M.launcherHoldOpen()
+  if combat() then return end
+  if not panel then build() end
+  openHoldControls()
 end
 
 function M.initLauncher()
@@ -543,6 +621,7 @@ function M.initLauncher()
       if picker then picker.frame:Hide() end
       if layouts then layouts:Hide() end
       if rules then rules:Hide() end
+      if holdPanel then holdPanel:Hide() end
       M.toggle()
     end
   end

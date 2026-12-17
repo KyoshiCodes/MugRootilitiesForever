@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.0.0 · WoW Forever · interface 16001**
+**3.1.0 · WoW Forever · interface 16001**
+
+### New in 3.1.0
+
+- **Adjust an active hold.** Right-click **Auto: Held** or use **/mrf launcher hold**. Add one or five minutes to the time left, switch to **Until resumed**, or restart the hold at your default length. Use **Resume Auto** to return to your current activity rule.
+- **Keep and extend HUD sets.** Choose **Add current picks to set** to add newly selected widgets while preserving its current members, including widgets that are visible or unavailable. Each set still holds up to seven.
+- **Open your favorite comparison.** Choose **Make favorite** on a saved set, then run **/mrf hud favorite** or assign **Favorite HUD Set** to a launcher slot. It opens the saved set and previews the members that are currently hidden.
 
 ### New in 3.0.0
 
