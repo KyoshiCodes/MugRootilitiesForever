@@ -1,6 +1,11 @@
 # Mug Rootilities Forever (MRF)
 
-**2.7.0 · WoW Forever · interface 16001**
+**2.8.0 · WoW Forever · interface 16001**
+
+### New in 2.8.0
+
+- In **/mrf launcher rules**, assign an optional **Dungeon or raid** layout. When assigned, it takes priority over an active Session Meter run in party and raid instances. With no assignment, your existing recording and General rules apply. The rules panel explains the resolved layout. Right-click **Auto** in the launcher header to open the rules.
+- In **/mrf hud hidden**, click **Preview page** to compare up to seven numbered, color-coded outlines at once for eight seconds. The numbers match the visible rows. Right-click the button to clear all outlines or right-click a row for its five-second single preview. The actual widgets stay hidden.
 
 ### New in 2.7.0
 

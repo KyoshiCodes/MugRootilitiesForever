@@ -6454,3 +6454,93 @@ MRFPanelAudit:Hide()
 assert(not preview:IsShown())
 """)
 print("2.7.0 context rules, manual override, timed HUD placement previews and cleanup passed.")
+
+
+hud280=boot("""
+MRFCharacter={
+  launcher={active=1,auto=true,rules={general=1,farming=2,pvp=3},layouts={
+    {name="General setup",slots={"home"}},
+    {name="Farm setup",slots={"meter"}},
+    {name="Group setup",slots={"radar"}},
+  }},
+  widgets={MRFTransitStrip={mode=5,size=110},MRFPvPWarning={mode=5,size=120}},
+}
+local original=CreateFrame
+function CreateFrame(kind,name,parent)
+ local f=original(kind,name,parent)
+ if name and name:find("MRFHiddenHUDPreview",1,true)==1 then
+  function f:SetAllPoints(target) self.anchor=target end
+  function f:EnableMouse(value) self.mouse=value end
+ end
+ return f
+end
+comparisonTimers={}
+C_Timer.After=function(delay,fn)
+ if delay==5 or delay==8 then comparisonTimers[#comparisonTimers+1]={delay=delay,run=fn} end
+end
+function IsInInstance() return instance~=nil,instance end
+""")
+hud280.execute(ui7+"""
+local db=MRFCharacter.launcher
+local function visibleText(query)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==query then return true end
+ end
+end
+local function tick()
+ MRFPanelLauncher.scripts.OnUpdate(MRFPanelLauncher,1)
+end
+M.meterPendingRun=function() return {},90,recording end
+recording=true;instance="raid"
+cmd("launcher")
+assert(visibleText("Farm setup  >"))
+tap("Auto: On","RightButton")
+assert(MRFPanelLauncherRules:IsShown() and visibleText("Recording a run  →  Farm setup"))
+for _,f in ipairs(frames) do
+ if f.parent==MRFPanelLauncherRules and f.x==399 and f.y==-235 then
+  f.scripts.OnClick(f,"RightButton")
+  break
+ end
+end
+assert(db.rules.dungeon==3 and visibleText("Dungeon or raid  →  Group setup"))
+tap("Back to launcher")
+assert(visibleText("Group setup  >") and db.active==1)
+instance="party";recording=true;tick()
+assert(visibleText("Group setup  >"))
+instance="arena";tick()
+assert(visibleText("Group setup  >"))
+instance=nil;tick()
+assert(visibleText("Farm setup  >"))
+cmd("launcher 1")
+assert(not db.auto and db.rules.dungeon==3)
+
+for i=1,7 do
+ local key="testHud"..i
+ MRFCharacter.widgets[key]={mode=5,size=100}
+ M.widget(CreateFrame("Frame"),key,"Z fixture "..i,{},0,0)
+end
+cmd("hud hidden")
+tap("Preview page")
+local first,second=MRFHiddenHUDPreview,MRFHiddenHUDPreview2
+assert(first:IsShown() and second:IsShown() and MRFHiddenHUDPreview7:IsShown())
+assert(first.anchor==MRFTransitStrip and second.anchor==MRFPvPWarning and second.mouse==false)
+assert(first.label.text=="1. Departures" and second.label.text=="2. PvP warning")
+assert(comparisonTimers[1].delay==8 and M.widgetVisibility("MRFTransitStrip")=="Hidden")
+
+tap("Next")
+assert(not first:IsShown() and not second:IsShown())
+tap("Preview page")
+assert(first.label.text=="8. Z fixture 6" and second.label.text=="9. Z fixture 7" and not MRFHiddenHUDPreview7:IsShown())
+comparisonTimers[1].run()
+assert(first:IsShown(),"Old page timeout must leave current previews alone")
+tap("Preview page","RightButton")
+assert(not first:IsShown() and not second:IsShown())
+tap("Back")
+tap("Preview page")
+tap("Departures","RightButton")
+assert(first:IsShown() and not second:IsShown() and first.label.text=="Departures  •  Preview")
+tap("Departures")
+assert(not first:IsShown() and M.widgetVisibility("MRFTransitStrip")=="Normal")
+assert(M.widgetVisibility("MRFPvPWarning")=="Hidden" and MRFCharacter.widgets.MRFPvPWarning.size==120)
+""")
+print("2.8.0 dungeon and raid rules, auto status, numbered HUD page previews and dismissal passed.")

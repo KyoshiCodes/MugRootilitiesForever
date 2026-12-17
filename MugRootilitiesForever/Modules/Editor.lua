@@ -2,7 +2,8 @@ local _,M=...
 local R=M.read
 local widgets,byFrame,byKey={},{},{}
 local modes={"Normal","Peaceful","Combat","BG / arena","Hidden"}
-local preview,previewKey,previewToken
+local previews,previewed={},{}
+local previewKey,previewToken
 local function scale(w)
   if M.scale then M.scale(w.f) else w.f:SetScale(1) end
   w.f:SetScale((R(w.f.GetScale,w.f) or 1)*w.pref.size/100)
@@ -57,44 +58,91 @@ function M.hiddenWidgets()
 end
 
 function M.stopHudPreview()
-  if preview then preview:Hide(); preview:ClearAllPoints() end
+  for _,preview in ipairs(previews) do
+    preview:Hide()
+    preview:ClearAllPoints()
+  end
   previewKey,previewToken=nil,nil
+  previewed={}
+end
+
+local function previewFrame(index)
+  if previews[index] then return previews[index] end
+  local name=index==1 and "MRFHiddenHUDPreview" or "MRFHiddenHUDPreview"..index
+  local frame=CreateFrame("Frame",name,UIParent)
+  frame:SetFrameStrata("TOOLTIP")
+  frame:EnableMouse(false)
+  local fill=frame:CreateTexture(nil,"BACKGROUND")
+  fill:SetAllPoints()
+  M.paint(fill,.88,.61,.23,.10)
+  frame.borders={}
+  for _,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+    local border=frame:CreateTexture(nil,"ARTWORK")
+    if side=="TOP" or side=="BOTTOM" then
+      border:SetPoint(side.."LEFT"); border:SetPoint(side.."RIGHT"); border:SetHeight(2)
+    else
+      border:SetPoint("TOP"..side); border:SetPoint("BOTTOM"..side); border:SetWidth(2)
+    end
+    frame.borders[#frame.borders+1]=border
+  end
+  frame.label=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+  M.styleFont(frame.label,"GameFontHighlightSmall")
+  if index==1 then
+    frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+    frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+    frame:SetScript("OnEvent",M.stopHudPreview)
+  end
+  previews[index]=frame
+  return frame
+end
+
+local previewColors={
+  {.99,.73,.38},{.48,.82,1},{.75,.92,.52},{.99,.56,.71},{.72,.65,1},{.52,.94,.81},{1,.88,.53},
+}
+
+local function showHudPreviews(entries,numbered)
+  M.stopHudPreview()
+  local count=0
+  for i=1,math.min(#entries,#previewColors) do
+    local entry=entries[i]
+    local w=byKey[entry.key]
+    if w and w.pref.mode==5 then
+      count=count+1
+      local frame=previewFrame(count)
+      local r,g,b=unpack(previewColors[count])
+      for _,border in ipairs(frame.borders) do border:SetColorTexture(r,g,b,1) end
+      frame:SetAllPoints(w.f)
+      frame.label:ClearAllPoints()
+      if numbered then
+        frame.label:SetPoint("BOTTOMLEFT",frame,"TOPLEFT",0,3+12*(count-1))
+        frame.label:SetText(entry.number..". "..w.title)
+        frame.label:SetTextColor(r,g,b)
+      else
+        frame.label:SetPoint("BOTTOM",frame,"TOP",0,3)
+        frame.label:SetText(w.title.."  •  Preview")
+        frame.label:SetTextColor(1,1,1)
+      end
+      previewed[w.key]=true
+      frame:Show()
+    end
+  end
+  if count==0 then return end
+  local token={}
+  previewToken=token
+  C_Timer.After(numbered and 8 or 5,function() if previewToken==token then M.stopHudPreview() end end)
 end
 
 function M.previewHiddenWidget(key)
   local w=byKey[key]
   if not w or w.pref.mode~=5 or R(InCombatLockdown) then return end
   if previewKey==key then M.stopHudPreview(); return end
-  if not preview then
-    preview=CreateFrame("Frame","MRFHiddenHUDPreview",UIParent)
-    preview:SetFrameStrata("TOOLTIP")
-    preview:EnableMouse(false)
-    local fill=preview:CreateTexture(nil,"BACKGROUND")
-    fill:SetAllPoints()
-    M.paint(fill,.88,.61,.23,.16)
-    for _,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
-      local border=preview:CreateTexture(nil,"ARTWORK")
-      if side=="TOP" or side=="BOTTOM" then
-        border:SetPoint(side.."LEFT"); border:SetPoint(side.."RIGHT"); border:SetHeight(2)
-      else
-        border:SetPoint("TOP"..side); border:SetPoint("BOTTOM"..side); border:SetWidth(2)
-      end
-      M.paint(border,.88,.61,.23,1)
-    end
-    preview.label=preview:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    preview.label:SetPoint("BOTTOM",preview,"TOP",0,3)
-    M.styleFont(preview.label,"GameFontHighlightSmall")
-    preview:RegisterEvent("PLAYER_REGEN_DISABLED")
-    preview:RegisterEvent("PLAYER_ENTERING_WORLD")
-    preview:SetScript("OnEvent",M.stopHudPreview)
-  end
-  preview:ClearAllPoints()
-  preview:SetAllPoints(w.f)
-  preview.label:SetText(w.title.."  •  Preview")
-  local token={}
-  previewKey,previewToken=key,token
-  preview:Show()
-  C_Timer.After(5,function() if previewToken==token then M.stopHudPreview() end end)
+  showHudPreviews({{key=key}})
+  previewKey=key
+end
+
+function M.previewHiddenPage(entries)
+  if R(InCombatLockdown) then return end
+  showHudPreviews(entries,true)
 end
 
 function M.setAuditWidgetHidden(key,hidden)
@@ -106,7 +154,7 @@ function M.setAuditWidgetHidden(key,hidden)
     p.auditMode,p.mode=p.mode,5
   else
     if p.mode~=5 then return end
-    if previewKey==key then M.stopHudPreview() end
+    if previewed[key] then M.stopHudPreview() end
     p.mode,p.auditMode=p.auditMode or 1,nil
   end
   show(w)

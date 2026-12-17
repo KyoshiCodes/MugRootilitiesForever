@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 2.7.0 development package
+### 2.8.0 development package
+
+1. While Session Meter records, open the launcher in a dungeon with the Dungeon or raid rule unassigned. Confirm the recording layout still wins. Right-click Auto, assign a different layout to Dungeon or raid, and confirm the rule summary and launcher switch. Leave the instance, pause the run, and verify the recording and General rules. Test a raid and scored PvP with an active recording.
+2. Hide several HUD widgets at different scales, including two placed near the same spot. Open /mrf hud hidden and click Preview page. Confirm the outline numbers match the rows, check the layout near a screen edge, and click through an outline. Check the eight-second timeout and right-click dismissal.
+3. With more than seven widgets hidden, preview one page, then move to another page and preview it. Confirm the next outlines use the new row numbers and stay visible past the old timeout. Right-click one row to replace the page with a five-second single preview. Restore a previewed widget, switch tabs, close the audit, and enter combat to check cancellation. Check that visibility filters and the actual widgets stay untouched by preview alone.
+
+### 2.7.0 live package
 
 1. Save distinct layouts and open /mrf launcher rules. Assign General, Recording a run and Battleground or arena, then enable Context switching. Start and pause Session Meter and verify the layout changes while the launcher is open. Join or leave scored PvP and verify that the PvP rule takes priority. Check an unassigned rule and the last manual layout.
 2. With Auto enabled, enter Edit shortcuts and start a session. Verify the displayed layout stays in place during editing. Select Done editing and check the change. Verify combat blocks switching and choosing a numbered layout turns Auto off. Check the same settings after reload and on a second character.
 3. In /mrf hud hidden, right-click a hidden widget near the edge of the screen at a non-default scale. Verify the outline's position and size, the five-second timeout, and that it does not take clicks. Preview a second widget before the first timeout. Test cancellation by right-clicking again, closing the audit, changing tabs, entering combat, and restoring the widget. The preview should leave the hidden setting and module state untouched.
 
-### 2.6.0 live package
+### 2.6.0 package
 
 1. Create two different launcher layouts with different densities. Use the numbered buttons on the launcher and /mrf launcher 1 or 2. Check the accent underline, tooltip name, density and shortcut selection after each switch. Select an unused layout and make sure setup opens with a copy choice. Reload and check the last active layout. Confirm layout changes are blocked in combat.
 2. Set the Transit display to Peaceful in the HUD Editor and hide it from HUD Overlap Review. Hide a second display directly in the HUD Editor. Open /mrf hud hidden and verify both appear, with the appropriate restore action for each. Try Restore audit hides. Confirm Transit returns to Peaceful and the manually hidden display remains listed. Restore the latter individually and verify it returns to Normal.

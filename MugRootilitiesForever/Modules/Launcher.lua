@@ -1,5 +1,5 @@
 local _,M=...
-local panel,picker,selected,layouts,layoutInput,layoutRows,rules,ruleRows,ruleMode
+local panel,picker,selected,layouts,layoutInput,layoutRows,rules,ruleRows,ruleMode,ruleStatus
 local editActive=false
 local buttons,quickLayouts={},{}
 local editButton,density,reset,layoutButton,autoButton,shownIndex
@@ -65,12 +65,21 @@ local function store()
 end
 
 local function contextLayout(value)
-  if not value.auto or not value.rules then return value.active end
+  if not value.auto then return value.active end
   local _,instance=M.read(IsInInstance)
-  local _,_,recording=M.read(M.active.meter and M.meterPendingRun)
-  local pvp=instance=="pvp" or instance=="arena"
-  local index=value.rules[pvp and "pvp" or recording and "farming" or "general"]
-  return index and value.layouts[index] and index or value.active
+  local assigned=value.rules or {}
+  local key
+  if instance=="pvp" or instance=="arena" then
+    key="pvp"
+  elseif (instance=="party" or instance=="raid") and assigned.dungeon and value.layouts[assigned.dungeon] then
+    key="dungeon"
+  else
+    local _,_,recording=M.read(M.active.meter and M.meterPendingRun)
+    key=recording and "farming" or "general"
+  end
+  local index=assigned[key]
+  local matched=index and value.layouts[index]
+  return matched and index or value.active,key,not not matched
 end
 
 local function selectManual(index)
@@ -163,14 +172,24 @@ local function refreshLayouts()
 end
 
 local contexts={
-  {"general","General","Everywhere without a scored PvP match or an active recording."},
-  {"farming","Recording a run","Use while Session Meter is recording. Paused runs use General."},
-  {"pvp","Battleground or arena","This rule takes priority during a scored instance."},
+  {"general","General","Used when a more specific activity does not apply."},
+  {"farming","Recording a run","Used during a Session Meter recording when no instance rule takes priority."},
+  {"pvp","Battleground or arena","Takes priority over Session Meter recordings."},
+  {"dungeon","Dungeon or raid","When assigned, takes priority over an active recording in a group instance."},
 }
+
+local function contextStatus(value)
+  local index,key,matched=contextLayout(value)
+  local label="Manual"
+  for _,context in ipairs(contexts) do if context[1]==key then label=context[2]; break end end
+  if key and not matched then label=label.."  •  Manual fallback" end
+  return label.."  →  "..layoutName(index,value.layouts[index])
+end
 
 local function refreshRules()
   local value=store()
   ruleMode:SetText(value.auto and "Context switching: On" or "Context switching: Off")
+  ruleStatus:SetText(contextStatus(value))
   for i,context in ipairs(contexts) do
     local index=value.rules and value.rules[context[1]]
     ruleRows[i]:SetText(index and value.layouts[index] and layoutName(index,value.layouts[index]) or "Manual layout")
@@ -182,7 +201,7 @@ local function openRules()
   panel:Hide()
   if layouts then layouts:Hide() end
   if not rules then
-    rules=M.panel("LauncherRules","MRF   /   Auto layout rules",312)
+    rules=M.panel("LauncherRules","MRF   /   Auto layout rules",370)
     ruleRows={}
     for i,context in ipairs(contexts) do
       local y=64+(i-1)*58
@@ -202,20 +221,21 @@ local function openRules()
       button:RegisterForClicks("LeftButtonUp","RightButtonUp")
       ruleRows[i]=button
     end
-    ruleMode=M.btn(rules,16,247,198,"",function()
+    ruleStatus=M.flat(rules,20,281,568,"GameFontNormal")
+    ruleMode=M.btn(rules,16,305,198,"",function()
       if combat() then return end
       local value=store()
       value.auto=not value.auto or nil
       refreshRules()
     end)
-    M.btn(rules,448,247,146,"Back to launcher",function()
+    M.btn(rules,448,305,146,"Back to launcher",function()
       if combat() then return end
       rules:Hide()
       editActive=false
       shownIndex=contextLayout(store())
       show()
     end)
-    M.flat(rules,20,281,567,"GameFontHighlightSmall"):SetText("Click a rule to cycle saved layouts. Right-click to go back.")
+    M.flat(rules,20,343,567,"GameFontHighlightSmall"):SetText("Click a rule to cycle saved layouts. Right-click to go back.")
   end
   refreshRules()
   rules:Show()
@@ -337,15 +357,24 @@ end
 
 local function build()
   panel=M.panel("Launcher","MRF   /   Launcher",356)
-  autoButton=M.btn(panel,265,14,76,"Auto: Off",function()
+  autoButton=M.btn(panel,265,14,76,"Auto: Off",function(_,mouse)
     if combat() then return end
     local value=store()
-    if not value.auto and not (value.rules and next(value.rules)) then openRules(); return end
+    if mouse=="RightButton" or not value.auto and not (value.rules and next(value.rules)) then openRules(); return end
     value.auto=not value.auto or nil
     editActive=false
     shownIndex=contextLayout(value)
     refresh()
   end)
+  autoButton:RegisterForClicks("LeftButtonUp","RightButtonUp")
+  autoButton:SetScript("OnEnter",function(self)
+    GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
+    GameTooltip:SetText("Automatic layouts")
+    GameTooltip:AddLine(contextStatus(store()),1,1,1,true)
+    GameTooltip:AddLine("Left-click toggles Auto. Right-click opens rules.",1,1,1)
+    GameTooltip:Show()
+  end)
+  autoButton:SetScript("OnLeave",function() GameTooltip:Hide() end)
   local elapsed=0
   panel:SetScript("OnUpdate",function(_,dt)
     local value=MRFCharacter.launcher

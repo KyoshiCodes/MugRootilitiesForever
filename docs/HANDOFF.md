@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.6.0 is live with a verified 2.5.0 backup. Keep 2.7.0 separate until requested.
+2.7.0 is live with a verified 2.6.0 backup. Keep 2.8.0 separate until requested.
+
+2.8.0 adds the Dungeon or raid launcher rule. An assigned party or raid layout takes priority over active recording. An empty instance assignment leaves the existing recording or General behavior intact. Auto rules state why the launcher chose a layout, and right-clicking Auto opens the rules. Hidden HUD can preview the visible page using up to seven pooled, numbered outlines. Page previews last eight seconds, single previews still last five, and both use the actual registered widget bounds without restoring it. See TESTING.md for grouped layout and stacked widget checks.
 
 2.7.0 adds per-character launcher context rules for General, recording a Session Meter run and scored PvP. Auto is opt-in. It resolves into the currently shown layout while retaining the manual layout as fallback. Updates run only while the launcher is visible and outside combat or shortcut editing. Manual layout selection disables Auto. Hidden HUD right-click previews the registered frame's actual bounds with one click-through overlay and a five-second timer. It leaves the widget's saved visibility, position and size untouched. Tests cover stale timers, dismiss paths and Auto overrides.
 

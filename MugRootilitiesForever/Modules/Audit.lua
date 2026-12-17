@@ -38,7 +38,8 @@ local checks={
 }
 M.auditChecks=checks
 local view,comparison,comparisonPage,hudFeature,hudPage
-local updateWatch,restoreAudit,openEditor
+local updateWatch,restoreAudit,openEditor,previewPage
+local previewedPage
 local pairsToCheck={
   {"HunterForever","hunter","Pet care, bestiary, reminders and /hf","Verify each hunter and custom settings. Never run both copies."},
   {"Fieldbook","goals","Shopping, recipes and local loot journal","Check plans and journal migration. Confirm the Recipes and Journal switches."},
@@ -187,11 +188,15 @@ local function hudRows(v)
     "Click for display controls. Right-click to open the MRF module."
 end
 
-local function hiddenRows()
+local function hiddenRows(v)
+  if previewedPage and previewedPage~=v.page then
+    M.stopHudPreview()
+    previewedPage=nil
+  end
   local rows,restorable={},0
-  for _,w in ipairs(M.hiddenWidgets()) do
+  for i,w in ipairs(M.hiddenWidgets()) do
     if w.previous then restorable=restorable+1 end
-    rows[#rows+1]={w.title,w.previous and ("Click to restore "..w.previous.." visibility.") or "Click to use normal visibility.",
+    rows[#rows+1]={i..". "..w.title,w.previous and ("Click to restore "..w.previous.." visibility.") or "Click to use normal visibility.",
       function(mouse)
         if mouse=="RightButton" then M.previewHiddenWidget(w.key)
         else M.setAuditWidgetHidden(w.key,false) end
@@ -199,10 +204,11 @@ local function hiddenRows()
   end
   restoreAudit:SetEnabled(restorable>0 and not M.read(InCombatLockdown))
   local total=#rows
+  previewPage:SetEnabled(total>0 and not M.read(InCombatLockdown))
   if total==0 then rows[1]={"No hidden HUD widgets",M.active.editor and "Hidden widgets from the HUD Editor and overlap review appear here."
     or "Enable HUD Editor in Modules to manage individual widgets."} end
   return rows,("%d hidden %s   •   %d hidden from the review"):format(total,total==1 and "widget" or "widgets",restorable),
-    "Click to restore. Right-click to preview placement for five seconds."
+    "Click to restore. Right-click a row for a single outline or use Preview page."
 end
 
 local function build(v)
@@ -211,7 +217,9 @@ local function build(v)
   updateWatch:SetShown(not hidden)
   restoreAudit:SetShown(hidden)
   openEditor:SetShown(hidden and not not M.active.editor)
-  if hidden then hudFeature=nil; return hiddenRows() end
+  previewPage:SetShown(hidden)
+  if hidden then hudFeature=nil; return hiddenRows(v) end
+  previewedPage=nil
   M.stopHudPreview()
   if v.tab==5 then return hudRows(v) end
   hudFeature=nil
@@ -230,7 +238,32 @@ end
 function M.auditOpen(tab)
   if not view then
     view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap","Hidden HUD"},build)
-    view.frame:SetScript("OnHide",M.stopHudPreview)
+    view.frame:SetScript("OnHide",function()
+      previewedPage=nil
+      M.stopHudPreview()
+    end)
+    previewPage=M.btn(view.frame,468,83,122,"Preview page",function(_,mouse)
+      if M.read(InCombatLockdown) then return end
+      if mouse=="RightButton" then
+        previewedPage=nil
+        M.stopHudPreview()
+        return
+      end
+      local widgets=M.hiddenWidgets()
+      local entries={}
+      local first=7*(view.page-1)+1
+      for i=first,math.min(first+6,#widgets) do entries[#entries+1]={key=widgets[i].key,number=i} end
+      previewedPage=view.page
+      M.previewHiddenPage(entries)
+    end)
+    previewPage:RegisterForClicks("LeftButtonUp","RightButtonUp")
+    previewPage:SetScript("OnEnter",function(self)
+      GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
+      GameTooltip:SetText("Preview numbered outlines for eight seconds")
+      GameTooltip:AddLine("Right-click to clear the outlines.",1,1,1)
+      GameTooltip:Show()
+    end)
+    previewPage:SetScript("OnLeave",function() GameTooltip:Hide() end)
     updateWatch=M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
     M.btn(view.frame,500,489,89,"Refresh",view.refresh)
     restoreAudit=M.btn(view.frame,278,489,125,"Restore audit hides",function()
@@ -240,6 +273,7 @@ function M.auditOpen(tab)
     end)
     openEditor=M.btn(view.frame,410,489,84,"HUD Editor",function() view.frame:Hide(); M.editorOpen(3) end)
   end
-  comparison,hudFeature=nil,nil
+  comparison,hudFeature,previewedPage=nil,nil,nil
+  M.stopHudPreview()
   view.open(tab or 1)
 end
