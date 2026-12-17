@@ -6544,3 +6544,98 @@ assert(not first:IsShown() and M.widgetVisibility("MRFTransitStrip")=="Normal")
 assert(M.widgetVisibility("MRFPvPWarning")=="Hidden" and MRFCharacter.widgets.MRFPvPWarning.size==120)
 """)
 print("2.8.0 dungeon and raid rules, auto status, numbered HUD page previews and dismissal passed.")
+
+
+hud290=boot("""
+MRFCharacter={
+  launcher={active=1,auto=true,rules={general=1,farming=2,pvp=3},layouts={
+    {name="General setup",slots={"home"}},
+    {name="Farm setup",slots={"meter"}},
+    {name="War setup",slots={"radar"}},
+  }},
+  widgets={MRFTransitStrip={mode=5,size=110},MRFPvPWarning={mode=5,size=120}},
+}
+local original=CreateFrame
+function CreateFrame(kind,name,parent)
+ local f=original(kind,name,parent)
+ if name and name:find("MRFHiddenHUDPreview",1,true)==1 then
+  function f:SetAllPoints(target) self.anchor=target end
+ end
+ return f
+end
+now=50
+function GetTime() return now end
+function IsShiftKeyDown() return shift end
+function IsInInstance() return instance~=nil,instance end
+""")
+hud290.execute(ui7+"""
+local db=MRFCharacter.launcher
+local function visibleText(query)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==query then return true end
+ end
+end
+local function tick()
+ MRFPanelLauncher.scripts.OnUpdate(MRFPanelLauncher,1)
+end
+cmd("launcher hold 2")
+assert(db.auto and db.active==1 and visibleText("Farm setup  >") and visibleText("Auto: Held"))
+instance="arena";now=349;tick()
+assert(visibleText("Farm setup  >"))
+now=350;tick()
+assert(db.auto and visibleText("War setup  >") and visibleText("Auto: On"))
+shift=true;tap("2");shift=false
+assert(visibleText("Farm setup  >") and db.auto)
+tap("Auto: Held")
+assert(visibleText("War setup  >") and db.auto)
+cmd("launcher hold 1")
+assert(visibleText("General setup  >") and db.auto)
+cmd("launcher")
+now=1000
+cmd("launcher")
+assert(visibleText("War setup  >") and visibleText("Auto: On"))
+cmd("launcher 2")
+assert(not db.auto and db.active==2 and visibleText("Farm setup  >"))
+cmd("launcher")
+
+for i=1,7 do
+ local key="filterHud"..i
+ MRFCharacter.widgets[key]={mode=5,size=100}
+ M.widget(CreateFrame("Frame"),key,"Z fixture "..i,{},0,0)
+end
+cmd("hud hidden")
+local function filter(query)
+ for _,f in ipairs(frames) do
+  if f.parent==MRFPanelAudit and f.kind=="EditBox" then
+   f:SetText(query)
+   f.scripts.OnTextChanged(f)
+   return
+  end
+ end
+ error("Hidden search missing")
+end
+filter(" DEPART ")
+assert(visibleText("1 of 9 hidden   •   0 selected"))
+shift=true;tap("Departures","RightButton");shift=false
+assert(visibleText("1. Departures  •  Selected"))
+filter("not_here")
+assert(visibleText("No matching HUD widgets") and visibleText("0 of 9 hidden   •   1 selected"))
+filter("Z fixture 7")
+shift=true;tap("Z fixture 7","RightButton");shift=false
+assert(visibleText("9. Z fixture 7  •  Selected"))
+tap("Preview selected")
+local first,second=MRFHiddenHUDPreview,MRFHiddenHUDPreview2
+assert(first:IsShown() and second:IsShown() and first.anchor==MRFTransitStrip)
+assert(first.label.text=="1. Departures" and second.label.text=="9. Z fixture 7")
+tap("Clear picks")
+assert(not first:IsShown() and not second:IsShown())
+tap("Preview page")
+assert(first.label.text=="9. Z fixture 7" and first:IsShown() and not second:IsShown())
+filter("")
+assert(not first:IsShown())
+shift=true;tap("PvP warning","RightButton");shift=false
+tap("PvP warning")
+assert(M.widgetVisibility("MRFPvPWarning")=="Normal" and visibleText("Preview page"))
+assert(MRFCharacter.widgets.MRFPvPWarning.size==120)
+""")
+print("2.9.0 launcher hold, explicit resume, filtered HUD search and cross-page selection passed.")

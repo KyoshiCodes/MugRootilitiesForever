@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 2.8.0 development package
+### 2.9.0 development package
+
+1. With Auto enabled and distinct general, recording and PvP layouts, Shift-click a layout number. Verify Auto: Held and the countdown tooltip. Start a run or enter a different assigned activity. Verify the held layout stays selected. Click Auto: Held to resume early. Repeat with /mrf launcher hold 2 and let it expire while the launcher is closed. Verify the active rule applies when it opens again. Check a normal numbered click, combat and a reload.
+2. Open /mrf hud hidden with more than one page of widgets and type a case-insensitive partial name into Find hidden widgets. Check the empty state and stable row numbers. Shift-right-click a match, change the search, select a second widget, and preview the selection. Verify both outlines match the original numbers even when the first item is filtered out. Right-clicking a row still shows one outline.
+3. Verify a selection stops at seven widgets. Change pages, clear the query or click Clear picks and check the preview behavior. Restore a selected item and verify it leaves the selection. Close and reopen the review, and confirm the search and picks are cleared. Test Restore audit hides with an active search to confirm it still restores audit hides across the full list.
+
+### 2.8.0 live package
 
 1. While Session Meter records, open the launcher in a dungeon with the Dungeon or raid rule unassigned. Confirm the recording layout still wins. Right-click Auto, assign a different layout to Dungeon or raid, and confirm the rule summary and launcher switch. Leave the instance, pause the run, and verify the recording and General rules. Test a raid and scored PvP with an active recording.
 2. Hide several HUD widgets at different scales, including two placed near the same spot. Open /mrf hud hidden and click Preview page. Confirm the outline numbers match the rows, check the layout near a screen edge, and click through an outline. Check the eight-second timeout and right-click dismissal.
 3. With more than seven widgets hidden, preview one page, then move to another page and preview it. Confirm the next outlines use the new row numbers and stay visible past the old timeout. Right-click one row to replace the page with a five-second single preview. Restore a previewed widget, switch tabs, close the audit, and enter combat to check cancellation. Check that visibility filters and the actual widgets stay untouched by preview alone.
 
-### 2.7.0 live package
+### 2.7.0 package
 
 1. Save distinct layouts and open /mrf launcher rules. Assign General, Recording a run and Battleground or arena, then enable Context switching. Start and pause Session Meter and verify the layout changes while the launcher is open. Join or leave scored PvP and verify that the PvP rule takes priority. Check an unassigned rule and the last manual layout.
 2. With Auto enabled, enter Edit shortcuts and start a session. Verify the displayed layout stays in place during editing. Select Done editing and check the change. Verify combat blocks switching and choosing a numbered layout turns Auto off. Check the same settings after reload and on a second character.

@@ -3,6 +3,7 @@ local panel,picker,selected,layouts,layoutInput,layoutRows,rules,ruleRows,ruleMo
 local editActive=false
 local buttons,quickLayouts={},{}
 local editButton,density,reset,layoutButton,autoButton,shownIndex
+local hold,holdDuration=nil,300
 local function combat()
   return InCombatLockdown and InCombatLockdown()
 end
@@ -64,8 +65,14 @@ local function store()
   return value
 end
 
+local function heldLayout(value)
+  if value.auto and hold and GetTime()<hold.ends then return hold.index end
+end
+
 local function contextLayout(value)
   if not value.auto then return value.active end
+  local held=heldLayout(value)
+  if held then return held,"hold",true end
   local _,instance=M.read(IsInInstance)
   local assigned=value.rules or {}
   local key
@@ -85,6 +92,7 @@ end
 local function selectManual(index)
   local value=store()
   value.active,value.auto,shownIndex=index,nil,index
+  hold=nil
 end
 
 local function prefs()
@@ -136,7 +144,7 @@ local function refresh()
   density:SetText(compact and "Roomier cards" or "Compact cards")
   reset:SetShown(editActive)
   layoutButton:SetText(layoutName(shownIndex or value.active,settings).."  >")
-  autoButton:SetText(value.auto and "Auto: On" or "Auto: Off")
+  autoButton:SetText(heldLayout(value) and "Auto: Held" or value.auto and "Auto: On" or "Auto: Off")
   for i,quick in ipairs(quickLayouts) do
     local active=(shownIndex or value.active)==i
     quick.marker:SetShown(active)
@@ -180,6 +188,10 @@ local contexts={
 
 local function contextStatus(value)
   local index,key,matched=contextLayout(value)
+  if key=="hold" then
+    local remaining=math.ceil(math.max(0,hold.ends-GetTime()))
+    return ("Temporary hold  •  %d:%02d  →  %s"):format(math.floor(remaining/60),remaining%60,layoutName(index,value.layouts[index]))
+  end
   local label="Manual"
   for _,context in ipairs(contexts) do if context[1]==key then label=context[2]; break end end
   if key and not matched then label=label.."  •  Manual fallback" end
@@ -226,6 +238,7 @@ local function openRules()
       if combat() then return end
       local value=store()
       value.auto=not value.auto or nil
+      hold=nil
       refreshRules()
     end)
     M.btn(rules,448,305,146,"Back to launcher",function()
@@ -289,11 +302,18 @@ local function openLayouts()
   refreshLayouts()
   layouts:Show()
 end
-local function switchLayout(index)
+local function switchLayout(index,temporary)
   if combat() then return end
   local value=store()
+  if temporary and not value.auto then
+    M.say("Turn on Auto before holding a launcher layout.")
+    return
+  end
   if not value.layouts[index] then openLayouts(); return end
-  selectManual(index)
+  if temporary then
+    hold={index=index,ends=GetTime()+holdDuration}
+    shownIndex=index
+  else selectManual(index) end
   if picker then picker.frame:Hide() end
   if layouts then layouts:Hide() end
   editActive=false
@@ -357,11 +377,13 @@ end
 
 local function build()
   panel=M.panel("Launcher","MRF   /   Launcher",356)
+  panel:Hide()
   autoButton=M.btn(panel,265,14,76,"Auto: Off",function(_,mouse)
     if combat() then return end
     local value=store()
     if mouse=="RightButton" or not value.auto and not (value.rules and next(value.rules)) then openRules(); return end
-    value.auto=not value.auto or nil
+    if heldLayout(value) then hold=nil
+    else value.auto=not value.auto or nil; hold=nil end
     editActive=false
     shownIndex=contextLayout(value)
     refresh()
@@ -371,7 +393,8 @@ local function build()
     GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
     GameTooltip:SetText("Automatic layouts")
     GameTooltip:AddLine(contextStatus(store()),1,1,1,true)
-    GameTooltip:AddLine("Left-click toggles Auto. Right-click opens rules.",1,1,1)
+    GameTooltip:AddLine(heldLayout(store()) and "Click to resume Auto now." or "Click to toggle Auto.",1,1,1)
+    GameTooltip:AddLine("Right-click opens rules.",1,1,1)
     GameTooltip:Show()
   end)
   autoButton:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -384,10 +407,14 @@ local function build()
     elapsed=0
     if combat() then return end
     local index=contextLayout(value)
-    if index~=shownIndex then shownIndex=index; refresh() end
+    local expired=hold and not heldLayout(value)
+    if expired then hold=nil end
+    if index~=shownIndex or expired then shownIndex=index; refresh() end
   end)
   for i=1,3 do
-    local button=M.btn(panel,346+(i-1)*38,14,34,"",function() switchLayout(i) end)
+    local button=M.btn(panel,346+(i-1)*38,14,34,"",function()
+      switchLayout(i,M.read(IsShiftKeyDown))
+    end)
     local label=M.flat(button,0,6,34,"GameFontHighlightSmall")
     label:SetJustifyH("CENTER")
     label:SetText(tostring(i))
@@ -398,6 +425,7 @@ local function build()
       GameTooltip:SetOwner(self,"ANCHOR_BOTTOM")
       GameTooltip:SetText(layoutName(i,layout))
       GameTooltip:AddLine(layout and (i==(shownIndex or value.active) and "Current layout" or "Switch to this layout") or "Open layout setup",1,1,1)
+      if layout and value.auto then GameTooltip:AddLine("Shift-click to hold this layout for five minutes.",1,1,1) end
       GameTooltip:Show()
     end)
     button:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -451,7 +479,7 @@ local function build()
   end)
 end
 
-function M.launcherOpen(edit,chooseLayout,index,chooseRules)
+function M.launcherOpen(edit,chooseLayout,index,chooseRules,temporary)
   if combat() then return end
   if picker then picker.frame:Hide() end
   if layouts then layouts:Hide() end
@@ -461,7 +489,7 @@ function M.launcherOpen(edit,chooseLayout,index,chooseRules)
   if not panel then build() end
   shownIndex=contextLayout(store())
   if chooseRules then openRules()
-  elseif index then switchLayout(index)
+  elseif index then switchLayout(index,temporary)
   elseif chooseLayout then openLayouts() else show() end
 end
 

@@ -38,8 +38,9 @@ local checks={
 }
 M.auditChecks=checks
 local view,comparison,comparisonPage,hudFeature,hudPage
-local updateWatch,restoreAudit,openEditor,previewPage
-local previewedPage
+local updateWatch,restoreAudit,openEditor,previewPage,hiddenSearch,refreshButton
+local previewedPage,previewPicks=nil,{}
+local previewLimit=7
 local pairsToCheck={
   {"HunterForever","hunter","Pet care, bestiary, reminders and /hf","Verify each hunter and custom settings. Never run both copies."},
   {"Fieldbook","goals","Shopping, recipes and local loot journal","Check plans and journal migration. Confirm the Recipes and Journal switches."},
@@ -188,27 +189,68 @@ local function hudRows(v)
     "Click for display controls. Right-click to open the MRF module."
 end
 
-local function hiddenRows(v)
-  if previewedPage and previewedPage~=v.page then
-    M.stopHudPreview()
-    previewedPage=nil
-  end
-  local rows,restorable={},0
-  for i,w in ipairs(M.hiddenWidgets()) do
+local function clearPreview()
+  previewedPage=nil
+  M.stopHudPreview()
+end
+
+local function hiddenList()
+  local widgets,matching,picked,validPicks=M.hiddenWidgets(),{},{},{}
+  local query=(hiddenSearch:GetText() or ""):lower():match("^%s*(.-)%s*$")
+  local restorable=0
+  for i,w in ipairs(widgets) do
+    w.number=i
     if w.previous then restorable=restorable+1 end
-    rows[#rows+1]={i..". "..w.title,w.previous and ("Click to restore "..w.previous.." visibility.") or "Click to use normal visibility.",
-      function(mouse)
-        if mouse=="RightButton" then M.previewHiddenWidget(w.key)
-        else M.setAuditWidgetHidden(w.key,false) end
-      end,"Right-click to preview the widget's screen position for five seconds."}
+    if w.title:lower():find(query,1,true) then matching[#matching+1]=w end
+    if previewPicks[w.key] then
+      picked[#picked+1]=w
+      validPicks[w.key]=true
+    end
   end
-  restoreAudit:SetEnabled(restorable>0 and not M.read(InCombatLockdown))
-  local total=#rows
-  previewPage:SetEnabled(total>0 and not M.read(InCombatLockdown))
-  if total==0 then rows[1]={"No hidden HUD widgets",M.active.editor and "Hidden widgets from the HUD Editor and overlap review appear here."
-    or "Enable HUD Editor in Modules to manage individual widgets."} end
-  return rows,("%d hidden %s   •   %d hidden from the review"):format(total,total==1 and "widget" or "widgets",restorable),
-    "Click to restore. Right-click a row for a single outline or use Preview page."
+  previewPicks=validPicks
+  return widgets,matching,picked,restorable
+end
+
+local function hiddenRows(v)
+  if previewedPage and previewedPage~=v.page then clearPreview() end
+  local widgets,matching,picked,restorable=hiddenList()
+  local rows={}
+  for _,w in ipairs(matching) do
+    local selected=previewPicks[w.key]
+    local title=w.number..". "..w.title..(selected and "  •  Selected" or "")
+    rows[#rows+1]={title,w.previous and ("Click to restore "..w.previous.." visibility.") or "Click to use normal visibility.",
+      function(mouse)
+        if M.read(InCombatLockdown) then return end
+        if mouse=="RightButton" and M.read(IsShiftKeyDown) then
+          if not selected and #picked>=previewLimit then M.say("Select up to seven HUD widgets."); return end
+          clearPreview()
+          previewPicks[w.key]=not selected or nil
+        elseif mouse=="RightButton" then
+          previewedPage=v.page
+          M.previewHiddenWidget(w.key)
+        else
+          clearPreview()
+          M.setAuditWidgetHidden(w.key,false)
+        end
+      end,"Right-click for one outline. Shift-right-click to select for comparison."}
+  end
+  local editing=not M.read(InCombatLockdown)
+  restoreAudit:SetEnabled(restorable>0 and editing)
+  previewPage:SetEnabled((#matching>0 or #picked>0) and editing)
+  previewPage:SetText(#picked>0 and "Preview selected" or "Preview page")
+  refreshButton:SetText(#picked>0 and "Clear picks" or "Refresh")
+  local total=#widgets
+  if total==0 then
+    rows[1]={"No hidden HUD widgets",M.active.editor and "Hidden widgets from the HUD Editor and overlap review appear here."
+      or "Enable HUD Editor in Modules to manage individual widgets."}
+  elseif #matching==0 then
+    rows[1]={"No matching HUD widgets","Clear the search to see all hidden widgets."}
+  end
+  local summary=("%d hidden %s   •   %d hidden from the review"):format(total,total==1 and "widget" or "widgets",restorable)
+  if #picked>0 or #matching~=total then
+    summary=("%d of %d hidden   •   %d selected"):format(#matching,total,#picked)
+  end
+  return rows,summary,"Right-click for one outline. Shift-right-click rows to select a comparison."
 end
 
 local function build(v)
@@ -218,9 +260,10 @@ local function build(v)
   restoreAudit:SetShown(hidden)
   openEditor:SetShown(hidden and not not M.active.editor)
   previewPage:SetShown(hidden)
+  hiddenSearch:SetShown(hidden)
   if hidden then hudFeature=nil; return hiddenRows(v) end
-  previewedPage=nil
-  M.stopHudPreview()
+  refreshButton:SetText("Refresh")
+  clearPreview()
   if v.tab==5 then return hudRows(v) end
   hudFeature=nil
   if v.tab==4 then return compareRows(v) end
@@ -239,20 +282,30 @@ function M.auditOpen(tab)
   if not view then
     view=M.sheet("Audit","MRF   /   Addon audit",{"Overlap","Providers","Complementary","Compare","HUD overlap","Hidden HUD"},build)
     view.frame:SetScript("OnHide",function()
-      previewedPage=nil
-      M.stopHudPreview()
+      previewPicks={}
+      clearPreview()
+    end)
+    hiddenSearch=M.entry(view.frame,321,83,137,40)
+    local hint=M.flat(hiddenSearch,8,6,120,"GameFontDisableSmall")
+    hint:SetText("Find hidden widgets")
+    local function showHint(input)
+      hint:SetShown((input:GetText() or "")=="" and not input:HasFocus())
+    end
+    hiddenSearch:SetScript("OnEditFocusGained",showHint)
+    hiddenSearch:SetScript("OnEditFocusLost",showHint)
+    hiddenSearch:SetScript("OnTextChanged",function(input)
+      showHint(input)
+      if view.tab==6 then clearPreview(); view.page=1; view.refresh() end
     end)
     previewPage=M.btn(view.frame,468,83,122,"Preview page",function(_,mouse)
       if M.read(InCombatLockdown) then return end
-      if mouse=="RightButton" then
-        previewedPage=nil
-        M.stopHudPreview()
-        return
+      if mouse=="RightButton" then clearPreview(); return end
+      local _,matching,picked=hiddenList()
+      local entries=picked
+      if #entries==0 then
+        local first=previewLimit*(view.page-1)+1
+        for i=first,math.min(first+previewLimit-1,#matching) do entries[#entries+1]=matching[i] end
       end
-      local widgets=M.hiddenWidgets()
-      local entries={}
-      local first=7*(view.page-1)+1
-      for i=first,math.min(first+6,#widgets) do entries[#entries+1]={key=widgets[i].key,number=i} end
       previewedPage=view.page
       M.previewHiddenPage(entries)
     end)
@@ -265,15 +318,20 @@ function M.auditOpen(tab)
     end)
     previewPage:SetScript("OnLeave",function() GameTooltip:Hide() end)
     updateWatch=M.btn(view.frame,284,489,161,"Update Watch",function() view.frame:Hide(); M.updatesOpen() end)
-    M.btn(view.frame,500,489,89,"Refresh",view.refresh)
+    refreshButton=M.btn(view.frame,500,489,89,"Refresh",function()
+      if view.tab==6 and next(previewPicks) then previewPicks={}; clearPreview() end
+      view.refresh()
+    end)
     restoreAudit=M.btn(view.frame,278,489,125,"Restore audit hides",function()
       if M.read(InCombatLockdown) then return end
+      clearPreview()
       for _,w in ipairs(M.hiddenWidgets()) do if w.previous then M.setAuditWidgetHidden(w.key,false) end end
       view.refresh()
     end)
     openEditor=M.btn(view.frame,410,489,84,"HUD Editor",function() view.frame:Hide(); M.editorOpen(3) end)
   end
-  comparison,hudFeature,previewedPage=nil,nil,nil
-  M.stopHudPreview()
+  comparison,hudFeature,previewPicks=nil,nil,{}
+  clearPreview()
+  hiddenSearch:SetText("")
   view.open(tab or 1)
 end

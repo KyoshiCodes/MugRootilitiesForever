@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-2.7.0 is live with a verified 2.6.0 backup. Keep 2.8.0 separate until requested.
+2.8.0 is live with a verified 2.7.0 backup. Keep 2.9.0 separate until requested.
+
+2.9.0 adds a session-only five-minute hold for saved layouts while Auto is enabled. The hold uses GetTime and leaves both the saved rules and manual fallback intact. The header resumes Auto early and exposes the remaining time. Hidden HUD uses a literal case-insensitive name filter and can select up to seven registered widgets for one preview across pages or searches. The selection is transient and pruned when widgets are restored. See TESTING.md for timeout, filter and comparison checks.
 
 2.8.0 adds the Dungeon or raid launcher rule. An assigned party or raid layout takes priority over active recording. An empty instance assignment leaves the existing recording or General behavior intact. Auto rules state why the launcher chose a layout, and right-clicking Auto opens the rules. Hidden HUD can preview the visible page using up to seven pooled, numbered outlines. Page previews last eight seconds, single previews still last five, and both use the actual registered widget bounds without restoring it. See TESTING.md for grouped layout and stacked widget checks.
 

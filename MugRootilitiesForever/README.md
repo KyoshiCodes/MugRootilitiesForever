@@ -1,6 +1,11 @@
 # Mug Rootilities Forever (MRF)
 
-**2.8.0 · WoW Forever · interface 16001**
+**2.9.0 · WoW Forever · interface 16001**
+
+### New in 2.9.0
+
+- With Auto on, **Shift-click a layout number** or enter **/mrf launcher hold 1**, **2**, or **3**. The selected layout holds for five minutes, then your Auto rules resume. Click **Auto: Held** to resume immediately. Hover it to see the time left. Clicking a number normally still switches to manual mode.
+- In **/mrf hud hidden**, use **Find hidden widgets** to filter by name. **Shift-right-click** up to seven rows, then click **Preview selected** to compare them across pages and searches. **Clear picks** clears the selection. With no picks, **Preview page** outlines the current filtered page. Left-clicking a row still restores its widget.
 
 ### New in 2.8.0
 
