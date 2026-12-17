@@ -2,7 +2,7 @@
 
 ## Checkpoint
 
-3.6.0 is live with a verified 3.5.0 backup. Keep 3.7.0 separate until requested.
+3.6.0 is live with a verified 3.5.0 backup. Keep 3.7.0 separate until requested. The one-character BetterVendorPrice trial verified settings, full-stack prices and a successful manual restack. Leave the trial character on MRF. Check MerathilisUI’s cheapest-slot highlight and automatic full-bag reporting before broadening the switch.
 
 3.7.0 adds persistent character bookmarks under MRFCharacter.localNavigation.bookmarks. /mrf navigation bookmarks imports the active TomTom waypoint profile, deduplicates copies and opens stored destinations independently. The Waypoint tab can read the game's current pin or place one explicitly on a supported map. Cutover reports partial TomTom coverage. See [the 3.7 review](ADDON-REVIEW-3.7.md) for remaining third-party integrations and [client checks](../TESTING.md) for navigation and vendor testing.
 
