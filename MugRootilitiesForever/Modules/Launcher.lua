@@ -416,7 +416,7 @@ end
 local function transferHold(index)
   local value=store()
   if combat() or not heldLayout(value) or not value.layouts[index] then return end
-  hold.index=index
+  if hold.index~=index then hold.previous,hold.index=hold.index,index end
   return true
 end
 
@@ -435,6 +435,7 @@ local function updateHoldPanel()
   for _,button in ipairs(holdActions.timed) do button:SetEnabled(not not (enabled and hold.ends)) end
   holdActions.reset:SetEnabled(not not enabled)
   holdActions.resume:SetEnabled(not not enabled)
+  holdActions.back:SetEnabled(not not (enabled and hold.previous))
 end
 
 local function returnFromHold()
@@ -483,6 +484,7 @@ local function openHoldControls()
     M.btn(holdPanel,168,198,141,"Auto rules",function()
       if not combat() then holdPanel:Hide(); openRules() end
     end)
+    holdActions.back=M.btn(holdPanel,317,198,113,"Undo transfer",function() M.launcherUndoTransfer() end)
     M.btn(holdPanel,438,198,156,"Back to launcher",function() if not combat() then returnFromHold() end end)
     local elapsed=0
     holdPanel:SetScript("OnUpdate",function(_,dt)
@@ -624,6 +626,15 @@ function M.launcherOpen(edit,chooseLayout,index,chooseRules,temporary)
   if chooseRules then openRules()
   elseif index then switchLayout(index,temporary)
   elseif chooseLayout then openLayouts() else show() end
+end
+
+function M.launcherUndoTransfer()
+  if combat() then return end
+  local value=store()
+  if not heldLayout(value) or not hold.previous then return end
+  shownIndex,hold.index,hold.previous=hold.previous,hold.previous,nil
+  if panel and panel:IsShown() then editActive=false; refresh() end
+  if holdPanel and holdPanel:IsShown() then updateHoldPanel() end
 end
 
 function M.launcherHoldOpen()

@@ -13,6 +13,7 @@ function M.recording() return MRFCharacter.fieldbook.record==true end
 local function command(msg)
   local arg=msg:lower():match("^%s*(.-)%s*$")
   if arg=="" or arg=="modules" then M.toggle(); return end
+  if arg=="launcher hold back" then M.launcherUndoTransfer(); return end
   if arg=="launcher hold" then M.launcherHoldOpen(); return end
   local launcherHold=arg:match("^launcher hold ([123])$")
   local launcherSlot=launcherHold or arg:match("^launcher ([123])$")
@@ -121,6 +122,8 @@ local function command(msg)
   if arg=="hud overlap" then M.auditOpen(5); return end
   if arg=="hud hidden" then M.auditOpen(6); return end
   if arg=="hud sets" then M.auditOpen(7); return end
+  local hudPreview=arg:match("^hud preview ([123])$")
+  if hudPreview then M.previewSavedHudSet(tonumber(hudPreview)); return end
   if arg=="hud favorite" or arg=="hud favorite edit" then
     M.previewFavoriteHudSet(arg=="hud favorite edit"); return
   end

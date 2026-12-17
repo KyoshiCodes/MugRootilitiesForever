@@ -1,12 +1,18 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.3.0 development package
+### 3.4.0 development package
+
+1. On a character with shared artwork and accent settings, verify both still apply. Set one surface to Class accent and the other to Faction or Profile. Check the outlines and reload. Change the accent for Both surfaces and verify it applies to both.
+2. Start a timed hold, transfer to another layout and undo it from the hold panel. Repeat with /mrf launcher hold back. Confirm each restores the previously held layout without extending the countdown. Try an expired hold and combat.
+3. Save two comparison sets, mark one favorite and preview the other with /mrf hud preview 2. Verify the set and outlines match and the favorite is preserved. Try an empty slot and a saved widget that is currently visible.
+
+### 3.3.0 live package
 
 1. On a character with 3.2.0 artwork, verify both surfaces retain it. In Appearance, select Field Dock and choose Class motifs. Select Launcher and choose Race & faction or Off. Check both surfaces and reload. Set Both surfaces to a single mode and verify both follow it. Check the layout at your preferred UI scale.
 2. With Auto on, hold a layout and right-click another saved number. Check the held selection and the original deadline. Try an unused slot and combat, then Shift-click a saved layout to start a new hold.
 3. With a favorite HUD set, Shift-right-click the Field Dock logo and verify its editor opens with no outlines. Right-click the logo again and verify the hidden members receive outlines. Check /mrf hud favorite edit and the empty-favorite state.
 
-### 3.2.0 live package
+### 3.2.0 package
 
 1. Open /mrf style on a Hunter and choose Class motifs. Confirm the Field Dock shows the equipped ranged weapon and ammo, then swap ammo and summon or dismiss a pet. Check the pin, XP and bag labels on a collapsed and expanded dock. Open the launcher and verify its artwork fits beside the title at small and large UI scales.
 2. Select Race & faction and compare a Horde and an Alliance character. Confirm the portrait, class symbol and faction badge. Try Class, Faction and Profile accents in the ElvUI and Classic MRF themes. Return artwork to Off and verify the status area expands. Confirm per-character settings and test at least one non-Hunter class.

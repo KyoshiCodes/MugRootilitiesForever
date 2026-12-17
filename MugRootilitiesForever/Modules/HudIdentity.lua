@@ -23,6 +23,10 @@ M.file("style",function()
   local attached={}
   local target="both"
   local overrides={dock="hudDockArt",launcher="hudLauncherArt"}
+  local accentOverrides={dock="hudDockAccent",launcher="hudLauncherAccent"}
+  local function accentFor(surface)
+    return prefs[accentOverrides[surface]] or prefs.hudAccent or "profile"
+  end
   local function modeFor(surface)
     return prefs[overrides[surface]] or prefs.hudArt or "off"
   end
@@ -62,21 +66,22 @@ M.file("style",function()
   function M.refreshHudIdentity()
     local _,class=R(UnitClass,"player")
     local faction=factions[R(UnitFactionGroup,"player")]
-    local color
-    if prefs.hudAccent=="class" then color=RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-    elseif prefs.hudAccent=="faction" and faction then
+    local colors={class=RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]}
+    if faction then
       local r,g,b=unpack(faction.color)
-      color={r=r,g=g,b=b}
+      colors.faction={r=r,g=g,b=b}
     end
     local cache={}
-    local active=prefs.hudAccent=="faction"
+    local active=false
     for _,surface in ipairs(attached) do
       local options=surface.options
-      local mode=modeFor(options.surface=="preview" and target or options.surface)
+      local surfaceID=options.surface=="preview" and target or options.surface
+      local mode,accent=modeFor(surfaceID),accentFor(surfaceID)
+      local color=colors[accent]
       local entries=cache[mode]
       if not entries then entries=identity(mode,class,faction); cache[mode]=entries end
       local count=math.min(options.slots,#entries)
-      active=active or count>0
+      active=active or count>0 or accent=="faction"
       for i=1,options.slots do
         local pair=surface.marks[i]
         if i<=count then
@@ -147,10 +152,11 @@ M.file("style",function()
     local names={both="Both surfaces",dock="Field Dock",launcher="Launcher"}
     local nextTarget={both="dock",dock="launcher",launcher="both"}
     local function repaint()
-      local mixed=target=="both" and (prefs.hudDockArt or prefs.hudLauncherArt)
-      targetButton:SetText(mixed and "Both (mixed)" or names[target])
-      for mode,mark in pairs(picks) do mark:SetShown(not mixed and modeFor(target)==mode) end
-      sourceButton:SetText("Accent: "..(sources[prefs.hudAccent] or "Profile"))
+      local mixedArt=target=="both" and (prefs.hudDockArt or prefs.hudLauncherArt)
+      local mixedAccent=target=="both" and (prefs.hudDockAccent or prefs.hudLauncherAccent)
+      targetButton:SetText((mixedArt or mixedAccent) and "Both (mixed)" or names[target])
+      for mode,mark in pairs(picks) do mark:SetShown(not mixedArt and modeFor(target)==mode) end
+      sourceButton:SetText("Accent: "..(mixedAccent and "Mixed" or sources[accentFor(target)] or "Profile"))
       M.refreshHudIdentity()
     end
     for i,mode in ipairs({"off","class","character"}) do
@@ -165,15 +171,18 @@ M.file("style",function()
     end
     local order={profile="class",class="faction",faction="profile"}
     sourceButton=M.btn(panel,405,271,183,"",function()
-      local source=order[prefs.hudAccent or "profile"] or "profile"
-      prefs.hudAccent=source~="profile" and source or nil
+      local source=order[accentFor(target)] or "profile"
+      if target=="both" then
+        prefs.hudAccent=source~="profile" and source or nil
+        prefs.hudDockAccent,prefs.hudLauncherAccent=nil,nil
+      else prefs[accentOverrides[target]]=source end
       repaint()
     end)
     targetButton=M.btn(panel,20,313,149,"",function()
       target=nextTarget[target]
       repaint()
     end)
-    M.flat(panel,179,320,280,"GameFontHighlightSmall"):SetText("Choose a surface, then select its artwork.")
+    M.flat(panel,179,320,280,"GameFontHighlightSmall"):SetText("Choose a surface, then set artwork or accent.")
     local line=panel:CreateTexture(nil,"ARTWORK")
     line:SetPoint("TOPRIGHT",-20,-344); line:SetSize(112,2)
     M.hudIdentityAttach(panel,{surface="preview",slots=3,x=-29,y=-329,right=true,line=line})

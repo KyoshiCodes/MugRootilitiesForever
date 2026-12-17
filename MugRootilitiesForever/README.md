@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.3.0 · WoW Forever · interface 16001**
+**3.4.0 · WoW Forever · interface 16001**
+
+### New in 3.4.0
+
+- In **/mrf style → HUD identity**, select Field Dock or Launcher to set its accent independently. Profile, Class and Faction are available for either surface. Choosing an accent with Both surfaces selected applies it to both.
+- Use **Undo transfer** in the hold panel or **/mrf launcher hold back** to return to the layout you held before the most recent transfer. The deadline stays in place.
+- Use **/mrf hud preview 1**, **2**, or **3** to open that comparison and outline its currently hidden widgets. Your favorite remains selected.
 
 ### New in 3.3.0
 

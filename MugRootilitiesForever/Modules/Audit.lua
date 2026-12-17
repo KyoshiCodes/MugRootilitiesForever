@@ -486,6 +486,16 @@ function M.auditOpen(tab,focusSet,startPreview)
   if set and startPreview then previewComparison(view,set) end
 end
 
+function M.previewSavedHudSet(index)
+  if M.read(InCombatLockdown) then return end
+  local set=comparisonSets()[index]
+  if set and set.members and #set.members>0 then M.auditOpen(7,index,true)
+  else
+    M.auditOpen(7)
+    M.say("Save widgets to comparison "..index.." to preview it.")
+  end
+end
+
 function M.previewFavoriteHudSet(manage)
   if M.read(InCombatLockdown) then return end
   local index=MRFCharacter.hudFavoriteComparison

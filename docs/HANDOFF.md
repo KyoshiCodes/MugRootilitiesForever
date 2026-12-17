@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-3.2.0 is live with a verified 3.1.0 backup. Keep 3.3.0 separate until requested.
+3.3.0 is live with a verified 3.2.0 backup. Keep 3.4.0 separate until requested.
+
+3.4.0 adds hudDockAccent and hudLauncherAccent overrides to Appearance. The old shared accent remains the fallback. The hold stores its previous layout during transfers so Undo transfer or /mrf launcher hold back can restore it while retaining the current deadline. /mrf hud preview 1 through 3 opens a saved comparison by slot and starts its preview. The favorite preference remains independent.
 
 3.3.0 adds optional hudDockArt and hudLauncherArt overrides to the existing appearance settings. Selecting Both surfaces applies a shared artwork mode and clears the overrides. Right-clicking a saved launcher number transfers an active hold. Shift-right-clicking the dock logo opens the favorite comparison set for editing. The same management view is available with /mrf hud favorite edit.
 

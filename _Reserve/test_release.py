@@ -6932,6 +6932,24 @@ MRFPanelLauncher:Hide()
 tap("Launcher")
 tap("Class motifs")
 assert(MRFCharacter.appearance.hudDockArt==nil and MRFCharacter.appearance.hudLauncherArt==nil)
+tap("Both surfaces")
+tap("Accent: Faction")
+assert(MRFCharacter.appearance.hudDockAccent=="profile" and not hasColor(.35,.66,1))
+tap("Field Dock")
+tap("Accent: Faction")
+tap("Accent: Profile")
+assert(MRFCharacter.appearance.hudLauncherAccent=="class")
+cmd("launcher")
+local launcherClass
+for _,f in ipairs(frames) do
+ local color=rawget(f,"rgba")
+ if f.parent==MRFPanelLauncher and color and color[1]==.62 and color[2]==.77 and color[3]==.31 then launcherClass=true end
+end
+assert(launcherClass and not hasColor(.62,.77,.31))
+MRFPanelLauncher:Hide()
+tap("Launcher")
+tap("Accent: Mixed")
+assert(not MRFCharacter.appearance.hudDockAccent and not MRFCharacter.appearance.hudLauncherAccent)
 """)
 
 identity320mage=boot("""
@@ -7001,3 +7019,46 @@ cmd("hud favorite")
 assert(MRFHiddenHUDPreview:IsShown())
 """)
 print("3.3.0 per-surface art, quick hold transfer and favorite management passed.")
+
+
+hud340=boot("""
+local now=50
+function GetTime() return now end
+function AdvanceTime(n) now=now+n end
+MRFCharacter={
+ launcher={active=1,auto=true,holdLength=1,layouts={
+  {name="One",slots={"home"}},{name="Two",slots={"radar"}},
+ }},
+ hudFavoriteComparison=1,
+ hudComparisonSets={
+  {name="Favorite fixture",members={{key="MRFTransitStrip",title="Departures"}}},
+  {name="Alternate fixture",members={{key="MRFPvPWarning",title="PvP warning"}}},
+ },
+ widgets={MRFTransitStrip={mode=5,size=110},MRFPvPWarning={mode=5,size=100}},
+}
+""")
+hud340.execute(ui7+"""
+local function visible(text)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==text then return true end
+ end
+end
+cmd("launcher hold 1");AdvanceTime(23);tap("2","RightButton")
+assert(visible("Two  >") and visible("0:37"))
+cmd("launcher hold back")
+assert(visible("One  >") and visible("0:37"))
+tap("2","RightButton")
+cmd("launcher hold")
+tap("Undo transfer")
+assert(visible("One  •  0:37"))
+tap("Back to launcher")
+cmd("launcher")
+cmd("hud preview 2")
+assert(visible("Alternate fixture") and MRFHiddenHUDPreview.label.text:find("PvP warning",1,true))
+assert(MRFCharacter.hudFavoriteComparison==1)
+cmd("hud preview 3")
+assert(not MRFHiddenHUDPreview:IsShown())
+cmd("hud favorite")
+assert(MRFHiddenHUDPreview.label.text:find("Departures",1,true))
+""")
+print("3.4.0 independent accents, hold transfer undo and direct set preview passed.")
