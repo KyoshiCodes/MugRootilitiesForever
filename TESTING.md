@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.4.0 development package
+### 3.5.0 development package
+
+1. Open /mrf consolidate. Compare enabled rows with the client add-on list, including load-on-demand components. Search a family, inspect versions and dependencies, and record a client check. Change one component's enable state and reload. Verify the previous check no longer applies.
+2. Open /mrf navigation. Set a map ID and coordinates, turn on the HUD, and choose MRF as your provider. Send a destination from World Atlas or a saved Fieldbook sighting. Verify direction, arrival, cross-zone guidance, persistence and cancellation. Retest the external provider setting and its ownership guard.
+3. Open /mrf price desk. Save a copper-per-unit estimate and check Economy, Workshop and the Auction view in Farm Routes. Capture tracked provider prices, then test with the provider disabled. Verify a manual estimate takes priority over older saved quotes, and capture cannot make an old quote appear fresh.
+4. Verify a known Forever Dungeon Journal item source and Mastercraft personal shopping goal using the updated local addons. Review the family migration gaps before changing activation. See [the 3.5 addon review](docs/ADDON-REVIEW-3.5.md).
+
+### 3.4.0 live package
 
 1. On a character with shared artwork and accent settings, verify both still apply. Set one surface to Class accent and the other to Faction or Profile. Check the outlines and reload. Change the accent for Both surfaces and verify it applies to both.
 2. Start a timed hold, transfer to another layout and undo it from the hold panel. Repeat with /mrf launcher hold back. Confirm each restores the previously held layout without extending the countdown. Try an expired hold and combat.
 3. Save two comparison sets, mark one favorite and preview the other with /mrf hud preview 2. Verify the set and outlines match and the favorite is preserved. Try an empty slot and a saved widget that is currently visible.
 
-### 3.3.0 live package
+### 3.3.0 package
 
 1. On a character with 3.2.0 artwork, verify both surfaces retain it. In Appearance, select Field Dock and choose Class motifs. Select Launcher and choose Race & faction or Off. Check both surfaces and reload. Set Both surfaces to a single mode and verify both follow it. Check the layout at your preferred UI scale.
 2. With Auto on, hold a layout and right-click another saved number. Check the held selection and the original deadline. Try an unused slot and combat, then Shift-click a saved layout to start a new hold.

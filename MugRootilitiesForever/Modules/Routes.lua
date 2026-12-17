@@ -4,7 +4,6 @@ M.file("meter",function()
   local view,selected,shopping
   function M.farms(sort,requested)
     local need,results,prices={},{},{}
-    local api=Auctionator and Auctionator.API and Auctionator.API.v1
     if sort==1 and requested then
       for id,n in pairs(requested) do if n>0 then need[id]=n end end
     elseif sort==1 and M.active.goals then
@@ -30,10 +29,10 @@ M.file("meter",function()
         local title=M.read(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "#"..id
         details[#details+1]=("%s    •    %d needed    •    ~%.1f min"):format(title,need[id],need[id]*s.elapsed/(60*n))
       end
-      if sort==5 and api then
+      if sort==5 then
         for _,item in pairs(s.items) do
           local id=item.id
-          if prices[id]==nil then prices[id]=M.read(api.GetAuctionPriceByItemID,"MRF",id) or 0 end
+          if prices[id]==nil then prices[id]=M.read(M.marketPrice,id) or 0 end
           if prices[id]>0 then
             quotes[id]=(quotes[id] or 0)+item.n
             market=market+item.n*prices[id]; pricesFound=pricesFound+item.n
@@ -78,7 +77,7 @@ M.file("meter",function()
       if #values>12 then values[13]="More items included in total" end
       local breakdown=#values>0 and table.concat(values,"\n",1,math.min(#values,13)) or nil
       for _,line in ipairs(selected.details) do
-        rows[#rows+1]={line,v.tab==1 and "Based on uncapped receipts per active minute. Estimates vary with luck." or "Hover for Auctionator prices. Excludes unknown prices and fees.",nil,breakdown}
+        rows[#rows+1]={line,v.tab==1 and "Based on uncapped receipts per active minute. Estimates vary with luck." or "Hover for the price breakdown. Excludes unknown prices and fees.",nil,breakdown}
       end
       for i,stop in ipairs(selected.stops) do
         local r=stop.r
@@ -99,10 +98,10 @@ M.file("meter",function()
     end
     if #rows==0 then
       rows[1]={"Record a farm in Session Meter","Save a run of at least a minute with enemies. Click to open the meter.",function() v.frame:Hide(); M.action("meter") end}
-      if v.tab==5 then rows[2]={"No priced loot","Requires Auctionator with cached prices for your recorded items."} end
+      if v.tab==5 then rows[2]={"No priced loot","Add item estimates in Price Desk or refresh the price provider."} end
       if v.tab==1 then rows[2]={"No confirmed matches","Track missing items in Fieldbook and record their single-source drops."} end
     end
-    if v.tab==5 then return rows,"Estimated auction gold per active hour","Current Auctionator prices. Unpriced items and fees excluded. Open a run to check coverage." end
+    if v.tab==5 then return rows,"Estimated auction gold per active hour","Current price estimates. Unpriced items and fees excluded. Open a run to check coverage." end
     if shopping and v.tab==1 then return rows,"Shopping list    •    Matching drops per active hour","Needs are fixed when opened. Reopen from Shopping after bag changes." end
     return rows,"Saved runs ranked by "..labels[v.tab].." per active hour",v.tab==1 and "Confirmed drops capped at current need per goal. Click a run for matching enemies." or "Whole-run rates include all activities. Net gold includes spending. Click to review stops."
   end

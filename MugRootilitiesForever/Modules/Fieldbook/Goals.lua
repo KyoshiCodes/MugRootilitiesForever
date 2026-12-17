@@ -123,6 +123,10 @@ local function shopping(add)
 end
 
 local function prices(id, need)
+  if M.marketPrice and need > 0 then
+    local estimate = M.marketPrice(id)
+    if estimate then return estimate * need end
+  end
   local api = Auctionator and Auctionator.API and Auctionator.API.v1
   if api and api.GetAuctionPriceByItemID and need > 0 then
     local ok, price = pcall(api.GetAuctionPriceByItemID, "Fieldbook", id)

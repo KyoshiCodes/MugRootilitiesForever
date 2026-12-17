@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.4.0 · WoW Forever · interface 16001**
+**3.5.0 · WoW Forever · interface 16001**
+
+### New in 3.5.0
+
+- **/mrf consolidate** groups the character's enabled and installed addons into families. Open a family to check MRF coverage, remaining features, versions, activation and required addons. A recorded client check follows the specific versions and activation state you tested.
+- **/mrf navigation** stores a local waypoint and offers a compact heading HUD. Select **Preferred provider: MRF** to send existing destination buttons to it. It uses map-relative headings in the destination zone and gives the target map and coordinates elsewhere.
+- **/mrf price desk** stores manual unit price estimates and shows retained price snapshots. MRF uses a current provider price when available, then a manual estimate. With the provider removed or disabled, the latest saved estimate is also available. Capture tracked prices while providers are available to keep a local history.
 
 ### New in 3.4.0
 

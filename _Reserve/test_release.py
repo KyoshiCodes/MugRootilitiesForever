@@ -740,7 +740,7 @@ db.saved={{farm="Vale",elapsed=600,net=10000,items={{id=5,n=3},{id=6,n=2}}},{far
 db.quotes={{values={[5]=20000}},{values={[5]=10000}}}
 local rows=M.profitRows(3,5)
 assert(#rows==1 and math.abs(rows[1][5]-11.4)<.001 and rows[1][2]:find("2 unpriced"))
-cmd("profit");tap("Live cache");tap("Latest saved");tap("Fee 5%")
+cmd("profit");tap("Current estimate");tap("Latest saved");tap("Fee 5%")
 cmd("feats");tap("Unlock alerts on");assert(MRFCharacter.featAlerts==false)
 cmd("discord")
 local fields={}
@@ -7062,3 +7062,65 @@ cmd("hud favorite")
 assert(MRFHiddenHUDPreview.label.text:find("Departures",1,true))
 """)
 print("3.4.0 independent accents, hold transfer undo and direct set preview passed.")
+
+
+consolidation350=boot("""
+enabled={Auctionator=true}
+C_AddOns={
+ GetNumAddOns=function() return 5 end,
+ GetAddOnInfo=function(i) return ({"TomTom","BigWigs_Core","Auctionator","UnknownFixture","Blizzard_System"})[i] end,
+ GetAddOnEnableState=function(id) return id=="TomTom" and 1 or 2 end,
+ GetAddOnMetadata=function() return rev or "1.0" end,
+ GetAddOnDependencies=function(id) if id=="BigWigs_Core" then return "BigWigs" end end,
+ IsAddOnLoaded=function(id) return enabled[id] end,
+}
+C_Map={
+ GetBestMapForUnit=function() return currentMap or 1411 end,
+ GetMapInfo=function(id) return {name="Map "..id} end,
+ GetPlayerMapPosition=function() return {GetXY=function() return .25,.25 end} end,
+}
+""")
+consolidation350.execute(ui7+"""
+local function visible(text,root)
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and rawget(f,"text")==text and (not root or f.parent==root) then return f end
+ end
+end
+local header="3 enabled families    •    4 installed families    •    4 folders"
+cmd("consolidate");assert(visible(header))
+tap("BigWigs");assert(visible("Remaining work") and visible("BigWigs_Core"))
+tap("Record client check");tap("Back to addon families");local checked=visible("Checked",MRFPanelConsolidation);checked.scripts.OnClick(checked)
+assert(visible("BigWigs"))
+rev="2.0";tap("Refresh");assert(visible("No matching addon families"))
+local installed=visible("All installed",MRFPanelConsolidation);installed.scripts.OnClick(installed);assert(visible("TomTom"))
+tap("TomTom");assert(visible("2.0    •    Disabled"))
+MRFPanelConsolidation:Hide()
+cmd("navigation");tap("Preferred provider: External");tap("Waypoint HUD off")
+assert(M.route(1411,.80,.25,"Test destination"))
+assert(MRFNativeWaypoint:IsShown() and visible("Test destination   •   E   •   55.0% map offset"))
+assert(not M.nativeWaypointSet(1411,2,.2,"bad"))
+assert(MRFCharacter.localNavigation.target.title=="Test destination")
+InCombatLockdown=function() return true end
+assert(M.route(1411,.9,.5,"blocked") and MRFCharacter.localNavigation.target.title=="Test destination")
+InCombatLockdown=function() return false end
+M.cancelRoute();assert(not MRFCharacter.localNavigation.target and not MRFNativeWaypoint:IsShown())
+cmd("price desk")
+local fields={}
+for _,f in ipairs(frames) do
+ if f.parent==MRFPanelPriceDesk and f.kind=="EditBox" then fields[#fields+1]=f end
+end
+fields[1]:SetText("1234");fields[2]:SetText("750")
+tap("Save price");assert(M.marketPrice(1234)==750)
+Auctionator={API={v1={GetAuctionPriceByItemID=function() return 800 end}}}
+assert(M.marketPrice(1234)==800)
+Auctionator=nil
+tap("Test","RightButton")
+assert(not M.marketPrice(1234))
+MRFCharacter.meter.quotes={{when="Fixture date",values={[1234]=600}}}
+assert(M.marketPrice(1234)==600)
+tap("Saved prices")
+assert(visible("1 retained item prices"))
+tap("Capture tracked prices")
+assert(#MRFCharacter.meter.quotes==1)
+""")
+print("3.5.0 consolidation status and version checks, provider-free navigation and price fallback passed.")

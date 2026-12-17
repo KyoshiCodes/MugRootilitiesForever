@@ -104,6 +104,9 @@ local function command(msg)
   if M.active.pack and arg=="bag priorities" then M.packOpen(7); return end
   if arg=="provider review" then M.updatesOpen(7); return end
   if arg=="updates" then M.updatesOpen(); return end
+  if arg=="consolidate" then M.consolidationOpen(); return end
+  if arg=="navigation" and M.active.travel then M.nativeNavigationOpen(); return end
+  if arg=="price desk" and M.active.meter then M.priceDeskOpen(); return end
   if (arg=="radar" or arg=="radar recent") and M.active.pvp then
     M.radarOpen(arg=="radar recent" and 3 or 1); return
   end

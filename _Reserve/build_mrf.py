@@ -16,7 +16,7 @@ toc = r"""## Interface: 16001
 ## Title: Mug Rootilities Forever (MRF)
 ## Notes: Type /mrf to choose your modules and open their tools.
 ## Author: Mug Rootilities project
-## Version: 3.4.0
+## Version: 3.5.0
 ## X-License: GPL-3.0-only
 ## X-Credits: Hunter Forever by Memarised. Data from ForeverDB.net (https://foreverdb.net). Recipe index from OneForAll by Smoergi.
 ## IconTexture: Interface\AddOns\MugRootilitiesForever\Media\MRF
@@ -31,6 +31,9 @@ Manager.lua
 Modules\Shared.lua
 Modules\Editor.lua
 Modules\Audit.lua
+Modules\ConsolidationData.lua
+Modules\Consolidation.lua
+Modules\NativeTools.lua
 Modules\Utilities.lua
 Modules\Companion.lua
 Modules\Travel.lua
@@ -161,6 +164,8 @@ for name, key in [('HunterForever','hunter'),('Fieldbook','goals')]:
             code = swap(code,'  if not (TomTom and TomTom.AddWaypoint) then return end\n  F.clearPin()', '''  F.clearPin()
   if M.route and M.route(v.map,v.x/1000,v.y/1000,F.name(id)) then return end
   if not (TomTom and TomTom.AddWaypoint) then return end''')
+        if key=='goals' and entry=='Goals.lua':
+            code = swap(code,'local function prices(id, need)','local function prices(id, need)\n  if M.marketPrice and need > 0 then\n    local estimate = M.marketPrice(id)\n    if estimate then return estimate * need end\n  end')
         if key=='goals' and entry=='Panel.lua':
             code=swap(code,'15,-13,234):SetText("Fieldbook")','12,-10,175):SetText(M.icon(M.logo,22).."Fieldbook")')
             code = swap(code,'CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")','M.control(parent)')

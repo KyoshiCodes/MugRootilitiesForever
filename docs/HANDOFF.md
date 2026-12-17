@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-3.3.0 is live with a verified 3.2.0 backup. Keep 3.4.0 separate until requested.
+3.4.0 is live with a verified 3.3.0 backup. Keep 3.5.0 separate until requested.
+
+3.5.0 adds the consolidation workbench, which reads installed metadata and current character activation and stores user-verified family signatures. The review inventories the enabled union across saved characters and records remaining functionality by dependency family. Native Navigation is an opt-in provider for MRF destination buttons. Price Desk records manual quotes and shows retained snapshots. Price fallback uses current provider and manual quotes. When the provider is absent, retained quotes are also available, and snapshot capture only uses current prices. See ADDON-REVIEW-3.5.md for migration scope and TESTING.md for client checks.
 
 3.4.0 adds hudDockAccent and hudLauncherAccent overrides to Appearance. The old shared accent remains the fallback. The hold stores its previous layout during transfers so Undo transfer or /mrf launcher hold back can restore it while retaining the current deadline. /mrf hud preview 1 through 3 opens a saved comparison by slot and starts its preview. The favorite preference remains independent.
 

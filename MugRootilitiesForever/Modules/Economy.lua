@@ -37,10 +37,23 @@ M.file("meter",function()
   end
   local function name(id) return R(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id end
   local function coin(c) return c and (R(GetCoinTextureString,c) or c.." copper") or "No quote" end
-  local function price(id)
+  local function priceProvider()
     local api=Auctionator and Auctionator.API and Auctionator.API.v1
-    local n=R(api and api.GetAuctionPriceByItemID,"MRF",id)
-    return type(n)=="number" and n>0 and n or nil
+    local read=api and api.GetAuctionPriceByItemID
+    if type(read)=="function" then return read end
+  end
+  local function currentPrice(id)
+    local n=R(priceProvider(),"MRF",id)
+    if type(n)=="number" and n>0 then return n end
+    return M.manualMarketPrice and M.manualMarketPrice(id)
+  end
+  local function price(id)
+    local live=currentPrice(id)
+    if live or priceProvider() then return live end
+    for _,snapshot in ipairs(db.quotes) do
+      local value=snapshot.values[id]
+      if value then return value end
+    end
   end
   M.marketPrice=price
   local function needs()
@@ -63,17 +76,17 @@ M.file("meter",function()
     for _,s in ipairs(db.saved) do for _,item in pairs(s.items) do add(item.id) end end
     local row={when=R(date,"%m/%d %H:%M") or "Snapshot",values={},n=0}
     for _,id in ipairs(ids) do
-      local p=price(id)
+      local p=currentPrice(id)
       if p then row.values[id]=p; row.n=row.n+1 end
     end
-    if row.n==0 then M.say("No Auctionator prices available for tracked goals or saved loot."); return end
+    if row.n==0 then M.say("No prices available for tracked goals or saved loot."); return end
     table.insert(db.quotes,1,row)
     if #db.quotes>20 then table.remove(db.quotes) end
     M.checkWatches(row.values)
     return row
   end
   local basis,cut=1,5
-  local labels={"Live cache","Latest saved","Median"}
+  local labels={"Current estimate","Latest saved","Median"}
   function M.profitRows(which,fee)
     local result,prices={},{}
     local function quote(id)
@@ -112,7 +125,7 @@ M.file("meter",function()
     return result
   end
   local function build(v)
-    local rows,top,foot={},"Economy","Prices use Auctionator's current cache. Capture saves up to 200 items per snapshot."
+    local rows,top,foot={},"Economy","Estimates use provider, manual or retained prices. Capture saves current provider and manual prices."
     v.capture:SetShown(v.tab<4); v.heat:SetShown(v.tab==4)
     v.basis:SetShown(v.tab==5); v.fee:SetShown(v.tab==5); v.routes:SetShown(v.tab~=5)
     if v.tab==5 then
@@ -138,7 +151,7 @@ M.file("meter",function()
         for _,q in ipairs(db.quotes) do
           if q.values[selected] then rows[#rows+1]={q.when,coin(q.values[selected]).." per unit"} end
         end
-        if #rows==1 then rows[2]={"No saved price yet","Capture a snapshot after refreshing Auctionator."} end
+        if #rows==1 then rows[2]={"No saved price yet","Capture a snapshot after refreshing market prices or adding manual estimates."} end
       else
         local seen={}
         for _,q in ipairs(db.quotes) do

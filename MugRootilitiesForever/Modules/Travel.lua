@@ -11,6 +11,10 @@ M.file("travel",function()
     end
   end
   function M.route(map,x,y,title)
+    if M.useNativeNavigation and M.useNativeNavigation() then
+      if M.read(InCombatLockdown) then M.say("Choose a destination after combat."); return true end
+      return M.nativeWaypointSet(map,x,y,title)
+    end
     local a=api()
     if not (a and a.Navigate) then return false end
     if InCombatLockdown and InCombatLockdown() then M.say("Choose a destination after combat."); return true end
@@ -25,6 +29,7 @@ M.file("travel",function()
     return false
   end
   function M.cancelRoute()
+    if M.clearNativeWaypoint and M.clearNativeWaypoint() then return end
     local a=api()
     if a and a.Cancel then pcall(a.Cancel,owner) end
   end
@@ -75,6 +80,7 @@ M.file("travel",function()
       M.btn(panel,208,198,170,"Stop MRF route",function() M.cancelRoute(); refresh() end)
       if M.active.transit then M.btn(panel,384,198,205,"Transit Board",function() panel:Hide(); M.action("transit") end) end
       M.btn(panel,18,234,185,"Itinerary",function() panel:Hide(); M.itineraryOpen() end)
+      M.btn(panel,208,234,170,"MRF Navigation",function() panel:Hide(); M.nativeNavigationOpen() end)
       M.label(panel,20,275,564,"Choose a sighting or hunter vendor to start a route. Existing journeys from other guides stay in place. Refresh after changing your guide.")
     end
     panel:Show(); refresh()
