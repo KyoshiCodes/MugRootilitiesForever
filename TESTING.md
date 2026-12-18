@@ -9,6 +9,8 @@
 
 On Kyoshi Ghosts, all four seasonal crests rendered in Appearance and the Field Dock. After correcting the texture draw order, switching from Halloween to Winter Veil retained the dark fill. The native launcher worked in ElvUI 16.04 with MerathilisUI 7.49. A temporary minimap slot opened Launcher on left-click and Modules on right-click. The slot was restored to Gold, the season to Auto and sound stayed Off.
 
+The live combat check passed on Kyoshi Ghosts against a Prairie Wolf Alpha in Mulgore. The Field Dock showed the Winter Veil crest before combat, changed to the regular Mug icon when combat started, and restored Winter Veil automatically afterward. XP, bags, and gear text stayed visible.
+
 ### 3.9.0 rollback package
 
 1. Open `/mrf consolidate overlap`, choose a feature and click a loaded provider. Check Decisions and reload. Open the saved row and right-click its owner to clear the selection. Verify the external settings screens still show the actual provider choices.
