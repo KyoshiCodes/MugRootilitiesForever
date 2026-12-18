@@ -11,6 +11,22 @@ function M.read(fn,...)
   return nil
 end
 do
+  local goldIcon="|TInterface\\MoneyFrame\\UI-GoldIcon:12:12|t"
+  local silverIcon="|TInterface\\MoneyFrame\\UI-SilverIcon:12:12|t"
+  local copperIcon="|TInterface\\MoneyFrame\\UI-CopperIcon:12:12|t"
+  function M.coinText(amount)
+    if type(amount)~="number" or (issecretvalue and issecretvalue(amount)) or amount~=amount or math.abs(amount)==math.huge then return end
+    local value=math.floor(math.abs(amount)+.5)
+    local gold=math.floor(value/10000)
+    local silver=math.floor(value/100)%100
+    local copper=value%100
+    local sign=amount<0 and value>0 and "-" or ""
+    if gold>0 then return ("%s%d%s %02d%s %02d%s"):format(sign,gold,goldIcon,silver,silverIcon,copper,copperIcon) end
+    if silver>0 then return ("%s%d%s %02d%s"):format(sign,silver,silverIcon,copper,copperIcon) end
+    return ("%s%d%s"):format(sign,copper,copperIcon)
+  end
+end
+do
   local function pattern(fmt)
     return "^"..fmt:gsub("%%[%d%$]*s","\001"):gsub("%%[%d%$]*d","\002")
       :gsub("([%(%)%.%+%-%*%?%[%]%^%$%%])","%%%1"):gsub("\001","(.+)"):gsub("\002","(%%d+)").."$"

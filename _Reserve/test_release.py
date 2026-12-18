@@ -5240,13 +5240,13 @@ M.goals.db.plan[2659]=3
 cmd("workshop");tap("Recipe check");tap("Scan recipes")
 tap("Bronze Bar")
 assert(visible("3 crafts") and visible("Required 3 → 6") and visible("Short 2 → 5"))
-assert(visible("Copper Bar") and visible("0.4000g → 1.0000g"))
+assert(visible("Copper Bar") and visible(M.coinText(4000).." → "..M.coinText(10000)))
 tap("Back to recipe results")
 assert(visible("1 differ") and visible("Tin Bar  1 → 2"))
 tap("Bronze Bar")
 counts[3576]=4
 fire("BAG_UPDATE_DELAYED")
-assert(visible("Short 0 → 2") and visible("0.0000g → 0.4000g"))
+assert(visible("Short 0 → 2") and visible(M.coinText(0).." → "..M.coinText(4000)))
 quotes[3576]=nil
 counts[2840]=nil
 fire("BAG_UPDATE_DELAYED")
@@ -7616,20 +7616,27 @@ end
 tap("All items"); tap("Keep"); tap("Auction"); tap("Vendor")
 assert(visible("Cloth") and not visible("Quest supply"))
 function GetInventoryItemID(unit,slot) assert(unit=="player" and slot==0);return 100 end
-tap("Review"); tap("All items")
+tap("Review"); tap("Queued"); tap("All items")
 assert(visible("Cloth") and visible("Quest supply") and not visible("Auction|r"))
 cmd("style")
 assert(MRFPanelStyle:IsShown() and not MRFPanelTradeDesk:IsShown())
 
 GetInventoryItemID=function() return 999 end
-C_CurrencyInfo={GetCoinTextureString=function(copper) return copper.."c" end}
+local function plainCoin(amount)
+ return (M.coinText(amount):gsub("|T.-|t",""))
+end
+assert(plainCoin(15997)=="1 59 97" and plainCoin(4507)=="45 07")
+assert(plainCoin(-10001)=="-1 00 01" and plainCoin(0)=="0" and M.coinText(nil)==nil)
+assert(M.coinText(15997):find("UI%-GoldIcon") and M.coinText(15997):find("UI%-SilverIcon") and M.coinText(15997):find("UI%-CopperIcon"))
+local lockedBag
 M.scanPack=function() return {items={[100]={
  id=100,name="Cloth",n=9,price=10,value=90,unbound=9,bindingUnknown=0,cached=true,
+ locked=lockedBag~=nil,
  locations={{bag=0,slot=2,count=4},{bag=1,slot=1,count=5}}
 }}} end
 M.containerSlotInfo=function(_,bag,slot)
  assert((bag==0 and slot==2) or (bag==1 and slot==1))
- return 100,bag==0 and 4 or 5,nil,nil,false,false,false
+ return 100,bag==0 and 4 or 5,nil,nil,lockedBag==bag,false,false
 end
 M.marketQuoteDetails=function() return 40,"Auctionator cache" end
 TSM_API={GetCustomPriceValue=function(key,item)
@@ -7661,21 +7668,33 @@ for _,f in ipairs(frames) do
  if f:IsVisible() and f.kind=="EditBox" and f.parent==MRFPanelTradeDesk then f:SetText("100") end
 end
 tap("Quote")
-assert(deposits==1 and visible("Vendor payout  40c") and visible("152c first sale") and visible("16c each"))
+assert(deposits==1 and visible("Vendor payout  "..M.coinText(40)) and visible(M.coinText(152).." first sale") and visible(M.coinText(16).." each"))
+tap("Queue item")
+assert(MRFCharacter.tradeDesk.sellQueue[100]=="Cloth")
 tap("Bag 0")
-assert(visible("Vendor payout  50c") and visible("190c first sale"))
+assert(visible("Vendor payout  "..M.coinText(50)) and visible(M.coinText(190).." first sale"))
 tap("Bag 1")
-assert(visible("Vendor payout  40c"))
+assert(visible("Vendor payout  "..M.coinText(40)))
 tap("TSM minimum buyout")
-assert(visible("247c first sale") and visible("227c after one expiry"))
+assert(visible(M.coinText(247).." first sale") and visible(M.coinText(227).." after one expiry"))
 tap("Short")
-assert(visible("207c after one expiry"))
+assert(visible(M.coinText(207).." after one expiry"))
 commodity=false
 tap("Quote")
-assert(visible("222c after one expiry"))
+assert(visible(M.coinText(222).." after one expiry"))
 local calls=deposits
 AuctionHouseFrame.IsShown=function() return false end
 tap("Quote")
 assert(deposits==calls and visible("Open the auction house for a client quote.") and visible("Unknown after one expiry"))
+lockedBag=0; tap("Quote")
+assert(visible("Bag 1 • slot 1") and not visible("No unlocked stack"))
+M.tradeDeskOpen(4); tap("Sell queue")
+assert(visible("Cloth ×9  •  Queued"))
+M.scanPack=function() return {items={}} end
+tap("Refresh")
+assert(visible("No longer carried"))
+function IsControlKeyDown() return true end
+tap("Cloth")
+assert(not MRFCharacter.tradeDesk.sellQueue[100] and visible("Sell queue is empty"))
 """)
-print("Recruiting, loot advice, and per-stack listing quotes with native deposits and TSM comparisons passed.")
+print("Recruiting, loot advice, per-stack quotes, denomination icons, and the persistent sell queue passed.")

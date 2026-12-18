@@ -36,7 +36,7 @@ M.file("meter",function()
     return rows
   end
   local function name(id) return R(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id end
-  local function coin(c) return c and (R(GetCoinTextureString,c) or c.." copper") or "No quote" end
+  local function coin(c) return M.coinText(c) or "No quote" end
   local function priceProvider()
     local api=Auctionator and Auctionator.API and Auctionator.API.v1
     local read=api and api.GetAuctionPriceByItemID

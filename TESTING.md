@@ -1,5 +1,11 @@
 # Test Mug Rootilities Forever (MRF)
 
+### 4.4.0 money display and sell queue
+
+1. Check the Trade Desk list, Shift-hover details, Listing Quote and ledger. A value of 15997 copper should render as 1 gold, 59 silver and 97 copper. A value of 4507 should show 45 silver and 07 copper. Verify zero and a negative ledger balance.
+2. Queue a carried item from the Items tab and another from Listing Quote. Open **Auction → Sell queue**, reload, and find both items. Move one out of the bags and refresh. Its entry should remain and show that it is no longer carried. Ctrl-click to remove it.
+3. Check that quest items and equipped ammo still show Keep. In Price Desk and the ledger, existing copper entries should keep their values.
+
 ### 4.3.0 listing quotes
 
 1. Open `/mrf trade quote` or Shift-click an item in Trade Desk. Pick an item with two carried stacks, click the stack row, and compare its bag coordinates, quantity and vendor payout with the actual stack.

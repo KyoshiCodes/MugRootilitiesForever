@@ -2,6 +2,10 @@
 
 ## Checkpoint
 
+4.4.0 formats trade-related amounts through `M.coinText` using native coin textures. Stored and typed values remain whole copper. The Trade Desk sell queue is stored under `MRFCharacter.tradeDesk.sellQueue` and records only item IDs and names. It uses live bag and quote data when you open it. See [the 4.4 review](ADDON-REVIEW-4.4.md).
+
+4.3.0 is installed with a verified 4.2.0 rollback at `D:/AddOns/_Reserve/LiveBackup-4.2.0`. The Thunder Bluff auction house reported a service closure during the live trial. See [the client observations](ADDON-REVIEW-4.4.md#thunder-bluff-client-check).
+
 4.3.0 adds **Listing quote** under Trade Desk. Shift-click a carried item or run `/mrf trade quote`. It rechecks the chosen bag slot before reading the optional TSM price API and the client's deposit calculator. Stack, duration and selected price source are session choices. See [the trade review](ADDON-REVIEW-4.3.md) for expected values and remaining provider gaps.
 
 4.2.0 is installed with a verified 4.1.0 rollback at `D:/AddOns/_Reserve/LiveBackup-4.1.0`. Fallback passed a real bag hover with Mastercraft's verdict on and temporarily off. The targeting test showed that the client accepted the full-name command when manually entered. 4.3.0 displays it for copying. A willing-player invite and the new listing quote sell-pane comparison are pending. See [the live checks](../TESTING.md#420-loot-advice).

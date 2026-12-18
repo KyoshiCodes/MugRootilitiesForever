@@ -4,6 +4,7 @@ M.file("trade",function()
   local db=MRFCharacter.tradeDesk or {}
   MRFCharacter.tradeDesk=db
   db.ledger=db.ledger or {}
+  db.sellQueue=db.sellQueue or {}
   local view,inventory,hooked,rules
   local saved=db.ledger
   local order={Keep=1,Auction=2,Review=3,Vendor=4}
@@ -30,10 +31,16 @@ M.file("trade",function()
     return true
   end
   local function coin(copper)
-    if copper==nil then return "Unknown" end
-    if copper<0 then return "-"..coin(-copper) end
-    local formatCoin=C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString
-    return R(formatCoin,copper) or copper.."c"
+    return M.coinText(copper) or "Unknown"
+  end
+  local queue=db.sellQueue
+  local function toggleQueue(entry)
+    local id=entry.id
+    if queue[id] then queue[id]=nil;return end
+    local count=0
+    for _ in pairs(queue) do count=count+1 end
+    if count>=150 then M.say("Remove an item from the sell queue before adding another.");return end
+    queue[id]=entry.name
   end
   local function saleNet(unitPrice,count)
     return math.floor(unitPrice*count*95/100)
@@ -82,18 +89,39 @@ M.file("trade",function()
     local rows={}
     for _,item in ipairs(items) do
       local e,kind=item.entry,item.category
-      if not view.filter or view.filter==kind then
+      if not view.filter or view.filter==kind or (view.filter=="Queued" and queue[e.id]) then
         local tag="|c"..colors[kind]..kind.."|r"
         local summary=tag.."   •   Vendor "..coin(e.cached and e.value or nil).."   •   Auction "..coin(item.auction)
-        rows[#rows+1]={M.icon(e.icon)..e.name.." ×"..e.n,summary,function(mouse)
+        rows[#rows+1]={M.icon(e.icon)..e.name.." ×"..e.n..(queue[e.id] and "  •  Queued" or ""),summary,function(mouse)
           if mouse=="RightButton" then M.togglePackKeep(e.id);return end
+          if R(IsControlKeyDown) then
+            if kind~="Keep" or queue[e.id] then toggleQueue(e)
+            else M.say("This item is marked Keep.") end
+            return
+          end
           if R(IsShiftKeyDown) then view.showQuote(e.id);return end
           if M.active.home then view.frame:Hide();M.itemLocationSearch(tostring(e.id)) end
         end,item.reason.."\n"..summary.."\n"..(item.source or "No auction quote")..
-          (item.when and (" • "..item.when) or "").."\nShift-click for a listing quote. Right-click to toggle Bag Desk keep.",link=e.link}
+          (item.when and (" • "..item.when) or "").."\nShift-click for a listing quote. Ctrl-click to change the sell queue. Right-click to toggle Keep.",link=e.link}
       end
     end
-    if #rows==0 then rows[1]={"No matching items","Change the recommendation filter to see other items."} end
+    if view.filter=="Queued" then
+      local missing={}
+      for id,name in pairs(queue) do
+        if not inventory.items[id] then missing[#missing+1]={id=id,name=name} end
+      end
+      table.sort(missing,function(a,b) return a.name<b.name end)
+      for _,item in ipairs(missing) do
+        local id=item.id
+        rows[#rows+1]={item.name.."  •  Queued","No longer carried. Ctrl-click to remove.",function()
+          if R(IsControlKeyDown) then queue[id]=nil end
+        end}
+      end
+    end
+    if #rows==0 then
+      rows[1]=view.filter=="Queued" and {"Sell queue is empty","Ctrl-click an item in the Items list to add it."}
+        or {"No matching items","Change the recommendation filter to see other items."}
+    end
     return rows,#items
   end
 
@@ -125,6 +153,9 @@ M.file("trade",function()
   local function quoteRows(v)
     local title="Listing quote"
     local footer="Click a price source to model a sale with a 5% cut."
+    v.quoteCandidate=nil
+    v.queueButton:SetEnabled(false)
+    v.queueButton:SetText("Queue item")
     if not v.quoteID then
       return {{"Choose a carried item","Enter an item ID or link here, or Shift-click the item on the Items tab."}},title,footer
     end
@@ -133,8 +164,13 @@ M.file("trade",function()
     if not entry then return {{"Item is no longer carried","Choose an item from your bags."}},title,footer end
     title=M.icon(entry.icon)..entry.name
     local category,reason=recommendation(entry,plans())
+    if category~="Keep" or queue[entry.id] then
+      v.quoteCandidate=entry
+      v.queueButton:SetEnabled(true)
+      v.queueButton:SetText(queue[entry.id] and "Remove" or "Queue item")
+    end
     if category=="Keep" then return {{"Keep",reason}},title,footer end
-    if not entry.cached or entry.locked or entry.unbound==0 or entry.bindingUnknown>0 then
+    if not entry.cached or entry.unbound==0 then
       return {{"Stack unavailable","Wait for item data or choose an unlocked, verified tradable item."}},title,footer
     end
     local stacks={}
@@ -144,7 +180,9 @@ M.file("trade",function()
         stacks[#stacks+1]={location=location,noValue=noValue}
       end
     end
-    if #stacks==0 then return {{"Stack changed","Refresh or choose another item."}},title,footer end
+    if #stacks==0 then
+      return {{"No unlocked stack","Remove the item from the auction sell slot or choose another tradable stack."}},title,footer
+    end
     local index=1
     for i,choice in ipairs(stacks) do
       local loc=choice.location
@@ -213,7 +251,7 @@ M.file("trade",function()
     if v.tab==quoteTab then return quoteRows(v) end
     if recommend then
       local rows,count=itemRows()
-      return rows,count.." carried items reviewed","Hover for prices. Shift-click for a listing quote. Click to locate."
+      return rows,count.." carried items reviewed","Shift-click for a quote. Ctrl-click to queue. Click to locate."
     end
     if ledger then
       local rows,total=ledgerRows()
@@ -229,6 +267,9 @@ M.file("trade",function()
       return {
         {"Exact item search","Enter an item ID, link, or exact name, then click Search AH."},
         {"Listing quote","Compare one carried stack against the vendor and AH providers.",function() v.select(quoteTab) end},
+        {"Sell queue","Review the items you marked for a later sale.",function()
+          v.filter="Queued";v.filterButton:SetText("Queued");v.select(1)
+        end},
         {"Shopping and shortages","Use the active itinerary to review outstanding purchases.",open(M.tripShoppingOpen)},
         {"Price Desk","Save fallback estimates for use away from the auction house.",open(M.priceDeskOpen)},
         {"Provider overlap","Review duplicate price and merchant settings before changing owners.",open(M.overlapOpen)},
@@ -343,7 +384,7 @@ M.file("trade",function()
     if not view then
       view=M.sheet("TradeDesk","MRF   /   Mug Trade Desk",{"Items","Craft & Trade","Ledger","Auction","Utilities","Providers","Listing quote"},build,true)
       local frame=view.frame
-      local filters={All="Keep",Keep="Auction",Auction="Vendor",Vendor="Review",Review="All"}
+      local filters={All="Keep",Keep="Auction",Auction="Vendor",Vendor="Review",Review="Queued",Queued="All"}
       view.filterButton=M.btn(frame,274,489,99,"All items",function()
         local nextFilter=filters[view.filter or "All"]
         view.filter=nextFilter~="All" and nextFilter or nil
@@ -385,7 +426,7 @@ M.file("trade",function()
         if ok then view.frame:Hide() else M.say("The auction search could not open. Check the Auctionator shopping tab.") end
       end)
       view.auctionControls={query,search}
-      local item=M.entry(frame,275,489,118,120)
+      local item=M.entry(frame,275,489,100,120)
       function view.showQuote(id)
         if view.quoteID~=id then view.quoteSource,view.quoteBag,view.quoteSlot=nil,nil,nil end
         view.quoteID=id
@@ -393,18 +434,22 @@ M.file("trade",function()
         item:ClearFocus()
         view.select(quoteTab)
       end
-      local check=M.btn(frame,400,489,64,"Quote",function()
+      local check=M.btn(frame,381,489,53,"Quote",function()
         local id=M.itemInputID(item:GetText())
         if not id then M.say("Enter a carried item ID or link.");return end
         view.showQuote(id)
       end)
       local switchDuration
-      switchDuration=M.btn(frame,471,489,121,durations[duration],function()
+      switchDuration=M.btn(frame,440,489,73,durations[duration],function()
         duration=duration%#durations+1
         switchDuration:SetText(durations[duration])
         view.refresh()
       end)
-      view.quoteControls={item,check,switchDuration}
+      view.queueButton=M.btn(frame,519,489,73,"Queue item",function()
+        local candidate=view.quoteCandidate
+        if candidate then toggleQueue(candidate);view.refresh() end
+      end)
+      view.quoteControls={item,check,switchDuration,view.queueButton}
     end
     view.open(tab)
   end

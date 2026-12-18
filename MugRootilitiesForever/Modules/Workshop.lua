@@ -6,8 +6,7 @@ M.file("meter",function()
   local R=M.read
   local function plan() return M.active.recipes and M.goals.db.plan or {} end
   local function price(n)
-    if n==nil then return "Unknown" end
-    return ("%.4fg"):format(n/10000)
+    return M.coinText(n) or "Unknown"
   end
   local function name(id)
     return M.read(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id

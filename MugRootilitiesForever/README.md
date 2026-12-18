@@ -1,8 +1,13 @@
 # Mug Rootilities Forever (MRF)
 
-**4.3.0 · WoW Forever · interface 16001**
+**4.4.0 · WoW Forever · interface 16001**
 
-### New in 4.3.0
+### New in 4.4.0
+
+- Trade Desk recommendations, bag advice, listing quotes, and the ledger show exact amounts using WoW’s gold, silver, and copper icons. Price Desk, Workshop and Economy use the same display.
+- Ctrl-click an item in Trade Desk or use **Queue item** in Listing Quote. Open **Auction → Sell queue** to review those items and price their current stacks. The queue is saved per character and retains items that leave your bags.
+
+### 4.3.0
 
 - Open **Listing quote** in the Mug Trade Desk, run **/mrf trade quote**, or Shift-click a carried item in the Items tab. Choose a stack and compare vendor payout, the MRF estimate, TSM minimum buyout, and TSM market value.
 - At an open auction house, choose a duration to see the game's deposit quote. The worksheet shows proceeds on the first sale, proceeds after one expiry, and the price per item needed to match a vendor sale after that expiry.

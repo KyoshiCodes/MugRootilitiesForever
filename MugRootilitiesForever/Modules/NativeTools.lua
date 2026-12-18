@@ -201,7 +201,7 @@ M.file("meter",function()
               if not seen[id] then
                 seen[id]=true
                 local name=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id
-                rows[#rows+1]={name,(R(GetCoinTextureString,copper) or copper.." copper").." each   •   "..snapshot.when}
+                rows[#rows+1]={name,M.coinText(copper).." each   •   "..snapshot.when}
               end
             end
           end
@@ -217,7 +217,7 @@ M.file("meter",function()
         for _,id in ipairs(ids) do
           local value=prices[id]
           local name=R(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id
-          rows[#rows+1]={name,(R(GetCoinTextureString,value.copper) or value.copper.." copper").." each   •   "..value.when,function(mouse)
+          rows[#rows+1]={name,M.coinText(value.copper).." each   •   "..value.when,function(mouse)
             if R(InCombatLockdown) then return end
             if mouse=="RightButton" then prices[id]=nil; if selected==id then selected=nil;v.item:SetText("");v.copper:SetText("") end
             else selected=id;v.item:SetText(tostring(id));v.copper:SetText(tostring(value.copper)) end

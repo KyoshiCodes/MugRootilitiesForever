@@ -8,9 +8,7 @@ M.file("meter",function()
     return M.read(C_Item and C_Item.GetItemInfo or GetItemInfo,id) or "Item #"..id
   end
   local function money(n)
-    if not n then return "No price" end
-    local c=math.floor(math.abs(n)+.5)
-    return (n<0 and "-" or "")..(M.read(GetCoinTextureString,c) or c.."c")
+    return M.coinText(n) or "No price"
   end
   local function plan()
     return M.active.recipes and M.goals.db and M.goals.db.plan or {}
