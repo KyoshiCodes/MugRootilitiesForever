@@ -1,13 +1,13 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.9.0 development package
+### 3.9.0 live package
 
 1. Open `/mrf consolidate overlap`, choose a feature and click a loaded provider. Check Decisions and reload. Open the saved row and right-click its owner to clear the selection. Verify the external settings screens still show the actual provider choices.
 2. Set an Activity label, take an initial sample and save it as baseline. Repeat a defined workload and sample again. Check the absolute CPU and memory change order and hover a row for both values. Reload and compare again. Sample in another zone or with another activity label and check the context warning. Confirm older 3.8.0 baselines still display.
 3. Open `/mrf style` and use the Menu sound selector. Preview Click and Bag, open the Launcher, and then close it. Set Off and check silent behavior. Confirm existing PvP alert preferences and both UI themes in the client.
 4. See [live overlap results](docs/ADDON-REVIEW-3.9.md) for proven tooltip coverage and remaining merchant checks. Use [the visual polish brief](docs/UI-POLISH-BRIEF.md) as the reference for design review.
 
-### 3.8.0 live package
+### 3.8.0 rollback package
 
 1. Open `/mrf consolidate overlap`. Search Auctionator, repair, and route, and compare each provider's state with its own settings. Review a case with one provider loaded but no supported setting, then a known disabled flag. Shift-only MRF prices should appear as conditional.
 2. Hover a partial stack with **MRF prices** set to Hover, Shift, and Off. Verify that Shift only shows MRF’s pricing when held, and that the client and other addons still show their own price lines. Verify the setting stays selected after reload. Check the cheapest-slot cue and `/bvp restack` separately.
