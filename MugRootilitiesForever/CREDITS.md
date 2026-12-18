@@ -74,3 +74,9 @@ Outputs.lua maps 2,021 spell IDs to output item IDs from Smoergi's OneForAll 6.1
 
 The [WoW Forever community discussion](https://www.reddit.com/r/wowforever/comments/1xjj541/top_10_addons/) highlights quest, auction and map conveniences. [WowUp’s downloaded addons](https://wowup.io/addons) includes Better Vendor Price. The [Leatrix Plus listing](https://www.curseforge.com/wow/addons/leatrix-plus) describes a popular modular toolkit and lists All Rights Reserved. Its code is not part of MRF. These are discovery signals across different audiences, not a ranking of Forever-only users.
 
+## 4.0 seasonal Mug crests
+
+MRF’s seasonal tankards are original fantasy artwork generated for this project with OpenAI’s built-in image tool. The brief used a transparent four-quadrant sprite sheet with an amber pumpkin tankard, a snow-capped pine tankard, a painted Easter egg tankard with rabbit ears, and a copper Midsummer bonfire tankard. Each crest was exported as a transparent 128×128 TGA for the WoW client.
+
+The game assets are `Media/Seasons/halloween.tga`, `winter.tga`, `spring.tga`, and `summer.tga`. The source sprite sheet is saved locally at D:/AddOns/_Reserve/Gemini-4.0/Seasonal-Mug-Art.png.
+

@@ -102,7 +102,7 @@ M.file("style",function()
           if rendered then pair.texture:SetTexCoord(0,1,0,1)
           else
             pair.texture:SetTexture(art.texture)
-            pair.texture:SetTexCoord(.07,.93,.07,.93)
+            pair.texture:SetTexCoord(.08,.92,.08,.92)
           end
           pair.edge:Show(); pair.texture:Show()
         elseif pair then
@@ -145,8 +145,9 @@ M.file("style",function()
     return table.concat(parts,"   •   ")
   end
 
-  function M.hudIdentityOptions(panel)
-    M.flat(panel,20,244,564,"GameFontNormal"):SetText("HUD identity   •   Field Dock and Launcher")
+  function M.hudIdentityOptions(panel,baseY)
+    local dy=(baseY or 244)-244
+    M.flat(panel,20,244+dy,564,"GameFontNormal"):SetText("HUD identity   •   Field Dock and Launcher")
     local picks={}
     local sourceButton,targetButton
     local names={both="Both surfaces",dock="Field Dock",launcher="Launcher"}
@@ -160,7 +161,7 @@ M.file("style",function()
       M.refreshHudIdentity()
     end
     for i,mode in ipairs({"off","class","character"}) do
-      local button=M.btn(panel,20+(i-1)*126,271,119,modes[mode],function()
+      local button=M.btn(panel,20+(i-1)*126,271+dy,119,modes[mode],function()
         if target=="both" then
           prefs.hudArt=mode~="off" and mode or nil
           prefs.hudDockArt,prefs.hudLauncherArt=nil,nil
@@ -170,7 +171,7 @@ M.file("style",function()
       picks[mode]=M.selection(button)
     end
     local order={profile="class",class="faction",faction="profile"}
-    sourceButton=M.btn(panel,405,271,183,"",function()
+    sourceButton=M.btn(panel,405,271+dy,183,"",function()
       local source=order[accentFor(target)] or "profile"
       if target=="both" then
         prefs.hudAccent=source~="profile" and source or nil
@@ -178,14 +179,14 @@ M.file("style",function()
       else prefs[accentOverrides[target]]=source end
       repaint()
     end)
-    targetButton=M.btn(panel,20,313,149,"",function()
+    targetButton=M.btn(panel,20,313+dy,149,"",function()
       target=nextTarget[target]
       repaint()
     end)
-    M.flat(panel,179,320,280,"GameFontHighlightSmall"):SetText("Choose a surface, then set artwork or accent.")
+    M.flat(panel,179,320+dy,280,"GameFontHighlightSmall"):SetText("Choose a surface, then set artwork or accent.")
     local line=panel:CreateTexture(nil,"ARTWORK")
-    line:SetPoint("TOPRIGHT",-20,-344); line:SetSize(112,2)
-    M.hudIdentityAttach(panel,{surface="preview",slots=3,x=-29,y=-329,right=true,line=line})
+    line:SetPoint("TOPRIGHT",-20,-(344+dy)); line:SetSize(112,2)
+    M.hudIdentityAttach(panel,{surface="preview",slots=3,x=-29,y=-(329+dy),right=true,line=line})
     repaint()
   end
 end)

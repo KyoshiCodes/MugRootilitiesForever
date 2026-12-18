@@ -9,12 +9,42 @@ function M.slash(key,arg,name)
   if not ok then M.say(name.." could not open: "..tostring(err)) end
   return ok
 end
-local windows,fonts,fills,surfaces={},{},{},{}
+local windows,fonts,fills,surfaces,flourishes={},{},{},{},{}
+M.flourishes=flourishes
 local defaultChrome={
-  frame={.054,.068,.077,.98}, header={.083,.112,.127,.98}, control={.105,.137,.151,.98},
-  row={.075,.098,.111,.95}, edge={.022,.031,.037,1}, divider={.20,.28,.31,.7},
-  hover={.38,.69,.74,.24},
+  frame={.078,.090,.110,.92}, header={.098,.114,.141,.96}, control={.110,.125,.157,.96},
+  row={.094,.110,.137,.94}, edge={.612,.455,.267,1}, divider={.180,.208,.259,.85},
+  hover={.431,.776,.902,.22},
 }
+M.semantic={
+  danger={r=.878,g=.310,b=.310,hex="ffe04f4f",prefix="[!] "},
+  warning={r=.902,g=.635,b=.235,hex="ffe6a23c",prefix="/!\\ "},
+  selected={r=.431,g=.776,b=.902,hex="ff6ec6e6",prefix="> "},
+  disabled={r=.416,g=.451,b=.510,hex="ff6a7382",prefix="[LOCKED] "},
+  success={r=.298,g=.686,b=.478,hex="ff4caf7a",prefix="[OK] "},
+}
+function M.registerFlourish(tex)
+  flourishes[tex]=true
+  if M.refreshFlourishes then M.refreshFlourishes() end
+  return tex
+end
+function M.skinNativeIcon(parent,texture,size,layer)
+  size=size or 24
+  local f=CreateFrame("Frame",nil,parent)
+  f:SetSize(size,size)
+  local border=M.chrome(f,"edge",layer or "BORDER")
+  border:SetAllPoints()
+  local icon=f:CreateTexture(nil,"ARTWORK")
+  icon:SetPoint("TOPLEFT",1,-1); icon:SetPoint("BOTTOMRIGHT",-1,1)
+  icon:SetTexCoord(.08,.92,.08,.92)
+  icon:SetTexture(texture or 134400)
+  local pip=M.registerFlourish(f:CreateTexture(nil,"OVERLAY"))
+  pip:SetSize(5,5); pip:SetPoint("TOPRIGHT",-1,-1)
+  return {
+    frame=f,border=border,icon=icon,pip=pip,
+    setTexture=function(tex) icon:SetTexture(tex or 134400) end,
+  }
+end
 local function paintChrome(t,role)
   local r,g,b,a
   if M.chromeColor then r,g,b,a=M.chromeColor(role) end
@@ -54,6 +84,7 @@ function M.restyle()
   for f,style in pairs(fonts) do M.font(f,style) end
   for t,rgba in pairs(fills) do M.tint(t,unpack(rgba)) end
   for t,role in pairs(surfaces) do paintChrome(t,role) end
+  if M.refreshFlourishes then M.refreshFlourishes(flourishes) end
   if M.refreshHudIdentity then M.refreshHudIdentity() end
 end
 function M.label(f,x,y,w,value,style)
@@ -116,18 +147,27 @@ function M.panel(id,title,h)
   f:SetScript("OnDragStart",f.StartMoving)
   f:SetScript("OnDragStop",f.StopMovingOrSizing)
   M.styleFrame(f)
-  local bg=M.chrome(f,"frame")
-  bg:SetAllPoints()
+  local edge=M.chrome(f,"edge","BACKGROUND")
+  edge:SetAllPoints()
+  local bg=M.chrome(f,"frame","BACKGROUND")
+  bg:SetPoint("TOPLEFT",1,-1); bg:SetPoint("BOTTOMRIGHT",-1,1)
   local header=M.chrome(f,"header","BORDER")
-  header:SetPoint("TOPLEFT"); header:SetPoint("TOPRIGHT"); header:SetHeight(47)
+  header:SetPoint("TOPLEFT",1,-1); header:SetPoint("TOPRIGHT",-1,-1); header:SetHeight(47)
   local divider=M.chrome(f,"divider","ARTWORK")
   divider:SetPoint("TOPLEFT",12,-47); divider:SetPoint("TOPRIGHT",-12,-47); divider:SetHeight(1)
   local strip=f:CreateTexture(nil,"ARTWORK")
-  strip:SetPoint("TOPLEFT")
-  strip:SetSize(610,2)
-  M.paint(strip,.86,.57,.27,1)
+  strip:SetPoint("TOPLEFT",1,-1)
+  strip:SetSize(608,2)
+  M.paint(strip,.851,.510,.169,1)
+  local flTR=M.registerFlourish(f:CreateTexture(nil,"OVERLAY"))
+  flTR:SetSize(12,2); flTR:SetPoint("TOPRIGHT",-34,-3)
+  local flBL=M.registerFlourish(f:CreateTexture(nil,"OVERLAY"))
+  flBL:SetSize(12,2); flBL:SetPoint("BOTTOMLEFT",4,3)
   local logo=f:CreateTexture(nil,"OVERLAY")
   logo:SetTexture(M.logo); logo:SetPoint("TOPLEFT",13,-7); logo:SetSize(28,38)
+  if id=="Launcher" and M.attachSeasonArt then
+    M.attachSeasonArt(logo,33,M.logo,28,38)
+  end
   M.label(f,49,19,414,title,"GameFontNormalLarge")
   local close=M.control(f)
   close:SetSize(26,26); close:SetText("X")
@@ -139,7 +179,7 @@ function M.panel(id,title,h)
 end
 
 function M.check()
-  M.say("3.9.0  •  module check")
+  M.say("4.0.0  •  module check")
   if M.loaded("HunterForever") then
     M.say("Standalone HunterForever owns /hf. Disable it and reload for the MRF bar.")
   elseif M.active.bar and M.hunter.fieldBar then

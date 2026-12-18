@@ -98,7 +98,7 @@ end
 
 local function paintHold(value)
   local held=heldLayout(value)
-  autoButton:SetText(held and "Auto: Held" or value.auto and "Auto: On" or "Auto: Off")
+  autoButton:SetText(held and "|cffe6a23cAuto: Held|r" or value.auto and "Auto: On" or "Auto: Off")
   holdLabel:SetText(held and remainingHold() or "")
 end
 
@@ -169,7 +169,7 @@ local function refresh()
     card.title:SetTextColor(1,1,1,(active or editActive) and 1 or .55)
     card.title:ClearAllPoints()
     card.title:SetPoint("TOPLEFT",49,compact and -12 or -8)
-    card.note:SetText(tool and (active and tool.note or reason(tool)) or "")
+    card.note:SetText(tool and (active and tool.note or ("[LOCKED] "..reason(tool))) or "")
     card.note:SetShown(not compact)
   end
   panel:SetHeight(59+step*4+37)
@@ -570,9 +570,11 @@ local function build()
   for i=1,#defaults do
     local button=M.control(panel,"row")
     button:SetWidth(282)
+    local iconBorder=M.chrome(button,"edge","BORDER")
+    iconBorder:SetSize(27,27); iconBorder:SetPoint("LEFT",11,0)
     local image=button:CreateTexture(nil,"ARTWORK")
-    image:SetSize(25,25); image:SetPoint("LEFT",12,0)
-    image:SetTexCoord(.07,.93,.07,.93)
+    image:SetSize(25,25); image:SetPoint("CENTER",iconBorder)
+    image:SetTexCoord(.08,.92,.08,.92)
     buttons[i]={button=button,icon=image,title=M.flat(button,49,8,222),
       note=M.flat(button,49,29,222,"GameFontHighlightSmall")}
     button:SetScript("OnEnter",function(self)

@@ -7,26 +7,55 @@ M.file("alerts",function()
   if db.attackerAge==nil then db.attackerAge=true end
   if db.attackerCasts==nil then db.attackerCasts=true end
   local strip=M.strip("MRFSupplyWarning",db,350,32,0,264)
+  local sevBar=strip:CreateTexture(nil,"OVERLAY")
+  sevBar:SetPoint("TOPLEFT",1,-1); sevBar:SetPoint("BOTTOMLEFT",1,1); sevBar:SetWidth(2)
   local label=M.flat(strip,9,9,332,"GameFontNormal")
-  local snooze,preview=0,0
+  local snooze,preview,wasCrit=0,0,false
   function M.supplyWarnings()
     local lines={}
+    local crit=false
     local free,low=R(M.supplies)
-    if db.bags>=0 and C_Container and C_Container.GetContainerNumFreeSlots and free and free<=db.bags then lines[#lines+1]=free.." slots free" end
-    if low and low<=db.repair then lines[#lines+1]="Repair "..low.."%" end
+    if db.bags>=0 and C_Container and C_Container.GetContainerNumFreeSlots and free and free<=db.bags then
+      lines[#lines+1]=free.." slots free"
+      if free==0 then crit=true end
+    end
+    if low and low<=db.repair then
+      lines[#lines+1]="Repair "..low.."%"
+      if low<=15 then crit=true end
+    end
     if M.active.hunter and M.hunter.ammo and db.ammo>=0 then
       local id,n,wrong=R(M.hunter.ammo.slot)
-      if wrong or (not id and R(M.hunter.ammo.kind)) then lines[#lines+1]="Check ammo"
-      elseif n and n<=db.ammo then lines[#lines+1]=n.." ammo" end
+      if wrong or (not id and R(M.hunter.ammo.kind)) then lines[#lines+1]="Check ammo"; crit=true
+      elseif n and n<=db.ammo then
+        lines[#lines+1]=n.." ammo"
+        if n<=50 then crit=true end
+      end
     end
-    return table.concat(lines,"   •   ")
+    return table.concat(lines,"   •   "),crit
   end
   local function update()
     local now=GetTime()
-    if preview>now then label:SetText(M.icon(M.logo).."Preview    •    Shift-drag to move"); M.hudShow(strip,true); return end
-    if not db.on or snooze>now or (db.quiet and R(InCombatLockdown)) then M.hudShow(strip,false); return end
-    local line=M.supplyWarnings()
-    label:SetText(M.icon(M.logo)..line); M.hudShow(strip,line~="")
+    if preview>now then
+      sevBar:SetColorTexture(.431,.776,.902,1)
+      label:SetText(M.icon(M.logo).."Preview    •    Shift-drag to move"); M.hudShow(strip,true); return
+    end
+    if not db.on or snooze>now or (db.quiet and R(InCombatLockdown)) then M.hudShow(strip,false); wasCrit=false; return end
+    local line,crit=M.supplyWarnings()
+    if line~="" then
+      if crit then
+        sevBar:SetColorTexture(.878,.310,.310,1)
+        label:SetText(M.icon(M.logo).."|cffe04f4f[!]|r "..line)
+        if not wasCrit and M.playCue then M.playCue("urgent") end
+      else
+        sevBar:SetColorTexture(.902,.635,.235,1)
+        label:SetText(M.icon(M.logo).."|cffe6a23c/!\\|r "..line)
+      end
+      wasCrit=crit
+      M.hudShow(strip,true)
+    else
+      wasCrit=false
+      M.hudShow(strip,false)
+    end
   end
   strip:SetScript("OnMouseUp",function(_,mouse)
     if mouse=="RightButton" then snooze=GetTime()+600; preview=0; update() end

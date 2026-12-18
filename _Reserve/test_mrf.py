@@ -186,9 +186,9 @@ for _,k in ipairs({"Druid","Hunter","Mage","Paladin","Priest","Rogue","Shaman","
  for _,label in ipairs({"Leveling","Quests","PvP","Dungeons","Raids","Talents"}) do click(label) end
 end
 assert(MRFCharacter.companion.selected=="AUTO")
-cmd("style"); click("MRF classic");click("85%")
+cmd("style"); click("Classic");click("85%")
 assert(MRFCharacter.appearance.size==85)
-click("Use ElvUI theme")
+click("Profile Match")
 cmd("travel");click("Pick guide");assert(guideAction=="guides")
 assert(M.guide():find('Step 7'))
 OpenXP={API={GetStep=function() return {map=99,x=52.5,y=20} end}}
@@ -323,7 +323,7 @@ local function click(label)
 end
 local f=MRFFieldDock
 assert(f.height==32)
-local status=find("|cff39dcff25%|r   Bags |cff39dcff20|r   Gear |cffff995510%|r")
+local status=find("|cff6ec6e625%|r   Bags |cff6ec6e620|r   Gear |cffe04f4f[!] 10%|r")
 assert(status.lines==1)
 M.goals.collect=function() return {{id=5,title="Copper"},{quest=5,title="Adventure"}} end
 cmd("hud")

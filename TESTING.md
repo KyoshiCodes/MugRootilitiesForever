@@ -1,6 +1,13 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.9.0 live package
+### 4.0.0 Frost-Forged Tavern
+
+1. Run `/mrf check`, then open `/mrf style` and try Signature, Profile Match and Classic. Choose Manual and cycle Halloween, Winter Veil, Spring and Midsummer. Full shows the large preview and corner accents. Subtle keeps the small launcher crests. Off restores the regular Mug mark.
+2. Confirm **Sound: Off** before enabling sounds. Select a cue, use Preview, and test the Launcher after enabling sound. Click rapidly to check cooldowns, then switch sound Off and verify the Launcher and previews are silent.
+3. On a profile with ElvUI, assign **MRF Launcher** under **DataTexts → Panels** to an open slot or use an existing assignment. Left-click to open MRF Launcher, right-click to open Modules, and Shift-click to edit shortcuts. Confirm host font and styling, the framed shortcuts, and the amber Auto hold text.
+4. Pick a Manual season and close the panel. Enter regular PvE combat and watch the Field Dock. Its usual Mug icon should replace the seasonal art while status text remains readable. Exit combat and confirm the seasonal art returns. Restore the character’s original settings after testing.
+
+### 3.9.0 rollback package
 
 1. Open `/mrf consolidate overlap`, choose a feature and click a loaded provider. Check Decisions and reload. Open the saved row and right-click its owner to clear the selection. Verify the external settings screens still show the actual provider choices.
 2. Set an Activity label, take an initial sample and save it as baseline. Repeat a defined workload and sample again. Check the absolute CPU and memory change order and hover a row for both values. Reload and compare again. Sample in another zone or with another activity label and check the context warning. Confirm older 3.8.0 baselines still display.

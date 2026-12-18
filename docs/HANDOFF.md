@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-3.9.0 is live with a verified 3.8.0 rollback in D:/AddOns/_Reserve/LiveBackup-3.8.0. The 4.0.0 visual pass starts with the [Gemini prompt](GEMINI-4.0-PROMPT.md) and the local reference pack in D:/AddOns/_Reserve/Gemini-4.0. Select a visual direction before implementation. The live tooltip trials independently disabled and restored Auctionator’s two price lines. Both prices remained covered by other providers on the test item. The live profile has Scrap, OneForAll and Mastercraft enabled for both repair and junk sales. See [the live review](ADDON-REVIEW-3.9.md) for results and candidates.
+4.0.0 uses the Frost-Forged Tavern direction, with three base skins and four illustrated seasonal Mug crests. Appearance requires an explicit opt-in before the new cues play. The season preview is static and the Field Dock retains its normal Mug icon during combat. The initial Gemini implementation is backed up at D:/AddOns/_Reserve/LiveBackup-4.0.0-Gemini. See [client checks](../TESTING.md) for the ElvUI DataText and combat test and [the art credits](../MugRootilitiesForever/CREDITS.md#40-seasonal-mug-crests) for assets.
+
+The 3.9.0 tooltip trials independently disabled and restored Auctionator’s two price lines. Both prices remained covered by other providers on the test item. The live profile has Scrap, OneForAll and Mastercraft enabled for both repair and junk sales. See [the live review](ADDON-REVIEW-3.9.md) for results and candidates.
 
 3.9.0 stores preferred feature owners per character and persists the latest resource sample alongside the baseline. Samples include the selected activity, map and instance type. Compare shows context and sorts by absolute CPU or memory change. Appearance provides an opt-in launcher cue using native sounds. See [the visual polish brief](UI-POLISH-BRIEF.md) for the reference pack, asset inventory and client review checklist.
 

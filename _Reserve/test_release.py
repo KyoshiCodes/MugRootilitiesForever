@@ -6119,10 +6119,10 @@ assert(r==.22 and g==.62 and b==.56)
 ElvUI[1].media.rgbvaluecolor={.15,.23,.42}
 assert(profileChanged);profileChanged()
 assert(M.chromeColor("hover")==.15)
-cmd("style");tap("MRF classic")
-assert(M.chromeColor("control")==.31)
-tap("Use ElvUI theme")
-assert(math.abs(M.chromeColor("control")-.154)<.00001)
+cmd("style");tap("Classic")
+assert(M.chromeColor("control")==.235)
+tap("Profile Match")
+assert(math.abs(M.chromeColor("control")-.135)<.00001)
 """)
 fallback230=boot("MRFCharacter={enabled={style=false,hud=false}}")
 fallback230.execute(ui7+"""
@@ -6579,7 +6579,7 @@ local function tick()
  MRFPanelLauncher.scripts.OnUpdate(MRFPanelLauncher,1)
 end
 cmd("launcher hold 2")
-assert(db.auto and db.active==1 and visibleText("Farm setup  >") and visibleText("Auto: Held"))
+assert(db.auto and db.active==1 and visibleText("Farm setup  >") and visibleText("|cffe6a23cAuto: Held|r"))
 instance="arena";now=349;tick()
 assert(visibleText("Farm setup  >"))
 now=350;tick()
@@ -6670,7 +6670,7 @@ assert(db.holdLength==1 and visibleText("Hold length: 1 min"))
 cmd("launcher hold 2")
 assert(visibleText("War setup  >") and visibleText("1:00"))
 clock=69;tick()
-assert(visibleText("0:01") and visibleText("Auto: Held"))
+assert(visibleText("0:01") and visibleText("|cffe6a23cAuto: Held|r"))
 clock=70;tick()
 assert(visibleText("General setup  >") and visibleText("Auto: On"))
 cmd("launcher rules")
@@ -6898,7 +6898,7 @@ assert(hasColor(.35,.66,1))
 cmd("launcher")
 assert(hasIcon("portrait:player",MRFPanelLauncher))
 MRFPanelLauncher:Hide()
-tap("Use ElvUI theme")
+tap("Profile Match")
 assert(hasColor(.35,.66,1))
 local off
 for _,f in ipairs(frames) do
@@ -7366,7 +7366,7 @@ assert(MRFCharacter.overlapBaseline.map==1411 and MRFCharacter.overlapSample.map
 MRFPanelFeatureOverlap:Hide()
 cmd("launcher");assert(#sounds==0)
 cmd("launcher")
-M.action("style");tap("Menu sound: Off");assert(#sounds==0)
+M.action("style");tap("Sound: Off");assert(#sounds==0)
 tap("Preview");assert(#sounds==1 and sounds[1].id==852 and sounds[1].channel=="SFX")
 MRFPanelStyle:Hide()
 cmd("launcher");assert(#sounds==2)
@@ -7392,4 +7392,51 @@ for _,f in ipairs(frames) do
 end
 assert(restored and old)
 """)
-print("3.9.0 preferred providers, stored comparisons, context checks and optional launcher cues passed.")
+print("3.9.0 preferred providers, stored comparisons and context checks passed.")
+
+visual400=boot("""
+MRFCharacter={appearance={launcherCue=2}}
+clock,dateTable,sounds=50,{month=12,day=20},{}
+function date() return dateTable end
+function GetTime() return clock end
+function PlaySound(id) table.insert(sounds,id) end
+""")
+visual400.execute(ui7+r"""
+local settings=MRFCharacter.appearance
+assert(M.detectSeason()=="winter")
+dateTable={month=1,day=2}; assert(M.detectSeason()=="winter")
+dateTable={month=1,day=3}; assert(not M.detectSeason())
+settings.seasonDates={winter={{12,20},{1,8}},spring={}}
+assert(M.detectSeason()=="winter")
+dateTable={month=4,day=10}; assert(M.detectSeason()=="spring")
+dateTable={}; assert(not M.detectSeason())
+
+local function texture()
+  local f=CreateFrame("Texture")
+  function f:SetTexture(path) self.texture=path end
+  return f
+end
+local emblem,preview=texture(),texture()
+M.attachSeasonArt(emblem,20,M.logo,15,21)
+M.attachSeasonArt(preview,68)
+assert(emblem.texture==M.logo and not preview:IsShown())
+settings.seasonMode="manual"
+for _,key in ipairs({"halloween","winter","spring","summer"}) do
+  settings.seasonPack=key; M.refreshFlourishes()
+  assert(emblem.texture:sub(-#key)==key and preview.texture==emblem.texture)
+end
+fire("PLAYER_REGEN_DISABLED"); assert(emblem.texture==M.logo and not preview:IsShown())
+fire("PLAYER_REGEN_ENABLED"); assert(preview:IsShown())
+settings.artLevel="subtle"; M.refreshFlourishes()
+assert(emblem.texture:sub(-6)=="summer" and not preview:IsShown())
+settings.seasonMode="off"; M.refreshFlourishes(); assert(emblem.texture==M.logo)
+
+M.playInterfaceCue(); M.playCue("urgent")
+assert(#sounds==0)
+cmd("style"); tap("Preview"); assert(#sounds==0)
+tap("Sound: Off"); tap("Preview"); M.playInterfaceCue(); M.playInterfaceCue()
+assert(#sounds==2 and sounds[1]==852 and sounds[2]==852)
+M.playCue("urgent"); M.playCue("urgent"); assert(#sounds==3 and sounds[3]==8959)
+tap("Sound: On"); M.playCue("goal"); assert(#sounds==3)
+""")
+print("4.0.0 seasonal schedule, artwork, combat fallback and explicit sound opt-in passed.")

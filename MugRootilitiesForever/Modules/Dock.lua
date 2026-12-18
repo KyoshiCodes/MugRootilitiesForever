@@ -13,10 +13,13 @@ M.file("hud",function()
     f:SetPoint("TOPLEFT",UIParent,"TOPLEFT",db.x or 18,db.y or -68)
   end
   place()
-  M.chrome(f,"frame"):SetAllPoints()
+  local edge=M.chrome(f,"edge","BACKGROUND")
+  edge:SetAllPoints()
+  local bg=M.chrome(f,"frame","BACKGROUND")
+  bg:SetPoint("TOPLEFT",1,-1); bg:SetPoint("BOTTOMRIGHT",-1,1)
   local line=f:CreateTexture(nil,"ARTWORK")
-  line:SetPoint("TOPLEFT"); line:SetSize(310,2)
-  M.paint(line,.86,.57,.27,.9)
+  line:SetPoint("TOPLEFT",1,-1); line:SetSize(308,2)
+  M.paint(line,.851,.510,.169,.9)
   local progress=f:CreateTexture(nil,"ARTWORK")
   progress:SetPoint("TOPLEFT",0,-30)
   progress:SetColorTexture(0,.77,.97,.88)
@@ -32,6 +35,7 @@ M.file("hud",function()
   launcher:SetPoint("TOPLEFT",3,-3); launcher:SetSize(23,26)
   local mark=launcher:CreateTexture(nil,"ARTWORK")
   mark:SetTexture(M.logo); mark:SetSize(15,21); mark:SetPoint("CENTER")
+  if M.attachSeasonArt then M.attachSeasonArt(mark,20,M.logo,15,21) end
   launcher:RegisterForClicks("LeftButtonUp","RightButtonUp")
   launcher:SetScript("OnClick",function(_,button)
     if button=="RightButton" then M.previewFavoriteHudSet(M.read(IsShiftKeyDown))
@@ -105,7 +109,11 @@ M.file("hud",function()
     db.pin=key(rows[index])
     showGoal()
   end
-  local function color(v,warn) return (warn and "|cffff9955" or "|cff39dcff")..v.."|r" end
+  local function color(v,warn,crit)
+    local hex=crit and "ffe04f4f" or warn and "ffe6a23c" or "ff6ec6e6"
+    local pfx=crit and "[!] " or warn and "/!\\ " or ""
+    return "|c"..hex..pfx..v.."|r"
+  end
   local function objective(r)
     local text=r.next=="See quest log" and r.title or r.next
     local name,progressText=text:match("^(.-)%s*:?%s*(%d+%s*/%s*%d+)%s*$")
@@ -122,7 +130,7 @@ M.file("hud",function()
     progress:SetSize(math.max(1,310*ratio),2)
     progress:SetShown(ratio>0)
     local level=cap>0 and math.floor(100*ratio).."%" or "Lv "..UnitLevel("player")
-    status:SetText(color(level).."   Bags "..color(free or "-",free and free<=3).."   Gear "..color(low and low.."%" or "-",low and low<=30))
+    status:SetText(color(level).."   Bags "..color(free or "-",free and free<=3,free and free==0).."   Gear "..color(low and low.."%" or "-",low and low<=30,low and low<=15))
     pinned=nil
     if M.active.quests and MRFCharacter.questPin then
       local success,r=pcall(M.questFocus)
@@ -204,6 +212,8 @@ M.file("hud",function()
     GameTooltip:SetText("MRF   /   Field Dock")
     local identity=M.hudIdentityCaption and M.hudIdentityCaption()
     if identity and identity~="" then GameTooltip:AddLine(identity,1,1,1) end
+    local pack=M.activeSeason and M.activeSeason()
+    if pack then GameTooltip:AddLine("Season: "..pack.name,pack.accent[1],pack.accent[2],pack.accent[3]) end
     if pinned then
       GameTooltip:AddLine(pinned.title,.6,.95,.4,true)
       GameTooltip:AddLine(pinned.next,1,1,1,true)
