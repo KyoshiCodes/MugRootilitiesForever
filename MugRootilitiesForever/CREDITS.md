@@ -1,6 +1,6 @@
 # Mug Rootilities Forever · credits and sources
 
-MRF 3.8.0 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
+MRF 3.9.0 · GPL-3.0-only. The full license is in [COPYING.txt](Modules/HunterForever/COPYING.txt). Upstream notices and additional attribution terms travel with the source.
 
 The MRF Hunter name identifies the adapted Hunter Forever toolkit. Field Dock, ElvUI Layout, Class Companion, Guide & Travel, Appearance and Guild Discord are MRF additions. [HunterGod](https://www.curseforge.com/wow/addons/huntergod) inspired the tracking status and vendor shortcut. ElvUI, MerathilisUI, OpenXP, Shortest Path Forever and LFGForever are optional integrations. Their code, guide text and player profiles are not distributed in this package.
 

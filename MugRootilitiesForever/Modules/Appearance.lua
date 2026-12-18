@@ -3,6 +3,12 @@ M.file("style",function()
   local prefs=MRFCharacter.appearance or {theme="auto",size=100}
   MRFCharacter.appearance=prefs
   local panel,info,box
+  local tones={"Off","Click","Bag"}
+  local toneIDs={[2]=852,[3]=862}
+  function M.playInterfaceCue()
+    local id=toneIDs[prefs.launcherCue]
+    if id then M.read(PlaySound,id,"SFX") end
+  end
   local function media()
     if prefs.theme=="classic" then return end
     local e=type(ElvUI)=="table" and ElvUI[1]
@@ -97,7 +103,7 @@ M.file("style",function()
   end
   M.actions.style=function()
     if not panel then
-      panel=M.panel("Style","MRF   /   Appearance",366)
+      panel=M.panel("Style","MRF   /   Appearance",411)
       info=M.label(panel,20,58,565,"")
       M.btn(panel,18,88,172,"Use ElvUI theme",function() prefs.theme="auto"; prefs.hex=nil; box:SetText(""); refresh() end)
       M.btn(panel,198,88,126,"MRF classic",function() prefs.theme="classic"; prefs.hex=nil; box:SetText(""); refresh() end)
@@ -114,6 +120,14 @@ M.file("style",function()
       M.label(panel,20,179,562,"Choose MRF Launcher in ElvUI DataTexts to use your profile's font and panel styling.")
       M.label(panel,20,208,562,"The Field Dock logo also opens the launcher. Class colors and warning colors stay distinct.")
       M.hudIdentityOptions(panel)
+      local cue
+      cue=M.btn(panel,20,363,182,"Menu sound: "..(tones[prefs.launcherCue] or tones[1]),function()
+        if M.read(InCombatLockdown) then return end
+        local current=tones[prefs.launcherCue] and prefs.launcherCue or 1
+        prefs.launcherCue=current%#tones+1
+        cue:SetText("Menu sound: "..tones[prefs.launcherCue])
+      end)
+      M.btn(panel,210,363,100,"Preview",M.playInterfaceCue)
     end
     box:SetText(prefs.hex or "")
     panel:Show(); refresh()

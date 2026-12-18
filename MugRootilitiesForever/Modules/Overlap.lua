@@ -176,14 +176,42 @@ local function state(provider)
 end
 
 local view,detail,latest,search
+local activities={"Idle","Tooltip","Bags","Merchant","Travel","Combat","Instance"}
+local sortMemory=false
+
+local function currentActivity()
+  return activities[MRFCharacter.overlapActivity or 1] or activities[1]
+end
+
+local function preferred(group)
+  local owners=MRFCharacter.overlapOwners
+  return owners and owners[group[1]]
+end
+
+local function chooseProvider(group,provider,mouse)
+  if R(InCombatLockdown) then return end
+  local owners=MRFCharacter.overlapOwners or {}
+  MRFCharacter.overlapOwners=owners
+  if mouse=="RightButton" then
+    if owners[group[1]]==provider[1] then owners[group[1]]=nil end
+  elseif loaded(provider[1]) then
+    owners[group[1]]=provider[1]
+  end
+end
+
 local function featureRows(query)
   local rows={}
   if detail then
     rows[1]={"All feature groups",detail[2],function() detail=nil;view.page=1 end}
-    for _,provider in ipairs(detail[3]) do
-      rows[#rows+1]={provider[1],state(provider).."   •   "..provider[3]}
+    local group=detail
+    for _,provider in ipairs(group[3]) do
+      local p=provider
+      local owner=preferred(group)==p[1] and "Preferred   •   " or ""
+      rows[#rows+1]={p[1],owner..state(p).."   •   "..p[3]:gsub(" → "," / "),
+        function(mouse) chooseProvider(group,p,mouse) end,
+        "Click a loaded provider to record it as preferred. Right-click to clear the choice."}
     end
-    return rows,detail[1],"On and Off are detected settings. Check settings means the provider needs a manual comparison."
+    return rows,detail[1],"Click to record a preferred owner. Check settings means manual review."
   end
   for _,group in ipairs(groups) do
     local names,on,count={},0,0
@@ -195,12 +223,28 @@ local function featureRows(query)
     end
     if (group[1].." "..table.concat(names," ")):lower():find(query,1,true) then
       local label=on>1 and "Confirmed overlap" or count>1 and "Compare providers" or "Review coverage"
-      rows[#rows+1]={group[1],("%s   •   %d on   •   %d to check"):format(label,on,count-on),
+      local owner=preferred(group)
+      rows[#rows+1]={group[1],("%s   •   %d on   •   %d to check%s"):format(label,on,count-on,owner and "   •   "..owner or ""),
         function() detail=group;view.page=1 end,group[2]}
     end
   end
   if #rows==0 then rows[1]={"No matching feature groups","Search by feature or addon name."} end
   return rows,#groups.." feature groups   •   Current character","Open a group to see settings to review and choose a single owner."
+end
+
+local function decisionRows(query)
+  local rows={}
+  for _,group in ipairs(groups) do
+    local owner=preferred(group)
+    if owner and (group[1].." "..owner):lower():find(query,1,true) then
+      local choice=group
+      rows[#rows+1]={group[1],"Preferred   •   "..owner,function()
+        view.tab=1;view.page=1;detail=choice
+      end,group[2]}
+    end
+  end
+  if #rows==0 then rows[1]={"No matching decisions","Choose a preferred owner from a feature group."} end
+  return rows,"Saved feature decisions","Open a decision to review the providers and their current status."
 end
 
 local function sample()
@@ -219,16 +263,32 @@ local function sample()
       rows[id]={cpu=type(cpu)=="number" and cpu or nil,kb=type(kb)=="number" and kb or nil}
     end
   end
-  latest={rows=rows,label=R(date,"%Y-%m-%d %H:%M") or "Current sample"}
+  local map=R(C_Map and C_Map.GetBestMapForUnit,"player")
+  local _,instance=R(GetInstanceInfo)
+  latest={rows=rows,label=R(date,"%Y-%m-%d %H:%M:%S") or "Current sample",activity=currentActivity(),map=map,instance=instance}
+  MRFCharacter.overlapSample=latest
 end
 
 local function displayMetric(value,fmt)
   return type(value)=="number" and fmt:format(value) or "unavailable"
 end
 
-local function delta(a,b,key,fmt)
-  if type(a[key])=="number" and type(b[key])=="number" then return fmt:format(a[key]-b[key]) end
-  return "unavailable"
+local function compareMetric(value,fmt,precision)
+  if type(value)=="number" and math.abs(value)<precision then value=0 end
+  return displayMetric(value,fmt)
+end
+
+local function delta(a,b,key)
+  if a and b and type(a[key])=="number" and type(b[key])=="number" then return a[key]-b[key] end
+end
+
+local function compareContext(baseline,current)
+  if not baseline.activity or not current.activity then return "Older baseline. Capture both samples under the same activity." end
+  if baseline.activity~=current.activity or baseline.map~=current.map or baseline.instance~=current.instance then
+    return "Activity or location changed. Repeat under matching conditions before judging the delta."
+  end
+  if not baseline.map then return current.activity.."   •   Map unavailable. Verify the sample location." end
+  return current.activity.."   •   Matching activity and location labels"
 end
 
 local function usageRows(query,mode)
@@ -241,10 +301,16 @@ local function usageRows(query,mode)
   local ids,seen,rows={},{},{}
   for id in pairs(latest.rows) do ids[#ids+1]=id;seen[id]=true end
   for id in pairs(previous) do if not seen[id] then ids[#ids+1]=id end end
-  local key=mode==3 and "kb" or "cpu"
+  local key=(mode==3 or mode==4 and sortMemory) and "kb" or "cpu"
+  local function rank(id)
+    if mode==4 then
+      local change=delta(latest.rows[id],previous[id],key)
+      return change and math.abs(change) or -1
+    end
+    return latest.rows[id][key] or -1
+  end
   table.sort(ids,function(a,b)
-    local av=latest.rows[a] and latest.rows[a][key] or -1
-    local bv=latest.rows[b] and latest.rows[b][key] or -1
+    local av,bv=rank(a),rank(b)
     if av==bv then return a:lower()<b:lower() end
     return av>bv
   end)
@@ -254,25 +320,37 @@ local function usageRows(query,mode)
       local label
       if mode==4 and not now then label="Unloaded in current sample"
       elseif mode==4 and not old then label="Newly loaded in current sample"
-      elseif mode==4 then label="CPU "..delta(now,old,"cpu","%+.3f ms").."   •   Memory "..delta(now,old,"kb","%+.0f KB")
+      elseif mode==4 then label="CPU "..compareMetric(delta(now,old,"cpu"),"%+.3f ms",.0005)
+        .."   •   Memory "..compareMetric(delta(now,old,"kb"),"%+.0f KB",.5)
       else label="CPU "..displayMetric(now.cpu,"%.3f ms").."   •   Memory "..displayMetric(now.kb,"%.0f KB") end
-      rows[#rows+1]={id,label}
+      local details
+      if mode==4 and now and old then
+        details=("Before: %s CPU, %s memory\nAfter: %s CPU, %s memory"):format(
+          displayMetric(old.cpu,"%.3f ms"),displayMetric(old.kb,"%.0f KB"),
+          displayMetric(now.cpu,"%.3f ms"),displayMetric(now.kb,"%.0f KB"))
+      end
+      rows[#rows+1]={id,label,nil,details}
     end
   end
   if #rows==0 then rows[1]={"No matching sampled addons","Clear the search or sample again."} end
-  return rows,mode==4 and baseline.label.."  →  "..latest.label or latest.label,
-    "CPU is the client’s recent average. Compare samples under the same activity."
+  if mode==4 then return rows,baseline.label.."  /  "..latest.label,compareContext(baseline,latest) end
+  return rows,latest.label,"CPU is the client’s recent average. Sample under a repeatable workload."
 end
 
 function M.overlapOpen()
   if R(InCombatLockdown) then return end
   if not view then
-    view=M.sheet("FeatureOverlap","MRF   /   Feature overlap",{"Features","CPU","Memory","Compare"},function(v)
-      v.sample:SetShown(v.tab~=1);v.save:SetShown(v.tab~=1);v.prices:SetShown(v.tab==1)
+    latest=MRFCharacter.overlapSample
+    view=M.sheet("FeatureOverlap","MRF   /   Feature overlap",{"Features","CPU","Memory","Compare","Decisions"},function(v)
+      local measuring=v.tab>=2 and v.tab<=4
+      v.sample:SetShown(measuring);v.save:SetShown(measuring);v.prices:SetShown(v.tab==1)
+      v.activity:SetShown(measuring);v.sort:SetShown(v.tab==4)
+      v.activity:SetText("Activity: "..currentActivity());v.sort:SetText(sortMemory and "Memory change" or "CPU change")
       local price=MRFCharacter.priceDisplay
       v.prices:SetText("MRF prices: "..(price=="shift" and "Shift" or price=="off" and "Off" or "Hover"))
       local query=(search:GetText() or ""):lower():match("^%s*(.-)%s*$")
       if v.tab==1 then return featureRows(query) end
+      if v.tab==5 then return decisionRows(query) end
       return usageRows(query,v.tab)
     end)
     search=M.entry(view.frame,277,489,109,48)
@@ -289,6 +367,14 @@ function M.overlapOpen()
     end)
     view.save=M.btn(view.frame,487,489,105,"Save baseline",function()
       if not R(InCombatLockdown) and latest then MRFCharacter.overlapBaseline=latest;view.select(4) end
+    end)
+    view.activity=M.btn(view.frame,358,86,139,"Activity: Idle",function()
+      if R(InCombatLockdown) then return end
+      MRFCharacter.overlapActivity=((MRFCharacter.overlapActivity or 1)%#activities)+1
+      view.refresh()
+    end)
+    view.sort=M.btn(view.frame,505,86,86,"CPU change",function()
+      sortMemory=not sortMemory;view.page=1;view.refresh()
     end)
   end
   detail=nil;view.open(1)

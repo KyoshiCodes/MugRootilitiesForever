@@ -7331,3 +7331,65 @@ InCombatLockdown=function() return true end
 tap("Sample");assert(calls==3)
 """)
 print("3.8.0 feature status, price display and on-demand addon resource comparisons passed.")
+
+decision390=boot("""
+enabled.Auctionator=true
+Auctionator={Config={Get=function() return true end}}
+C_AddOns={GetNumAddOns=function() return 1 end,GetAddOnInfo=function() return "Auctionator" end,IsAddOnLoaded=IsAddOnLoaded}
+Enum.AddOnProfilerMetric={RecentAverageTime=2}
+C_AddOnProfiler={IsEnabled=function() return true end,GetAddOnMetric=function() return .01 end}
+zone=1411
+C_Map={GetBestMapForUnit=function() return zone end}
+sounds={}
+PlaySound=function(id,channel) table.insert(sounds,{id=id,channel=channel}) end
+""")
+decision390.execute(ui7+"""
+local function visible(fragment)
+ for _,f in ipairs(frames) do
+  local t=rawget(f,"text")
+  if f:IsVisible() and type(t)=="string" and t:find(fragment,1,true) then return true end
+ end
+ return false
+end
+cmd("consolidate overlap")
+tap("Vendor tooltip prices");tap("Auctionator")
+assert(MRFCharacter.overlapOwners["Vendor tooltip prices"]=="Auctionator")
+tap("Decisions");assert(visible("Preferred   •   Auctionator"))
+tap("Vendor tooltip prices");tap("Auctionator","RightButton")
+assert(not MRFCharacter.overlapOwners["Vendor tooltip prices"])
+tap("CPU");tap("Activity: Idle");tap("Sample")
+assert(MRFCharacter.overlapSample.activity=="Tooltip")
+tap("Save baseline");assert(visible("Matching activity and location labels"))
+tap("CPU change");assert(visible("Memory change"))
+zone=1412;tap("Sample");assert(visible("Activity or location changed"))
+assert(MRFCharacter.overlapBaseline.map==1411 and MRFCharacter.overlapSample.map==1412)
+MRFPanelFeatureOverlap:Hide()
+cmd("launcher");assert(#sounds==0)
+cmd("launcher")
+M.action("style");tap("Menu sound: Off");assert(#sounds==0)
+tap("Preview");assert(#sounds==1 and sounds[1].id==852 and sounds[1].channel=="SFX")
+MRFPanelStyle:Hide()
+cmd("launcher");assert(#sounds==2)
+cmd("launcher");assert(#sounds==2)
+""")
+persisted390=boot("""
+MRFCharacter={
+ overlapSample={label="Current saved",activity="Bags",map=1,rows={Auctionator={cpu=.1,kb=10}}},
+ overlapBaseline={label="Baseline saved",rows={Auctionator={cpu=.2,kb=11}}},
+ overlapOwners={["Vendor tooltip prices"]="AuctionDB"},
+}
+""")
+persisted390.execute(ui7+"""
+cmd("consolidate overlap")
+tap("Decisions");tap("Vendor tooltip prices")
+assert(MRFCharacter.overlapOwners["Vendor tooltip prices"]=="AuctionDB")
+tap("Compare")
+local restored,old
+for _,f in ipairs(frames) do
+ local t=rawget(f,"text")
+ if f:IsVisible() and t=="Baseline saved  /  Current saved" then restored=true end
+ if f:IsVisible() and type(t)=="string" and t:find("Older baseline.",1,true) then old=true end
+end
+assert(restored and old)
+""")
+print("3.9.0 preferred providers, stored comparisons, context checks and optional launcher cues passed.")

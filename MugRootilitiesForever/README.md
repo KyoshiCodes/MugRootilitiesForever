@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.8.0 · WoW Forever · interface 16001**
+**3.9.0 · WoW Forever · interface 16001**
+
+### New in 3.9.0
+
+- In **/mrf consolidate overlap**, click a loaded provider to record it as the preferred owner for a feature. Right-click its row to clear the choice. The **Decisions** tab recalls saved choices for the current character.
+- Label CPU and memory samples by activity and compare before-and-after values across reloads. The comparison shows changed activity or location and sorts by CPU or memory change.
+- **/mrf style** adds optional **Menu sound** for opening the Launcher. Choose Off, Click or Bag and preview it.
 
 ### New in 3.8.0
 

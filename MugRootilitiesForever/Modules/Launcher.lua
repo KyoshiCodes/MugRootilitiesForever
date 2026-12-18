@@ -628,7 +628,11 @@ function M.launcherOpen(edit,chooseLayout,index,chooseRules,temporary)
   shownIndex=contextLayout(store())
   if chooseRules then openRules()
   elseif index then switchLayout(index,temporary)
-  elseif chooseLayout then openLayouts() else show() end
+  elseif chooseLayout then openLayouts()
+  else
+    show()
+    if not edit and M.playInterfaceCue then M.playInterfaceCue() end
+  end
 end
 
 function M.launcherUndoTransfer()

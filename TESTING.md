@@ -1,13 +1,20 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.8.0 development package
+### 3.9.0 development package
+
+1. Open `/mrf consolidate overlap`, choose a feature and click a loaded provider. Check Decisions and reload. Open the saved row and right-click its owner to clear the selection. Verify the external settings screens still show the actual provider choices.
+2. Set an Activity label, take an initial sample and save it as baseline. Repeat a defined workload and sample again. Check the absolute CPU and memory change order and hover a row for both values. Reload and compare again. Sample in another zone or with another activity label and check the context warning. Confirm older 3.8.0 baselines still display.
+3. Open `/mrf style` and use the Menu sound selector. Preview Click and Bag, open the Launcher, and then close it. Set Off and check silent behavior. Confirm existing PvP alert preferences and both UI themes in the client.
+4. See [live overlap results](docs/ADDON-REVIEW-3.9.md) for proven tooltip coverage and remaining merchant checks. Use [the visual polish brief](docs/UI-POLISH-BRIEF.md) as the reference for design review.
+
+### 3.8.0 live package
 
 1. Open `/mrf consolidate overlap`. Search Auctionator, repair, and route, and compare each provider's state with its own settings. Review a case with one provider loaded but no supported setting, then a known disabled flag. Shift-only MRF prices should appear as conditional.
 2. Hover a partial stack with **MRF prices** set to Hover, Shift, and Off. Verify that Shift only shows MRF’s pricing when held, and that the client and other addons still show their own price lines. Verify the setting stays selected after reload. Check the cheapest-slot cue and `/bvp restack` separately.
 3. Open CPU and Memory and click Sample. Compare recent CPU and memory order with the installed addon usage widgets. Save a baseline, repeat the same activity after changing one option and sample again. Check Compare, reload persistence, an unloaded addon, and a client with CPU profiling disabled.
 4. Repeat the resource check while hovering items, opening bags and the merchant, following a route and quest, and fighting a similar encounter. See [the overlap review](docs/ADDON-REVIEW-3.8.md) for the providers and the order of feature checks.
 
-### 3.7.0 live package
+### 3.7.0 package
 
 1. Open `/mrf navigation bookmarks` with TomTom loaded and note the active waypoint profile. Import its saved waypoints, compare names and coordinates, then import again to check for duplicates. Set a named MRF waypoint, bookmark it, and reload. Check a bookmark on another map, removal by right-click and recall with TomTom disabled.
 2. In the Waypoint tab, read an existing client map pin into MRF. Place a pin from MRF on a supported map and compare its position. Try an unsupported map and check that the previous pin stays in place. Check that reading a pin requires an explicit click and that an MRF destination can still use the HUD alone.
