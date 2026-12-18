@@ -1,6 +1,17 @@
 # Test Mug Rootilities Forever (MRF)
 
+### 4.3.0 listing quotes
+
+1. Open `/mrf trade quote` or Shift-click an item in Trade Desk. Pick an item with two carried stacks, click the stack row, and compare its bag coordinates, quantity and vendor payout with the actual stack.
+2. With TSM loaded, compare the minimum buyout and market value with TSM. Click a quoted source and confirm the payout changes. Repeat with TSM unloaded or a missing quote. Quest items and equipped ammunition should still show Keep.
+3. At an open auction house, quote a commodity and an individual item. Cycle duration and compare each deposit with the game's sell pane for the same stack. Close the auction house and refresh. The deposit and expiry-dependent results should become unknown. No posting is required.
+4. For a nameplate-only candidate, copy the exact target command from the Guild Recruiting panel and paste it into WoW chat. Press Enter and confirm that the correct candidate is selected and Invite target enables. Test an actual invite with a willing player.
+
 ### 4.2.0 loot advice
+
+Live on Kyoshi Ghosts, the Heavy Mageweave Bandage bag hover showed only the Mastercraft verdict when MRF was set to Fallback. When Mastercraft's verdict was temporarily turned off, the MRF verdict appeared on the same stack, and the Mastercraft deposit and craft lines remained. Jagged Arrows showed Keep with the equipped ammunition reason. Both settings were restored.
+
+The Guild Recruiting list populated and staged the correct full-name command, but pressing Enter on the addon-filled chat field did not select the candidate. Manually entering the identical command selected the candidate and enabled Invite target. No invitation was sent. 4.3.0 provides the command in a copyable field instead.
 
 1. In `/mrf trade rules`, check Off, Fallback and Compare by hovering an item in a bag. With Fallback selected, use Mastercraft's own Loot Recommendation setting to switch its verdict off and back on. Check that MRF yields when the setting is on or unknown and stays available if Mastercraft is unloaded.
 2. Hold Shift over an item with a cached quote, manual estimate, or saved snapshot. Check the source, amount and carried count. Check that a quest item and the equipped ammunition are Keep and that a snapshot-only item is Review.

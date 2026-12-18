@@ -3,7 +3,7 @@ local R=M.read
 M.file("recruit",function()
   local db=MRFCharacter.recruit or {}
   MRFCharacter.recruit=db
-  local panel,status,pager,pin,invite
+  local panel,status,pager,pin,invite,targetCommand
   local buttons,page={},1
   local invited={}
   local perPage=6
@@ -105,7 +105,18 @@ M.file("recruit",function()
       actions:SetAllPoints()
       RegisterStateDriver(actions,"visibility","[combat] hide; show")
       status=M.label(panel,18,62,566,"")
-      M.label(panel,18,91,566,"Click a name to target. Press Enter if a target command opens.","GameFontHighlightSmall")
+      M.label(panel,18,91,566,"Click a name or select the player in the world.","GameFontHighlightSmall")
+      targetCommand=M.entry(actions,18,372,574,120)
+      targetCommand:Hide()
+      local commandHint=M.label(actions,18,407,574,"Copy this command, paste it into WoW chat, and press Enter.","GameFontHighlightSmall")
+      commandHint:Hide()
+      panel:HookScript("OnHide",function()
+        if R(InCombatLockdown) then return end
+        targetCommand:ClearFocus()
+        targetCommand:Hide()
+        commandHint:Hide()
+        panel:SetHeight(389)
+      end)
       for i=1,perPage do
         local b=M.control(actions,"row","SecureActionButtonTemplate")
         b:SetPoint("TOPLEFT",18,-(110+(i-1)*31)); b:SetSize(574,28)
@@ -120,9 +131,13 @@ M.file("recruit",function()
           self:SetAttribute("type",direct and "target" or nil)
           self:SetAttribute("unit",direct and current.unit or nil)
           if valid and not canTargetUnit(current) then
-            local chat=ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
-            if type(chat)=="function" and not current.targetName:find("[%c|/%[%];]") then
-              chat("/targetexact "..current.targetName)
+            if not current.targetName:find("[%c|/%[%];]") then
+              panel:SetHeight(449)
+              targetCommand:SetText("/targetexact "..current.targetName)
+              targetCommand:Show()
+              commandHint:Show()
+              targetCommand:SetFocus()
+              targetCommand:HighlightText()
             else
               M.say("Select "..current.name.." in the world to target them.")
             end

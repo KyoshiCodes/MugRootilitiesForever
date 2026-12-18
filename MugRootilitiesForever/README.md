@@ -1,8 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**4.2.0 · WoW Forever · interface 16001**
+**4.3.0 · WoW Forever · interface 16001**
 
-### New in 4.2.0
+### New in 4.3.0
+
+- Open **Listing quote** in the Mug Trade Desk, run **/mrf trade quote**, or Shift-click a carried item in the Items tab. Choose a stack and compare vendor payout, the MRF estimate, TSM minimum buyout, and TSM market value.
+- At an open auction house, choose a duration to see the game's deposit quote. The worksheet shows proceeds on the first sale, proceeds after one expiry, and the price per item needed to match a vendor sale after that expiry.
+- Guild Recruiting shows a copyable target command for nameplate candidates. Paste it into WoW chat and press Enter, or select the player in the world.
+
+### 4.2.0
 
 - Open **Loot advice rules** in **/mrf trade desk**, or run **/mrf trade rules**. Fallback shows one MRF verdict when Mastercraft's loot verdict is off or unloaded. Compare shows both while you evaluate the match. Bag tips remain opt-in.
 - Require a minimum auction gain in copper and as a percentage of the vendor payout. Hold Shift on a carried item to see stack values and the quote source. Quest items and equipped ammo are kept. Historical snapshots go to Review.

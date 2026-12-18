@@ -7525,10 +7525,9 @@ local nearbyRow
 for _,f in ipairs(frames) do
  if f:IsVisible() and f.template=="SecureActionButtonTemplate" and f.attrs.unit=="nameplate1" then nearbyRow=f end
 end
-function ChatFrame_OpenChat(text) stagedTarget=text end
 assert(nearbyRow)
 nearbyRow.scripts.PreClick(nearbyRow)
-assert(not nearbyRow.attrs.type and stagedTarget=="/targetexact Ada Ghosts" and #inviteNames==1)
+assert(not nearbyRow.attrs.type and visible("/targetexact Ada Ghosts") and #inviteNames==1)
 combat=true; cmd("recruit"); assert(MRFPanelRecruit:IsShown()); combat=false
 cmd("recruit"); assert(not MRFPanelRecruit:IsShown())
 
@@ -7574,10 +7573,16 @@ cmd("style"); assert(MRFPanelStyle:IsShown())
 cmd("trade rules"); assert(not MRFPanelStyle:IsShown() and MRFPanelTradeRules:IsShown())
 tap("Bag tips: Off")
 assert(M.tradeTipStatus()=="Waiting for Mastercraft")
+local adviceLine
+GameTooltip.AddLine=function(_,text) adviceLine=text end
+vendorHook(GameTooltip,{id=100})
+assert(not adviceLine)
 MastercraftDB.settings.lootTooltip=nil
 assert(M.tradeTipStatus()=="Waiting for Mastercraft")
 MastercraftDB.settings.lootTooltip=false
 assert(M.tradeTipStatus()==true)
+vendorHook(GameTooltip,{id=100})
+assert(adviceLine and adviceLine:find("MRF: Auction",1,true))
 mastercraftLoaded=false
 MastercraftDB.settings.lootTooltip=true
 assert(M.tradeTipStatus()==true)
@@ -7615,5 +7620,62 @@ tap("Review"); tap("All items")
 assert(visible("Cloth") and visible("Quest supply") and not visible("Auction|r"))
 cmd("style")
 assert(MRFPanelStyle:IsShown() and not MRFPanelTradeDesk:IsShown())
+
+GetInventoryItemID=function() return 999 end
+C_CurrencyInfo={GetCoinTextureString=function(copper) return copper.."c" end}
+M.scanPack=function() return {items={[100]={
+ id=100,name="Cloth",n=9,price=10,value=90,unbound=9,bindingUnknown=0,cached=true,
+ locations={{bag=0,slot=2,count=4},{bag=1,slot=1,count=5}}
+}}} end
+M.containerSlotInfo=function(_,bag,slot)
+ assert((bag==0 and slot==2) or (bag==1 and slot==1))
+ return 100,bag==0 and 4 or 5,nil,nil,false,false,false
+end
+M.marketQuoteDetails=function() return 40,"Auctionator cache" end
+TSM_API={GetCustomPriceValue=function(key,item)
+ assert(item=="i:100")
+ if key=="DBMinBuyout" then return 65 end
+ if key=="DBMarket" then return 50 end
+end}
+ItemLocation={CreateFromBagAndSlot=function(_,bag,slot) return {bag=bag,slot=slot} end}
+Enum=Enum or {}
+Enum.ItemCommodityStatus={Item=1,Commodity=2}
+local commodity=true
+local deposits=0
+C_AuctionHouse={
+ GetItemCommodityStatus=function(location) assert(location.bag==0 or location.bag==1);return commodity and 2 or 1 end,
+ CalculateCommodityDeposit=function(id,length,count)
+  assert(id==100 and (count==4 or count==5))
+  deposits=deposits+1
+  return 20*length
+ end,
+ CalculateItemDeposit=function(location,length,count)
+  assert(location.slot==2 and length==2 and count==4)
+  deposits=deposits+1
+  return 25
+ end,
+}
+cmd("trade quote")
+assert(visible("Choose a carried item"))
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.kind=="EditBox" and f.parent==MRFPanelTradeDesk then f:SetText("100") end
+end
+tap("Quote")
+assert(deposits==1 and visible("Vendor payout  40c") and visible("152c first sale") and visible("16c each"))
+tap("Bag 0")
+assert(visible("Vendor payout  50c") and visible("190c first sale"))
+tap("Bag 1")
+assert(visible("Vendor payout  40c"))
+tap("TSM minimum buyout")
+assert(visible("247c first sale") and visible("227c after one expiry"))
+tap("Short")
+assert(visible("207c after one expiry"))
+commodity=false
+tap("Quote")
+assert(visible("222c after one expiry"))
+local calls=deposits
+AuctionHouseFrame.IsShown=function() return false end
+tap("Quote")
+assert(deposits==calls and visible("Open the auction house for a client quote.") and visible("Unknown after one expiry"))
 """)
-print("Guild range and permission guards, invitations, ledger, loot-advice modes, thresholds and protected items passed.")
+print("Recruiting, loot advice, and per-stack listing quotes with native deposits and TSM comparisons passed.")

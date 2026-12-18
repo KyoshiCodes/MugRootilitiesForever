@@ -62,6 +62,7 @@ local function command(msg)
     return
   end
   if arg=="trade rules" and M.active.trade then M.tradeRulesOpen(); return end
+  if arg=="trade quote" and M.active.trade then M.tradeQuoteOpen(); return end
   if arg=="recruit" and not M.active.recruit then M.say("Enable Guild Recruiting in Modules and reload."); return end
   if arg=="turnins" and M.active.plan then M.rewardOpen(4); return end
   if arg=="rewards" and M.active.plan then M.rewardOpen(); return end

@@ -2,6 +2,10 @@
 
 ## Checkpoint
 
+4.3.0 adds **Listing quote** under Trade Desk. Shift-click a carried item or run `/mrf trade quote`. It rechecks the chosen bag slot before reading the optional TSM price API and the client's deposit calculator. Stack, duration and selected price source are session choices. See [the trade review](ADDON-REVIEW-4.3.md) for expected values and remaining provider gaps.
+
+4.2.0 is installed with a verified 4.1.0 rollback at `D:/AddOns/_Reserve/LiveBackup-4.1.0`. Fallback passed a real bag hover with Mastercraft's verdict on and temporarily off. The targeting test showed that the client accepted the full-name command when manually entered. 4.3.0 displays it for copying. A willing-player invite and the new listing quote sell-pane comparison are pending. See [the live checks](../TESTING.md#420-loot-advice).
+
 4.2.0 adds per-character loot advice rules under `MRFCharacter.tradeDesk`, with Off, Fallback and Compare modes. It migrates the old opt-in `hover` setting to Compare. Keep and Review checks run before Auction and Vendor, and the Trade Desk shows the quote source. See [the 4.2 review](ADDON-REVIEW-4.2.md) for the live 4.1 verdict comparison and remaining provider coverage.
 
 4.1.0 is installed in the WoW Forever client. The previous live addon is at `D:/AddOns/_Reserve/LiveBackup-4.0.0`. The 4.1 release adds translucent Frost-Forged Tavern scenes, the Mug Trade Desk, and an opt-in Guild Recruiting module. See [client checks](../TESTING.md#410-live-package).
