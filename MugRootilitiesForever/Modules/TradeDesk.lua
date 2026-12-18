@@ -4,30 +4,56 @@ M.file("trade",function()
   local db=MRFCharacter.tradeDesk or {}
   MRFCharacter.tradeDesk=db
   db.ledger=db.ledger or {}
-  local view,inventory,hooked
+  local view,inventory,hooked,rules
   local saved=db.ledger
   local order={Keep=1,Auction=2,Review=3,Vendor=4}
   local colors={Keep="ffa9d48a",Auction="ff6ec6e6",Review="ffe6a23c",Vendor="ffead1a3"}
+  if db.tipMode==nil and db.hover then db.tipMode="compare" end
+  db.hover=nil
+  local modeLabels={off="Off",fallback="Fallback",compare="Compare"}
+  local function mode() return modeLabels[db.tipMode] and db.tipMode or "off" end
+  local function rivalAdvice()
+    if not M.loaded("Mastercraft") then return false,"Unloaded" end
+    local settings=MastercraftDB and MastercraftDB.settings
+    if settings and settings.lootTooltip==false then return false,"Off" end
+    if settings and settings.lootTooltip==true then return true,"On" end
+    return true,"Unknown"
+  end
+  function M.tradeTipStatus()
+    local current=mode()
+    if current=="off" then return false end
+    if current=="fallback" and rivalAdvice() then return "Waiting for Mastercraft" end
+    return true
+  end
   local function coin(copper)
     if copper==nil then return "Unknown" end
     if copper<0 then return "-"..coin(-copper) end
-    return R(GetCoinTextureString,copper) or copper.."c"
+    local formatCoin=C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString
+    return R(formatCoin,copper) or copper.."c"
   end
   local function recommendation(entry,plans)
     local id=entry.id
+    if entry.quest then return "Keep","Quest item" end
+    if R(GetInventoryItemID,"player",0)==id then return "Keep","Equipped ammunition" end
     local kept=R(M.packKept,id) or (M.active.vendorfull and R(M.vendorfull.IsKept,M.vendorfull,id))
-    local quote=R(M.marketPrice,id)
+    local quote,source,when=R(M.marketQuoteDetails or M.marketPrice,id)
     local net=quote and entry.unbound>0 and math.floor(quote*entry.unbound*.95) or nil
-    if entry.quest or kept or plans[id] or R(M.materialProjectPickup,id) then
-      return "Keep",entry.quest and "Quest item" or kept and "On an MRF keep list" or "Tracked material",net
+    local function verdict(category,reason)
+      return category,reason,net,source,when
     end
-    if not entry.cached or entry.locked or entry.bindingUnknown>0 then return "Review","Item, binding, or lock status needs review",net end
-    if entry.unbound>0 and entry.unbound<entry.n then return "Review","Mixed bound and tradable stacks",net end
-    if net and net>entry.value then return "Auction","Estimated net after 5% fee",net end
+    if kept or plans[id] or R(M.materialProjectPickup,id) then
+      return verdict("Keep",kept and "On an MRF keep list" or "Tracked material")
+    end
+    if not entry.cached or entry.locked or entry.bindingUnknown>0 then return verdict("Review","Item, binding, or lock status needs review") end
+    if entry.unbound>0 and entry.unbound<entry.n then return verdict("Review","Mixed bound and tradable stacks") end
+    if net and source=="Saved snapshot" then return verdict("Review","Historical price. Check a current quote before deciding.") end
+    local premium=math.max(db.minAuctionCopper or 0,math.ceil(entry.value*(db.minAuctionPercent or 0)/100))
+    if net and net>entry.value and net-entry.value>=premium then return verdict("Auction","Estimated net meets your minimum gain") end
+    if net and entry.value>0 and net<=entry.value then return verdict("Vendor","Vendor value meets or beats the auction estimate") end
     if entry.value>0 and (entry.unbound==0 or net or entry.quality==0) then
-      return "Vendor",net and "Vendor value meets or beats the quote" or "Bound or poor-quality item",net
+      return verdict("Vendor",net and "Auction gain falls below your minimum" or "Bound or poor-quality item")
     end
-    return "Review",net and "No verified sale value" or "No usable auction quote",net
+    return verdict("Review",net and "No verified sale value" or "No usable auction quote")
   end
 
   local function plans()
@@ -39,8 +65,8 @@ M.file("trade",function()
     if not inventory then return {{"Bags unavailable","Enable Bag Desk and refresh while your inventory is available."}},0 end
     local items,targets={},plans()
     for _,entry in pairs(inventory.items) do
-      local category,reason,auction=recommendation(entry,targets)
-      items[#items+1]={entry=entry,category=category,reason=reason,auction=auction}
+      local category,reason,auction,source,when=recommendation(entry,targets)
+      items[#items+1]={entry=entry,category=category,reason=reason,auction=auction,source=source,when=when}
     end
     table.sort(items,function(a,b)
       if a.category~=b.category then return order[a.category]<order[b.category] end
@@ -55,7 +81,8 @@ M.file("trade",function()
         rows[#rows+1]={M.icon(e.icon)..e.name.." ×"..e.n,summary,function(mouse)
           if mouse=="RightButton" then M.togglePackKeep(e.id);return end
           if M.active.home then view.frame:Hide();M.itemLocationSearch(tostring(e.id)) end
-        end,item.reason.."\n"..summary.."\nRight-click to toggle Bag Desk keep. Auction uses tradable units. Deposits are excluded.",link=e.link}
+        end,item.reason.."\n"..summary.."\n"..(item.source or "No auction quote")..
+          (item.when and (" • "..item.when) or "").."\nAuction is net of 5%, excluding deposits. Right-click to toggle Bag Desk keep.",link=e.link}
       end
     end
     if #rows==0 then rows[1]={"No matching items","Change the recommendation filter to see other items."} end
@@ -144,17 +171,71 @@ M.file("trade",function()
     if hooked or item==nil or not TooltipDataProcessor
        or type(TooltipDataProcessor.AddTooltipPostCall)~="function" then return end
     TooltipDataProcessor.AddTooltipPostCall(item,function(tooltip,data)
-      if not db.hover or tooltip~=GameTooltip or not data or not data.id or R(InCombatLockdown) then return end
+      if M.tradeTipStatus()~=true or tooltip~=GameTooltip or not data or not data.id or R(InCombatLockdown) then return end
+      local owner=R(tooltip.GetOwner,tooltip)
+      if view and owner and R(owner.GetParent,owner)==view.frame then return end
       inventory=inventory or R(M.scanPack)
       local entry=inventory and inventory.items[data.id]
       if not entry then return end
-      local kind,reason=recommendation(entry,plans())
+      local kind,reason,net,source,when=recommendation(entry,plans())
       tooltip:AddLine("|c"..colors[kind].."MRF: "..kind.."|r  •  "..reason,.88,.86,.78,true)
+      if R(IsShiftKeyDown) then
+        local values="Carried ×"..entry.n.."   •   Vendor "..coin(entry.cached and entry.value or nil).."   •   AH net "..coin(net)
+        tooltip:AddLine(values,.8,.83,.86,true)
+        if source then tooltip:AddLine(source..(when and (" • "..when) or ""),.6,.72,.78) end
+      end
     end)
     hooked=true
   end
 
+  function M.hideTradeWindows()
+    if view then view.frame:Hide() end
+    if rules then rules:Hide() end
+  end
+
+  function M.tradeRulesOpen()
+    if M.hideAppearance then M.hideAppearance() end
+    if view then view.frame:Hide() end
+    if not rules then
+      rules=M.panel("TradeRules","MRF   /   Loot advice rules",283)
+      local status=M.label(rules,20,62,570,"")
+      local current=M.btn(rules,20,93,178,"",function()
+        local nextMode={off="fallback",fallback="compare",compare="off"}
+        db.tipMode=nextMode[mode()]
+        if mode()~="off" then enableTooltip() end
+        rules.refresh()
+      end)
+      M.label(rules,20,132,242,"Minimum auction gain • copper","GameFontHighlightSmall")
+      M.label(rules,285,132,274,"Minimum auction gain • percent","GameFontHighlightSmall")
+      local copper=M.entry(rules,20,154,242,9)
+      local percent=M.entry(rules,285,154,165,3)
+      M.btn(rules,460,154,130,"Save rules",function()
+        local a,b=copper:GetText(),percent:GetText()
+        local c,p=a:match("^%d+$") and tonumber(a),b:match("^%d+$") and tonumber(b)
+        if not c or c>999999999 or not p or p>999 then M.say("Enter whole copper and a percentage from 0 to 999.");return end
+        db.minAuctionCopper,db.minAuctionPercent=c,p
+        copper:ClearFocus();percent:ClearFocus()
+        rules.refresh()
+      end)
+      M.btn(rules,205,93,178,"Feature overlap",function() rules:Hide(); M.overlapOpen() end)
+      M.btn(rules,390,93,200,"Back to Trade Desk",function() rules:Hide(); M.tradeDeskOpen() end)
+      M.label(rules,20,197,570,"Fallback shows MRF advice when Mastercraft’s line is off or unloaded. Compare shows MRF alongside it.","GameFontHighlightSmall")
+      M.label(rules,20,232,570,"Auction must beat the vendor net by both thresholds. Hold Shift on item hover to see quote details.","GameFontHighlightSmall")
+      function rules.refresh()
+        local _,rival=rivalAdvice()
+        current:SetText("Bag tips: "..modeLabels[mode()])
+        status:SetText("Mastercraft loot advice   •   "..rival)
+        copper:SetText(tostring(db.minAuctionCopper or 0))
+        percent:SetText(tostring(db.minAuctionPercent or 0))
+      end
+    end
+    rules.refresh()
+    rules:Show()
+  end
+
   function M.tradeDeskOpen()
+    if M.hideAppearance then M.hideAppearance() end
+    if rules then rules:Hide() end
     if not view then
       view=M.sheet("TradeDesk","MRF   /   Mug Trade Desk",{"Items","Craft & Trade","Ledger","Auction","Utilities","Providers"},build,true)
       local frame=view.frame
@@ -166,11 +247,9 @@ M.file("trade",function()
         view.page=1;view.refresh()
       end)
       view.scanButton=M.btn(frame,380,489,80,"Refresh",function() view.refresh() end)
-      view.tipButton=M.btn(frame,467,489,125,db.hover and "Bag tips: On" or "Bag tips: Off",function()
-        db.hover=not db.hover or nil
-        if db.hover then enableTooltip() end
-        view.tipButton:SetText(db.hover and "Bag tips: On" or "Bag tips: Off")
-        view.refresh()
+      view.tipButton=M.btn(frame,467,489,125,"Loot advice rules",function()
+        view.frame:Hide()
+        M.tradeRulesOpen()
       end)
       local note=M.entry(frame,275,489,99,60)
       local amount=M.entry(frame,379,489,59,9)
@@ -212,5 +291,5 @@ M.file("trade",function()
   handler:RegisterEvent("BAG_UPDATE_DELAYED")
   handler:SetScript("OnEvent",function() inventory=nil end)
   M.actions.trade=M.tradeDeskOpen
-  if db.hover then enableTooltip() end
+  if mode()~="off" then enableTooltip() end
 end)

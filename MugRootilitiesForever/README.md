@@ -1,8 +1,14 @@
 # Mug Rootilities Forever (MRF)
 
-**4.1.0 · WoW Forever · interface 16001**
+**4.2.0 · WoW Forever · interface 16001**
 
-### New in 4.1.0
+### New in 4.2.0
+
+- Open **Loot advice rules** in **/mrf trade desk**, or run **/mrf trade rules**. Fallback shows one MRF verdict when Mastercraft's loot verdict is off or unloaded. Compare shows both while you evaluate the match. Bag tips remain opt-in.
+- Require a minimum auction gain in copper and as a percentage of the vendor payout. Hold Shift on a carried item to see stack values and the quote source. Quest items and equipped ammo are kept. Historical snapshots go to Review.
+- For nearby Guild Recruiting candidates shown through nameplates, clicking a row fills in the exact target command. Press Enter to target, then use **Invite target** for the eligible current target.
+
+### 4.1.0
 
 - **/mrf style** adds translucent tavern artwork for menus and HUDs. Set Fill to 45%, 60%, or 75%. Scene offers Still, Motion, and Off. Seasonal art clears during combat.
 - **/mrf trade desk** brings together Keep, Auction, Vendor and Review recommendations, optional bag tips, crafting tools, auction searches, and a personal ledger. The Providers sidebar keeps the current standalone tools accessible during migration.

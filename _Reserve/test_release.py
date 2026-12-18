@@ -7520,6 +7520,15 @@ assert(row)
 units.target="Bo"
 row.scripts.PreClick(row); assert(not row.attrs.type)
 tap("Invite target"); assert(#inviteNames==1)
+fire("PLAYER_TARGET_CHANGED")
+local nearbyRow
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.template=="SecureActionButtonTemplate" and f.attrs.unit=="nameplate1" then nearbyRow=f end
+end
+function ChatFrame_OpenChat(text) stagedTarget=text end
+assert(nearbyRow)
+nearbyRow.scripts.PreClick(nearbyRow)
+assert(not nearbyRow.attrs.type and stagedTarget=="/targetexact Ada Ghosts" and #inviteNames==1)
 combat=true; cmd("recruit"); assert(MRFPanelRecruit:IsShown()); combat=false
 cmd("recruit"); assert(not MRFPanelRecruit:IsShown())
 
@@ -7529,7 +7538,7 @@ M.scanPack=function() return {items={
  [102]={id=102,name="Bound shield",n=1,unbound=0,bindingUnknown=0,value=70,cached=true},
  [103]={id=103,name="Uncached",n=1,unbound=0,bindingUnknown=1,value=0},
 }} end
-M.marketPrice=function(id) return id==100 and 40 or nil end
+M.marketQuoteDetails=function(id) if id==100 then return 40,"Manual estimate" end end
 cmd("trade desk")
 assert(visible("4 carried items") and visible("Auction|r") and visible("Vendor|r") and visible("Keep|r") and visible("Review|r"))
 tap("Cloth","RightButton");assert(M.packKept(100))
@@ -7552,5 +7561,59 @@ tap("Search AH"); assert(searched=="Linen Cloth" and not MRFPanelTradeDesk:IsSho
 SlashCmdList.TSM=function(arg) assert(arg==""); openedTSM=true end
 cmd("trade desk"); tap("Providers"); tap("TradeSkillMaster")
 assert(openedTSM and not MRFPanelTradeDesk:IsShown())
+
+local loaded=M.loaded
+local mastercraftLoaded=true
+M.loaded=function(name)
+ if name=="Mastercraft" then return mastercraftLoaded end
+ return loaded(name)
+end
+MastercraftDB={settings={lootTooltip=true}}
+assert(M.tradeTipStatus()==false)
+cmd("style"); assert(MRFPanelStyle:IsShown())
+cmd("trade rules"); assert(not MRFPanelStyle:IsShown() and MRFPanelTradeRules:IsShown())
+tap("Bag tips: Off")
+assert(M.tradeTipStatus()=="Waiting for Mastercraft")
+MastercraftDB.settings.lootTooltip=nil
+assert(M.tradeTipStatus()=="Waiting for Mastercraft")
+MastercraftDB.settings.lootTooltip=false
+assert(M.tradeTipStatus()==true)
+mastercraftLoaded=false
+MastercraftDB.settings.lootTooltip=true
+assert(M.tradeTipStatus()==true)
+mastercraftLoaded=true
+tap("Bag tips: Fallback")
+assert(M.tradeTipStatus()==true and MastercraftDB.settings.lootTooltip)
+tap("Bag tips: Compare")
+assert(M.tradeTipStatus()==false)
+local ruleInputs={}
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.kind=="EditBox" and f.parent==MRFPanelTradeRules then ruleInputs[#ruleInputs+1]=f end
+end
+assert(#ruleInputs==2)
+ruleInputs[1]:SetText("140"); ruleInputs[2]:SetText("280")
+tap("Save rules")
+assert(MRFCharacter.tradeDesk.minAuctionCopper==140 and MRFCharacter.tradeDesk.minAuctionPercent==280)
+tap("Back to Trade Desk"); tap("Items")
+assert(visible("Auction|r"))
+MRFCharacter.tradeDesk.minAuctionPercent=281
+tap("Refresh")
+assert(not visible("Auction|r"))
+MRFCharacter.tradeDesk.minAuctionPercent=0
+MRFCharacter.tradeDesk.minAuctionCopper=141
+tap("Refresh")
+assert(not visible("Auction|r"))
+MRFCharacter.tradeDesk.minAuctionCopper=0
+M.marketQuoteDetails=function(id)
+ if id==100 then return 40,"Saved snapshot","12/12 18:00" end
+ if id==101 then error("Quest items must skip lookup") end
+end
+tap("All items"); tap("Keep"); tap("Auction"); tap("Vendor")
+assert(visible("Cloth") and not visible("Quest supply"))
+function GetInventoryItemID(unit,slot) assert(unit=="player" and slot==0);return 100 end
+tap("Review"); tap("All items")
+assert(visible("Cloth") and visible("Quest supply") and not visible("Auction|r"))
+cmd("style")
+assert(MRFPanelStyle:IsShown() and not MRFPanelTradeDesk:IsShown())
 """)
-print("4.1.0 guild range and permission guards, per-target invitations, trade recommendations and ledger passed.")
+print("Guild range and permission guards, invitations, ledger, loot-advice modes, thresholds and protected items passed.")

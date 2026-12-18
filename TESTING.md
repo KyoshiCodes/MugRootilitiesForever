@@ -1,6 +1,17 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 4.1.0 development package
+### 4.2.0 loot advice
+
+1. In `/mrf trade rules`, check Off, Fallback and Compare by hovering an item in a bag. With Fallback selected, use Mastercraft's own Loot Recommendation setting to switch its verdict off and back on. Check that MRF yields when the setting is on or unknown and stays available if Mastercraft is unloaded.
+2. Hold Shift over an item with a cached quote, manual estimate, or saved snapshot. Check the source, amount and carried count. Check that a quest item and the equipped ammunition are Keep and that a snapshot-only item is Review.
+3. Enter minimum copper and percentage gains and compare a stack whose auction net lands below and exactly at those thresholds. Open Appearance and Trade Desk in succession and confirm the translucent panels no longer stack over each other.
+4. In Guild Recruiting, click a nearby nameplate candidate and press Enter on the prepared full-name `/targetexact` command. Verify the active target and the Invite target button. Use a willing test player for the actual invitation.
+
+### 4.1.0 live package
+
+On Kyoshi Ghosts, Winter Veil snowfall and the illustrated accent moved with Motion enabled. The game remained visible through 60% fill and the Field Dock stayed legible. Scene Off removed the artwork. Still was restored after testing. See [the Trade Desk trial](docs/ADDON-REVIEW-4.2.md) for observed item prices and provider behavior.
+
+Guild Recruiting found nearby candidates and paging, pinning and closing worked. The 4.1.0 row click did not target a candidate shown solely through nameplates. A manually entered full-name `/targetexact` command selected the candidate and activated Invite target. No invitation was sent. The module was left enabled on Kyoshi with the panel closed and unpinned. The 4.2.0 path prepares the verified command from the selected row. [Nameplate unit tokens](https://warcraft.wiki.gg/wiki/Unit)
 
 1. Open Appearance, Launcher, Modules, the expanded Dock, a shared utility panel, and a HUD strip. Try Fill at 45%, 60%, and 75%, and Scene in Still, Motion and Off. Check contrast and that the game world stays visible through the fill. Cycle each season. Enter combat and confirm art and motion clear, with status text still readable.
 2. Open `/mrf trade desk`. Test Keep, Auction, Vendor, and Review, including quest items, kept items, materials in a project, mixed binding, and a missing quote. Verify hover details and the opt-in bag recommendation. Check exact search at an open AH with Auctionator and log a sale, buy and fee.

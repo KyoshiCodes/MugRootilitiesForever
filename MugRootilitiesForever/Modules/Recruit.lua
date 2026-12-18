@@ -19,7 +19,8 @@ M.file("recruit",function()
         local _,class=R(UnitClass,unit)
         local color=class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         local full=realm and realm~="" and name.."-"..realm or name
-        return {unit=unit,guid=guid,name=full,color=color,level=R(UnitLevel,unit)}
+        local targetName=realm and realm~="" and name.." "..realm or name
+        return {unit=unit,guid=guid,name=full,targetName=targetName,color=color,level=R(UnitLevel,unit)}
       end
     end
   end
@@ -52,6 +53,10 @@ M.file("recruit",function()
     return type(inviteAPI())=="function" and R(IsInGuild) and R(CanGuildInvite)
   end
 
+  local function canTargetUnit(row)
+    return row and not row.unit:match("^nameplate%d+$")
+  end
+
   local function refresh()
     if not panel or not panel:IsShown() or R(InCombatLockdown) then return end
     local rows=scan()
@@ -65,7 +70,7 @@ M.file("recruit",function()
     for i,button in ipairs(buttons) do
       local row=rows[(page-1)*perPage+i]
       button.row=row
-      button:SetAttribute("type",row and "target")
+      button:SetAttribute("type",canTargetUnit(row) and "target" or nil)
       button:SetAttribute("unit",row and row.unit)
       button:SetShown(row~=nil)
       if row then
@@ -100,7 +105,7 @@ M.file("recruit",function()
       actions:SetAllPoints()
       RegisterStateDriver(actions,"visibility","[combat] hide; show")
       status=M.label(panel,18,62,566,"")
-      M.label(panel,18,91,566,"Click a name to target. Use Invite target for one invitation.","GameFontHighlightSmall")
+      M.label(panel,18,91,566,"Click a name to target. Press Enter if a target command opens.","GameFontHighlightSmall")
       for i=1,perPage do
         local b=M.control(actions,"row","SecureActionButtonTemplate")
         b:SetPoint("TOPLEFT",18,-(110+(i-1)*31)); b:SetSize(574,28)
@@ -111,8 +116,17 @@ M.file("recruit",function()
           local row=self.row
           local current=row and candidate(row.unit)
           local valid=current and current.guid==row.guid
-          self:SetAttribute("type",valid and "target" or nil)
-          self:SetAttribute("unit",valid and current.unit or nil)
+          local direct=valid and canTargetUnit(current) and not R(SpellIsTargeting) and not R(CursorHasItem)
+          self:SetAttribute("type",direct and "target" or nil)
+          self:SetAttribute("unit",direct and current.unit or nil)
+          if valid and not canTargetUnit(current) then
+            local chat=ChatFrameUtil and ChatFrameUtil.OpenChat or ChatFrame_OpenChat
+            if type(chat)=="function" and not current.targetName:find("[%c|/%[%];]") then
+              chat("/targetexact "..current.targetName)
+            else
+              M.say("Select "..current.name.." in the world to target them.")
+            end
+          end
         end)
         buttons[i]=b
       end

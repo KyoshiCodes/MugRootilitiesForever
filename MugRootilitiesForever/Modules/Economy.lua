@@ -44,18 +44,23 @@ M.file("meter",function()
   end
   local function currentPrice(id)
     local n=R(priceProvider(),"MRF",id)
-    if type(n)=="number" and n>0 then return n end
-    return M.manualMarketPrice and M.manualMarketPrice(id)
+    if type(n)=="number" and n>0 then return n,"Auctionator cache" end
+    n=M.manualMarketPrice and M.manualMarketPrice(id)
+    if n then return n,"Manual estimate" end
   end
   local function price(id)
-    local live=currentPrice(id)
-    if live or priceProvider() then return live end
+    local live,source=currentPrice(id)
+    if live or priceProvider() then return live,source end
     for _,snapshot in ipairs(db.quotes) do
       local value=snapshot.values[id]
-      if value then return value end
+      if value then return value,"Saved snapshot",snapshot.when end
     end
   end
-  M.marketPrice=price
+  M.marketQuoteDetails=price
+  function M.marketPrice(id)
+    local amount=price(id)
+    return amount
+  end
   local function needs()
     local list={}
     if M.active.goals then

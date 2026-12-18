@@ -61,6 +61,7 @@ local function command(msg)
     if M.active.trade then M.tradeDeskOpen() else M.say("Enable Mug Trade Desk in Modules and reload.") end
     return
   end
+  if arg=="trade rules" and M.active.trade then M.tradeRulesOpen(); return end
   if arg=="recruit" and not M.active.recruit then M.say("Enable Guild Recruiting in Modules and reload."); return end
   if arg=="turnins" and M.active.plan then M.rewardOpen(4); return end
   if arg=="rewards" and M.active.plan then M.rewardOpen(); return end

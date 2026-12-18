@@ -240,7 +240,11 @@ M.file("style",function()
       opacityBtn:SetText("Fill: "..(prefs.opacity or 60).."%")
     end
   end
+  function M.hideAppearance()
+    if panel then panel:Hide() end
+  end
   M.actions.style=function()
+    if M.hideTradeWindows then M.hideTradeWindows() end
     if not panel then
       panel=M.panel("Style","MRF   /   Appearance",510)
       local previewArt=panel:CreateTexture(nil,"ARTWORK")

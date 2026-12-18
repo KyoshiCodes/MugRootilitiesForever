@@ -2,7 +2,9 @@
 
 ## Checkpoint
 
-4.1.0 development adds translucent Frost-Forged Tavern scenes, the Mug Trade Desk, and an opt-in Guild Recruiting module. See [the 4.1 test checklist](../TESTING.md#410-development-package) and [the consolidation review](ADDON-REVIEW-4.1.md). The installed 4.0.0 client completed both the ElvUI and combat Field Dock checks.
+4.2.0 adds per-character loot advice rules under `MRFCharacter.tradeDesk`, with Off, Fallback and Compare modes. It migrates the old opt-in `hover` setting to Compare. Keep and Review checks run before Auction and Vendor, and the Trade Desk shows the quote source. See [the 4.2 review](ADDON-REVIEW-4.2.md) for the live 4.1 verdict comparison and remaining provider coverage.
+
+4.1.0 is installed in the WoW Forever client. The previous live addon is at `D:/AddOns/_Reserve/LiveBackup-4.0.0`. The 4.1 release adds translucent Frost-Forged Tavern scenes, the Mug Trade Desk, and an opt-in Guild Recruiting module. See [client checks](../TESTING.md#410-live-package).
 
 4.0.0 uses the Frost-Forged Tavern direction, with three base skins and four illustrated seasonal Mug crests. Appearance requires an explicit opt-in before the new cues play. The season preview is static and the Field Dock retains its normal Mug icon during combat. The initial Gemini implementation is backed up at D:/AddOns/_Reserve/LiveBackup-4.0.0-Gemini. See [client checks](../TESTING.md) for the ElvUI DataText and combat test and [the art credits](../MugRootilitiesForever/CREDITS.md#40-seasonal-mug-crests) for assets.
 
