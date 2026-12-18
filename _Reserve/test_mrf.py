@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 folder=root/'MugRootilitiesForever'
 if not folder.is_dir(): folder=root/'_Reserve/Parked/MugRootilitiesForever'
 name=folder.name
-files=[s for s in (folder/(name+'.toc')).read_text().splitlines() if s.endswith('.lua')]
+files=[s.replace('\\','/') for s in (folder/(name+'.toc')).read_text().splitlines() if s.endswith('.lua')]
 def boot(pre=''):
     lua=LuaRuntime()
     lua.execute("""

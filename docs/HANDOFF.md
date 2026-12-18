@@ -2,6 +2,8 @@
 
 ## Checkpoint
 
+4.5.0 removes the recruiting copy box. A row click selects that guildless player, highlights the row, and — outside combat — runs `/targetexact` from a `SecureActionButtonTemplate`. **Invite Name** calls `C_GuildInfo.Invite` or `GuildInvite` for the selected player, with `/ginvite` only when those functions are missing. Forever names in `First, Surname` form are normalized, and the 30-second repeat guard remains. Trade Desk **Disenchant estimates** uses public classic yield brackets and `M.coinText`. MRF prices the materials first; TSM `DBMarket` fills a material only when MRF has no quote. Nothing is disenchanted or posted automatically. See [the 4.5 review](ADDON-REVIEW-4.5.md).
+
 4.4.0 formats trade-related amounts through `M.coinText` using native coin textures. Stored and typed values remain whole copper. The Trade Desk sell queue is stored under `MRFCharacter.tradeDesk.sellQueue` and records only item IDs and names. It uses live bag and quote data when you open it. See [the 4.4 review](ADDON-REVIEW-4.4.md).
 
 4.3.0 is installed with a verified 4.2.0 rollback at `D:/AddOns/_Reserve/LiveBackup-4.2.0`. The Thunder Bluff auction house reported a service closure during the live trial. See [the client observations](ADDON-REVIEW-4.4.md#thunder-bluff-client-check).

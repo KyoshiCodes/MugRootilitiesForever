@@ -45,6 +45,133 @@ M.file("trade",function()
   local function saleNet(unitPrice,count)
     return math.floor(unitPrice*count*95/100)
   end
+  -- Classic yields through ilvl 65 (rares) and 88 (epics). Public brackets:
+  -- https://warcraft.wiki.gg/wiki/Disenchanting_tables
+  -- Mastercraft's vendor comparison informed the layout. No upstream code is included.
+  local materialNames={
+    [10940]="Strange Dust",[10938]="Lesser Magic Essence",[10939]="Greater Magic Essence",[10978]="Small Glimmering Shard",
+    [10998]="Lesser Astral Essence",[11084]="Large Glimmering Shard",[11083]="Soul Dust",[11082]="Greater Astral Essence",
+    [11134]="Lesser Mystic Essence",[11138]="Small Glowing Shard",[11137]="Vision Dust",[11135]="Greater Mystic Essence",
+    [11139]="Large Glowing Shard",[11174]="Lesser Nether Essence",[11177]="Small Radiant Shard",[11176]="Dream Dust",
+    [11175]="Greater Nether Essence",[11178]="Large Radiant Shard",[16202]="Lesser Eternal Essence",[14343]="Small Brilliant Shard",
+    [16204]="Illusion Dust",[16203]="Greater Eternal Essence",[14344]="Large Brilliant Shard",[20725]="Nexus Crystal",
+  }
+  local function yield(id,prob,lo,hi) return {id=id,prob=prob,min=lo,max=hi or lo} end
+  local function pick(list,level)
+    for i=1,#list do
+      local row=list[i]
+      if level>=row[1] and level<=row[2] then
+        local yields={}
+        for j=3,#row,4 do yields[#yields+1]=yield(row[j],row[j+1],row[j+2],row[j+3]) end
+        return yields
+      end
+    end
+  end
+  local greenArmor={
+    {5,15, 10940,.80,1,2, 10938,.20,1,2},
+    {16,20, 10940,.75,2,3, 10939,.20,1,2, 10978,.05,1,1},
+    {21,25, 10940,.75,4,6, 10998,.15,1,2, 10978,.10,1,1},
+    {26,30, 11083,.75,1,2, 11082,.20,1,2, 11084,.05,1,1},
+    {31,35, 11083,.75,2,5, 11134,.20,1,2, 11138,.05,1,1},
+    {36,40, 11137,.75,1,2, 11135,.20,1,2, 11139,.05,1,1},
+    {41,45, 11137,.75,2,5, 11174,.20,1,2, 11177,.05,1,1},
+    {46,50, 11176,.75,1,2, 11175,.20,1,2, 11178,.05,1,1},
+    {51,55, 11176,.75,2,5, 16202,.20,1,2, 14343,.05,1,1},
+    {56,60, 16204,.75,1,2, 16203,.20,1,2, 14344,.05,1,1},
+    {61,65, 16204,.75,2,5, 16203,.20,2,3, 14344,.05,1,1},
+  }
+  local greenWeapon={
+    {6,15, 10940,.20,1,2, 10938,.80,1,2},
+    {16,20, 10940,.20,2,3, 10939,.75,1,2, 10978,.05,1,1},
+    {21,25, 10940,.15,4,6, 10998,.75,1,2, 10978,.10,1,1},
+    {26,30, 11083,.20,1,2, 11082,.75,1,2, 11084,.05,1,1},
+    {31,35, 11083,.20,2,5, 11134,.75,1,2, 11138,.05,1,1},
+    {36,40, 11137,.20,1,2, 11135,.75,1,2, 11139,.05,1,1},
+    {41,45, 11137,.20,2,5, 11174,.75,1,2, 11177,.05,1,1},
+    {46,50, 11176,.20,1,2, 11175,.75,1,2, 11178,.05,1,1},
+    {51,55, 11176,.22,2,5, 16202,.75,1,2, 14343,.03,1,1},
+    {56,60, 16204,.22,1,2, 16203,.75,1,2, 14344,.03,1,1},
+    {61,65, 16204,.22,2,5, 16203,.75,2,3, 14344,.03,1,1},
+  }
+  local blue={
+    {1,25, 10978,1,1,1},{26,30, 11084,1,1,1},{31,35, 11138,1,1,1},{36,40, 11139,1,1,1},
+    {41,45, 11177,1,1,1},{46,50, 11178,1,1,1},{51,55, 14343,1,1,1},
+    {56,65, 14344,.995,1,1, 20725,.005,1,1},
+  }
+  local purple={
+    {40,45, 11177,1,2,4},{46,50, 11178,1,2,4},{51,55, 14343,1,2,4},{56,60, 20725,1,1,1},{61,88, 20725,1,1,2},
+  }
+  local function materialUnitPrice(id)
+    local price,source=R(M.marketQuoteDetails or M.marketPrice,id)
+    if type(price)=="number" and price>0 and price<math.huge then return price,source or "MRF market estimate" end
+    local tsm=R(TSM_API and TSM_API.GetCustomPriceValue,"DBMarket","i:"..id)
+    if type(tsm)=="number" and tsm>0 and tsm<math.huge then return tsm,"TSM market value" end
+  end
+  local function percent(prob)
+    local n=math.floor(prob*1000+.5)/10
+    if n==math.floor(n) then return ("%d%%"):format(n) end
+    return ("%.1f%%"):format(n)
+  end
+  local function disenchantProspect(entry,count)
+    if type(entry)~="table" or entry.quest then return end
+    count=count or entry.n or 0
+    if type(count)~="number" or count<=0 then return end
+    local quality,classID,equip,level,kind=entry.quality,entry.classID,entry.slot,entry.itemLevel,entry.kind
+    if quality~=2 and quality~=3 and quality~=4 then return end
+    if level==nil or (classID==nil and kind==nil) then
+      local _,_,readQuality,itemLevel,_,className,_,_,equipLoc,_,_,readClass=
+        R(C_Item and C_Item.GetItemInfo or GetItemInfo,entry.link or entry.id)
+      quality=quality or readQuality
+      level=level or itemLevel
+      classID=classID or readClass
+      equip=equip or equipLoc
+      kind=kind or className
+    end
+    if quality~=2 and quality~=3 and quality~=4 then return end
+    if not (classID==2 or classID==4 or kind=="Weapon" or kind=="Armor") then return end
+    if level==nil then
+      return {uncached=true,summary="Item level is not cached yet",
+        detail="Open the item once so its item level can be read. Nothing is disenchanted automatically."}
+    end
+    local weapon=classID==2 or kind=="Weapon" or equip=="INVTYPE_SHIELD" or equip=="INVTYPE_HOLDABLE" or equip=="INVTYPE_WEAPONOFFHAND"
+    local yields
+    if quality==2 then yields=pick(weapon and greenWeapon or greenArmor,level)
+    elseif quality==3 then yields=pick(blue,level)
+    else
+      yields=pick(purple,level)
+      if yields and weapon and level>=76 and level<=80 then
+        yields={yield(20725,33/100,1,1),yield(20725,67/100,2,2)}
+      end
+    end
+    if not yields then return end
+    local parts,missing,total,priced,sources={}, {},0,true,{}
+    for _,row in ipairs(yields) do
+      local name=materialNames[row.id] or ("Item #"..row.id)
+      local qty=row.min==row.max and ("×"..row.min) or ("×"..row.min.."-"..row.max)
+      parts[#parts+1]=name.." "..percent(row.prob).." "..qty
+      local price,source=materialUnitPrice(row.id)
+      if price then
+        total=total+price*row.prob*(row.min+row.max)/2
+        if source then sources[source]=true end
+      else
+        priced=false
+        missing[#missing+1]=name
+      end
+    end
+    local source,seen
+    for name in pairs(sources) do
+      seen=(seen or 0)+1
+      source=name
+    end
+    if seen and seen>1 then source="MRF and TSM" end
+    local summary=table.concat(parts,"  •  ")
+    local detail=summary.."\nExpected quantity is an even split of the published range."
+    if source then detail=detail.."\nPrices: "..source.."." end
+    if #missing>0 then detail=detail.."\nNo price for "..table.concat(missing,", ").."." end
+    detail=detail.."\nNothing is disenchanted or posted automatically."
+    return {value=priced and math.floor(total*count+.5) or nil,summary=summary,detail=detail,source=source,count=count}
+  end
+  M.disenchantProspect=disenchantProspect
   local function recommendation(entry,plans)
     local id=entry.id
     if entry.quest then return "Keep","Quest item" end
@@ -91,7 +218,9 @@ M.file("trade",function()
       local e,kind=item.entry,item.category
       if not view.filter or view.filter==kind or (view.filter=="Queued" and queue[e.id]) then
         local tag="|c"..colors[kind]..kind.."|r"
-        local summary=tag.."   •   Vendor "..coin(e.cached and e.value or nil).."   •   Auction "..coin(item.auction)
+        local prospect=disenchantProspect(e,e.n)
+        local de=prospect and prospect.value and ("   •   Disenchant "..coin(prospect.value)) or ""
+        local summary=tag.."   •   Vendor "..coin(e.cached and e.value or nil).."   •   Auction "..coin(item.auction)..de
         rows[#rows+1]={M.icon(e.icon)..e.name.." ×"..e.n..(queue[e.id] and "  •  Queued" or ""),summary,function(mouse)
           if mouse=="RightButton" then M.togglePackKeep(e.id);return end
           if R(IsControlKeyDown) then
@@ -102,7 +231,8 @@ M.file("trade",function()
           if R(IsShiftKeyDown) then view.showQuote(e.id);return end
           if M.active.home then view.frame:Hide();M.itemLocationSearch(tostring(e.id)) end
         end,item.reason.."\n"..summary.."\n"..(item.source or "No auction quote")..
-          (item.when and (" • "..item.when) or "").."\nShift-click for a listing quote. Ctrl-click to change the sell queue. Right-click to toggle Keep.",link=e.link}
+          (item.when and (" • "..item.when) or "")..(prospect and ("\n"..prospect.detail) or "")..
+          "\nShift-click for a listing quote. Ctrl-click to change the sell queue. Right-click to toggle Keep.",link=e.link}
       end
     end
     if view.filter=="Queued" then
@@ -150,6 +280,13 @@ M.file("trade",function()
     if type(price)=="number" and price>0 and price<math.huge then return price end
   end
 
+  local function disenchantQuote(entry,count)
+    local prospect=disenchantProspect(entry,count)
+    if not prospect then return end
+    local amount=prospect.value and coin(prospect.value) or (prospect.uncached and "Item level is not cached yet" or "Missing a material price")
+    return "Disenchant expected  "..amount.."  •  "..(prospect.summary or ""),
+      {"Disenchant estimate",amount.."  •  "..(prospect.summary or ""),nil,prospect.detail}
+  end
   local function quoteRows(v)
     local title="Listing quote"
     local footer="Click a price source to model a sale with a 5% cut."
@@ -169,9 +306,15 @@ M.file("trade",function()
       v.queueButton:SetEnabled(true)
       v.queueButton:SetText(queue[entry.id] and "Remove" or "Queue item")
     end
-    if category=="Keep" then return {{"Keep",reason}},title,footer end
+    if category=="Keep" then
+      local rows,foot,row={{"Keep",reason}},disenchantQuote(entry,entry.n)
+      if row then rows[#rows+1]=row end
+      return rows,title,foot or footer
+    end
     if not entry.cached or entry.unbound==0 then
-      return {{"Stack unavailable","Wait for item data or choose an unlocked, verified tradable item."}},title,footer
+      local rows,foot,row={{"Stack unavailable","Wait for item data or choose an unlocked, verified tradable item."}},disenchantQuote(entry,entry.n)
+      if row then rows[#rows+1]=row end
+      return rows,title,foot or footer
     end
     local stacks={}
     for _,location in ipairs(entry.locations or {}) do
@@ -181,7 +324,9 @@ M.file("trade",function()
       end
     end
     if #stacks==0 then
-      return {{"No unlocked stack","Remove the item from the auction sell slot or choose another tradable stack."}},title,footer
+      local rows,foot,row={{"No unlocked stack","Remove the item from the auction sell slot or choose another tradable stack."}},disenchantQuote(entry,entry.n)
+      if row then rows[#rows+1]=row end
+      return rows,title,foot or footer
     end
     local index=1
     for i,choice in ipairs(stacks) do
@@ -225,7 +370,9 @@ M.file("trade",function()
       "The game quotes the deposit for this stack and duration. An expired listing loses its deposit."}
     rows[6]={"Estimated payout",coin(net).." first sale  •  "..coin(net and deposit and net-deposit).." after one expiry"}
     rows[7]={"Break even with a vendor sale",coin(minimum).." each after one expired listing"}
-    return rows,title,footer
+    local foot,row=disenchantQuote(entry,count)
+    if row then rows[#rows+1]=row end
+    return rows,title,foot or footer
   end
 
   local function ledgerRows()
@@ -290,7 +437,7 @@ M.file("trade",function()
       for _,provider in ipairs({
         {"TradeSkillMaster","TSM","Groups, operations, posting and automatic accounting"},
         {"OneForAll","ONEFORALL","Remaining collections, map tools and Forever utilities"},
-        {"Mastercraft","MASTERCRAFT","Profession leveling, crafter search and disenchanting"},
+        {"Mastercraft","MASTERCRAFT","Profession leveling and crafter search"},
       }) do
         local name,key,details=unpack(provider)
         local available=type(SlashCmdList[key])=="function"
@@ -301,7 +448,36 @@ M.file("trade",function()
       end
       return rows,"Standalone tools","The comparison panel tracks individual overlapping features."
     end
+    if v.showDisenchant then
+      local pack=R(M.scanPack)
+      local rows={}
+      rows[1]={"Back to Craft & Trade","Return to the crafting menu.",function() v.showDisenchant=nil; v.page=1 end}
+      if not pack then
+        rows[2]={"Bags unavailable","Enable Bag Desk and refresh while your inventory is available."}
+      else
+        local found={}
+        for _,entry in pairs(pack.items) do
+          local prospect=disenchantProspect(entry,entry.n)
+          if prospect then found[#found+1]={entry=entry,prospect=prospect} end
+        end
+        table.sort(found,function(a,b)
+          local av,bv=a.prospect.value or -1,b.prospect.value or -1
+          if av~=bv then return av>bv end
+          return a.entry.name<b.entry.name
+        end)
+        for _,item in ipairs(found) do
+          local e,p=item.entry,item.prospect
+          local amount=p.value and coin(p.value) or (p.uncached and "Item level is not cached yet" or "Missing a material price")
+          rows[#rows+1]={M.icon(e.icon)..e.name.." ×"..e.n,
+            "Expected "..amount.."  •  Vendor "..coin(e.cached and e.value or nil).."  •  "..(p.summary or ""),
+            function() v.showQuote(e.id) end,p.detail}
+        end
+        if #rows==1 then rows[2]={"No disenchantable equipment","Uncommon, rare and epic armor and weapons in your bags appear here."} end
+      end
+      return rows,"Disenchant estimates","Public classic brackets. MRF prices are used first. TSM market value fills a gap when it is loaded. Nothing is disenchanted or posted automatically."
+    end
     return {
+      {"Disenchant estimates","Expected dust, essence and shard value for carried armor and weapons.",function() v.showDisenchant=true; v.page=1 end},
       {"Workshop","Compare buy-all and craft-chain costs. Scan or review known recipes.",open(M.workshopOpen)},
       {"Recipe Planner","Search recipes and add ingredients to your material goals.",open(M.action,"recipes")},
       {"Material Projects","Plan a material list and find where supplies are held.",open(M.materialProjectOpen)},
@@ -328,6 +504,10 @@ M.file("trade",function()
         local values="Carried ×"..entry.n.."   •   Vendor "..coin(entry.cached and entry.value or nil).."   •   AH net "..coin(net)
         tooltip:AddLine(values,.8,.83,.86,true)
         if source then tooltip:AddLine(source..(when and (" • "..when) or ""),.6,.72,.78) end
+        local prospect=disenchantProspect(entry,entry.n)
+        if prospect and prospect.value then
+          tooltip:AddLine("Disenchant  •  "..coin(prospect.value).."  •  "..prospect.summary,.8,.83,.86,true)
+        end
       end
     end)
     hooked=true
@@ -450,6 +630,11 @@ M.file("trade",function()
         if candidate then toggleQueue(candidate);view.refresh() end
       end)
       view.quoteControls={item,check,switchDuration,view.queueButton}
+      local selectTab=view.select
+      function view.select(tab)
+        view.showDisenchant=nil
+        selectTab(tab)
+      end
     end
     view.open(tab)
   end

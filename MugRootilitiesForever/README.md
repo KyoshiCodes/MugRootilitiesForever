@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**4.4.0 · WoW Forever · interface 16001**
+**4.5.0 · WoW Forever · interface 16001**
+
+### New in 4.5.0
+
+- Guild Recruiting selects a nearby guildless player when you click the row. Out of combat, that click targets them with `/targetexact` on a secure button. The row highlights and the status line names the selection. **Invite Name** is the only control that sends a guild invite, and it invites the selected player by name.
+- Names reported as `First, Surname` are normalized before targeting or inviting. A second invite for the same player is ignored for 30 seconds. The old copy box is gone.
+- **Craft & Trade → Disenchant estimates** prices classic dust, essence and shard yields for carried uncommon, rare and epic armor and weapons. Listing Quote shows the same expected value. Prices come from MRF first and use TSM market value only when MRF has no quote. Nothing is disenchanted or posted for you.
 
 ### New in 4.4.0
 

@@ -1,5 +1,15 @@
 # Test Mug Rootilities Forever (MRF)
 
+### 4.5.0 recruiting and disenchant estimates
+
+On Kyoshi Ghosts, with World of Warcraft fully closed, back up the live 4.4.0 folder before installing 4.5.0. Do not replace SavedVariables or a filled-in GuildSnapshot.lua.
+
+1. Run `/mrf check` and confirm it reports 4.5.0. Open `/mrf style` and confirm the Frost-Forged Tavern panels, brass borders and frost-teal hover still look right, and that decorations hide in combat.
+2. Enable Guild Recruiting, reload, and open `/mrf recruit` with friendly nameplates on. Click a nearby guildless player. The row highlights, the status line names that player, and the world target changes without pasting a command. No guild invite appears in chat from the row click.
+3. Press **Invite Name** once. One guild invitation goes to the selected player. Press it again within 30 seconds and confirm a second invite is not sent. Enter combat and confirm the recruiting controls hide.
+4. Open `/mrf trade desk` → **Craft & Trade** → **Disenchant estimates**. Carry an uncommon armor piece and a weapon if you have them. Confirm the expected value uses gold, silver and copper icons, and compare it with the vendor payout. Shift-click into Listing Quote and read the disenchant footer. Do not disenchant from MRF and do not post an auction.
+5. Repeat one estimate with TSM enabled and once with TSM disabled. MRF should still show a value when Auctionator, a manual estimate, or a saved snapshot can price the dust. Quest items and equipped ammunition stay Keep.
+
 ### 4.4.0 money display and sell queue
 
 1. Check the Trade Desk list, Shift-hover details, Listing Quote and ledger. A value of 15997 copper should render as 1 gold, 59 silver and 97 copper. A value of 4507 should show 45 silver and 07 copper. Verify zero and a negative ledger balance.

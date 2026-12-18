@@ -191,7 +191,7 @@ function M.panel(id,title,h,protected)
 end
 
 function M.check()
-  M.say("4.4.0  •  module check")
+  M.say("4.5.0  •  module check")
   if M.loaded("HunterForever") then
     M.say("Standalone HunterForever owns /hf. Disable it and reload for the MRF bar.")
   elseif M.active.bar and M.hunter.fieldBar then
