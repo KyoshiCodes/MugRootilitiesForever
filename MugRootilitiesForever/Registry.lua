@@ -72,7 +72,7 @@ module("music","Music library","MRF","YouTube bookmarks and links for the extern
   "INV_Misc_Book_09",true,nil,nil,"Open")
 module("recruit","Guild Recruiting","MRF","Target nearby guildless players and invite them individually. /mrf recruit",
   "INV_Misc_GroupLooking",false,nil,nil,"Open")
-module("trade","Mug Trade Desk","MRF","Item sale advice, crafting shortcuts, and trade ledger. /mrf trade desk",
+module("trade","Mug Trade Desk","MRF","Item sale advice, disenchant estimates, crafting shortcuts, and trade ledger. /mrf trade desk",
   "INV_Misc_Coin_01",true,nil,nil,"Open")
 
 function M.file(id,fn)

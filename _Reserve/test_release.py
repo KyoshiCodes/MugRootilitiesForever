@@ -7507,19 +7507,35 @@ local function visible(text)
   if f:IsVisible() and type(label)=="string" and label:find(text,1,true) then return true end
  end
 end
+C_GuildInfo={Invite=function(name) table.insert(inviteNames,"api:"..name); return true end}
 cmd("recruit")
-assert(MRFPanelRecruit:IsShown() and visible("1 nearby") and not visible("Bo-Ghosts"))
+assert(MRFPanelRecruit:IsShown() and visible("1 nearby") and not visible("Bo-Ghosts") and not visible("/targetexact"))
 tap("Pin on screen"); assert(MRFCharacter.recruit.pinned)
-tap("Invite target"); tap("Invite target")
-assert(#inviteNames==1 and inviteNames[1]=="Ada-Ghosts")
+local function inviteButton()
+ for _,f in ipairs(frames) do
+  if f:IsVisible() and f.template=="SecureActionButtonTemplate" and type(f.text)=="string" and f.text:find("^Invite") then return f end
+ end
+end
+local function pressInvite()
+ local button=inviteButton()
+ assert(button and button.scripts.PreClick and button.scripts.PostClick)
+ button.scripts.PreClick(button)
+ button.scripts.PostClick(button)
+end
+pressInvite(); assert(#inviteNames==0 and inviteButton().text=="Invite")
 local row
 for _,f in ipairs(frames) do
  if f:IsVisible() and f.template=="SecureActionButtonTemplate" and f.attrs.unit=="target" then row=f end
 end
-assert(row)
+assert(row and row.attrs.type=="macro" and row.attrs.macrotext=="/targetexact Ada Ghosts")
+row.scripts.PreClick(row)
+assert(row.attrs.type=="macro" and row.attrs.macrotext=="/targetexact Ada Ghosts" and #inviteNames==0)
+assert(visible("Selected: Ada-Ghosts") and row.text:find("▶",1,true) and inviteButton().text=="Invite Ada-Ghosts")
+pressInvite(); pressInvite()
+assert(#inviteNames==1 and inviteNames[1]=="api:Ada-Ghosts")
 units.target="Bo"
 row.scripts.PreClick(row); assert(not row.attrs.type)
-tap("Invite target"); assert(#inviteNames==1)
+pressInvite(); assert(#inviteNames==1)
 fire("PLAYER_TARGET_CHANGED")
 local nearbyRow
 for _,f in ipairs(frames) do
@@ -7527,9 +7543,71 @@ for _,f in ipairs(frames) do
 end
 assert(nearbyRow)
 nearbyRow.scripts.PreClick(nearbyRow)
-assert(not nearbyRow.attrs.type and visible("/targetexact Ada Ghosts") and #inviteNames==1)
-combat=true; cmd("recruit"); assert(MRFPanelRecruit:IsShown()); combat=false
+assert(nearbyRow.attrs.type=="macro" and nearbyRow.attrs.macrotext=="/targetexact Ada Ghosts" and #inviteNames==1)
+assert(visible("Selected: Ada-Ghosts"))
+combat=true
+nearbyRow.scripts.PreClick(nearbyRow)
+assert(#inviteNames==1)
+cmd("recruit"); assert(MRFPanelRecruit:IsShown()); combat=false
 cmd("recruit"); assert(not MRFPanelRecruit:IsShown())
+cmd("recruit")
+function GetTime() return 50 end
+function UnitFullName(unit) return units[unit]=="Ada" and "Ada, Ghosts" or units[unit],nil end
+units.target=nil
+fire("PLAYER_TARGET_CHANGED")
+local surname
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.template=="SecureActionButtonTemplate" and f.attrs.unit=="nameplate1" then surname=f end
+end
+assert(surname)
+surname.scripts.PreClick(surname)
+assert(surname.attrs.macrotext=="/targetexact Ada Ghosts" and visible("Selected: Ada Ghosts") and #inviteNames==1)
+pressInvite()
+assert(#inviteNames==2 and inviteNames[2]=="api:Ada Ghosts")
+function CanGuildInvite() return false end
+fire("PLAYER_TARGET_CHANGED")
+pressInvite(); assert(#inviteNames==2)
+function CanGuildInvite() return true end
+units.nameplate1="Ada"..string.char(10).."/ginvite Bob"
+fire("PLAYER_TARGET_CHANGED")
+local injected=false
+for _,f in ipairs(frames) do
+ local attrs=rawget(f,"attrs")
+ local macro=type(attrs)=="table" and attrs.macrotext
+ if type(macro)=="string" and macro:find("ginvite Bob",1,true) then injected=true end
+ if f:IsVisible() and type(f.text)=="string" and f.text:find("ginvite Bob",1,true) then injected=true end
+end
+assert(not injected)
+local savedInvite=GuildInvite
+C_GuildInfo=nil
+GuildInvite=nil
+function GetTime() return 90 end
+function UnitFullName(unit) return units[unit],"Ghosts" end
+units.nameplate1="Cy"
+nearby.Cy=true
+units.target=nil
+fire("PLAYER_TARGET_CHANGED")
+local cy
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.template=="SecureActionButtonTemplate" and f.attrs.unit=="nameplate1" then cy=f end
+end
+assert(cy)
+cy.scripts.PreClick(cy)
+assert(cy.attrs.macrotext=="/targetexact Cy Ghosts" and inviteButton().text=="Invite Cy-Ghosts")
+local button=inviteButton()
+button.scripts.PreClick(button)
+assert(button.attrs.type=="macro" and button.attrs.macrotext=="/ginvite Cy-Ghosts")
+button.scripts.PostClick(button)
+assert(#inviteNames==2)
+GuildInvite=savedInvite
+nearby.Cy=nil
+units.nameplate1="Ada"
+units.target="Ada"
+function GetTime() return 10 end
+function UnitFullName(unit) return units[unit],"Ghosts" end
+function CanGuildInvite() return true end
+if MRFPanelRecruit:IsShown() then cmd("recruit") end
+assert(not MRFPanelRecruit:IsShown())
 
 M.scanPack=function() return {items={
  [100]={id=100,name="Cloth",n=5,unbound=5,bindingUnknown=0,value=50,cached=true,quality=1},
@@ -7696,5 +7774,64 @@ assert(visible("No longer carried"))
 function IsControlKeyDown() return true end
 tap("Cloth")
 assert(not MRFCharacter.tradeDesk.sellQueue[100] and visible("Sell queue is empty"))
+local function prospect(entry,count,price)
+ M.marketQuoteDetails=function(id) if price(id) then return price(id),"Manual estimate" end end
+ return M.disenchantProspect(entry,count)
+end
+local armor=prospect({id=77,name="Green Bracers",quality=2,classID=4,slot="INVTYPE_WRIST",itemLevel=20,n=1},1,function(id)
+ if id==10940 or id==10939 or id==10978 then return 1000 end
+end)
+assert(armor.value==2225 and armor.source=="Manual estimate" and armor.summary:find("Strange Dust 75%",1,true))
+local weapon=prospect({id=78,name="Blade",quality=2,classID=2,slot="INVTYPE_WEAPON",itemLevel=20,n=1},1,function(id)
+ if id==10940 or id==10939 or id==10978 then return 1000 end
+end)
+assert(weapon.value==1675)
+local shield=prospect({id=79,name="Shield",quality=2,classID=4,slot="INVTYPE_SHIELD",itemLevel=20,kind="Armor",n=1},1,function(id)
+ if id==10940 or id==10939 or id==10978 then return 1000 end
+end)
+assert(shield.value==1675)
+M.marketQuoteDetails=function() end
+TSM_API={GetCustomPriceValue=function(key,item)
+ assert(key=="DBMarket")
+ if item=="i:10940" or item=="i:10939" or item=="i:10978" then return 1000 end
+end}
+local priced=M.disenchantProspect({id=78,name="Blade",quality=2,classID=2,slot="INVTYPE_WEAPON",itemLevel=20,n=1},1)
+assert(priced.value==1675 and priced.source=="TSM market value")
+M.marketQuoteDetails=function(id) if id==10940 then return 1000,"Manual estimate" end end
+TSM_API={GetCustomPriceValue=function(key,item)
+ if key=="DBMarket" and (item=="i:10939" or item=="i:10978") then return 1000 end
+end}
+local mixed=M.disenchantProspect({id=77,name="Green Bracers",quality=2,classID=4,slot="INVTYPE_WRIST",itemLevel=20,n=2},2)
+assert(mixed.value==4450 and mixed.source=="MRF and TSM")
+local rare=prospect({id=80,name="Blue",quality=3,classID=4,slot="INVTYPE_CHEST",itemLevel=40,n=1},1,function(id)
+ if id==11139 then return 5000 end
+end)
+assert(rare.value==5000)
+local epic=prospect({id=81,name="Epic",quality=4,classID=4,slot="INVTYPE_CHEST",itemLevel=50,n=1},1,function(id)
+ if id==11178 then return 1000 end
+end)
+assert(epic.value==3000)
+assert(not M.disenchantProspect({id=100,name="Cloth",quality=1,classID=7,itemLevel=20,n=5},5))
+assert(not M.disenchantProspect({id=9,name="Quest",quality=2,classID=4,itemLevel=20,n=1,quest=true},1))
+assert(not M.disenchantProspect({id=8,name="High",quality=3,classID=4,itemLevel=70,n=1},1))
+M.marketQuoteDetails=function(id)
+ if id==10940 or id==10939 or id==10978 then return 1000,"Manual estimate" end
+end
+M.containerSlotInfo=function(_,bag,slot)
+ if bag==0 and slot==1 then return 77,1,nil,nil,false,false,false end
+end
+M.scanPack=function() return {items={[77]={
+ id=77,name="Green Bracers",n=1,unbound=1,bindingUnknown=0,value=100,cached=true,quality=2,
+ classID=4,slot="INVTYPE_WRIST",itemLevel=20,icon=1,
+ locations={{bag=0,slot=1,count=1,link=nil}}
+}}} end
+cmd("trade desk")
+tap("Craft & Trade")
+tap("Disenchant estimates")
+assert(visible("Green Bracers") and visible("Strange Dust 75%") and visible(M.coinText(2225)) and visible("Expected"))
+tap("Green Bracers")
+assert(visible("Disenchant expected") and visible(M.coinText(2225)))
+tap("Next")
+assert(visible("Disenchant estimate"))
 """)
-print("Recruiting, loot advice, per-stack quotes, denomination icons, and the persistent sell queue passed.")
+print("Recruiting, loot advice, per-stack quotes, denomination icons, the persistent sell queue, and disenchant estimates passed.")

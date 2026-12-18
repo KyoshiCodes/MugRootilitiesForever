@@ -34,6 +34,7 @@ C_Item={GetItemCount=function(i) return i==2770 and 3 or 0 end,
 """)
 for entry in (folder/'Fieldbook.toc').read_text(encoding='utf-8-sig').splitlines():
     if entry.endswith('.lua'):
+        entry=entry.replace('\\','/')
         lua.compile((folder/entry).read_text(encoding='utf-8-sig'),name=entry)('Fieldbook',lua.globals().F)
 # Validate against declarative input tables in an empty Lua environment.
 source=root/'OneForAll'/'Data'

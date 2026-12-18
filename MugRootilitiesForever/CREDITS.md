@@ -80,6 +80,10 @@ MRF’s seasonal tankards are original fantasy artwork generated for this projec
 
 The game assets are `Media/Seasons/halloween.tga`, `winter.tga`, `spring.tga`, and `summer.tga`. The source sprite sheet is saved locally at D:/AddOns/_Reserve/Gemini-4.0/Seasonal-Mug-Art.png.
 
+## 4.5 disenchant estimates
+
+Disenchant estimates use the public classic yield brackets documented on the [Warcraft Wiki disenchanting tables](https://warcraft.wiki.gg/wiki/Disenchanting_tables), which are published under Creative Commons Attribution-ShareAlike 4.0. Expected quantities use an even split of each published range. Mastercraft’s disenchant comparison informed the decision to show that value beside vendor and auction figures. TradeSkillMaster’s market-value idea informed the optional `DBMarket` fallback. No Mastercraft, TradeSkillMaster, or Auctionator disenchant code or data files are included. MRF prices materials from its own quote path first.
+
 ## 4.1 Tavern scenes
 
 OpenAI’s built-in image tool generated the Frost-Forged Tavern interior, four seasonal variants and a sheet of holiday accents from original MRF art prompts. The backgrounds use dark centers and concentrate detail along the edges. The runtime files in `Media/Tavern` are five 512×256 backgrounds and a 512×512 transparent motion atlas. The source sheets are kept in D:/AddOns/_Reserve/MRF-4.1-Art.

@@ -6,7 +6,7 @@ lua = LuaRuntime()
 def source(name):
     return (root / name).read_text('utf-8-sig')
 manifest = source('HunterForever.toc').splitlines()
-files = [s for s in manifest if s.endswith('.lua')]
+files = [s.replace('\\','/') for s in manifest if s.endswith('.lua')]
 for name in files:
     lua.compile(source(name), name=name)
 print('Lua 5.1 compiled',len(files),'files')
