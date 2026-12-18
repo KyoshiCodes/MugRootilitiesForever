@@ -1,12 +1,19 @@
 # Test Mug Rootilities Forever (MRF)
 
-### 3.7.0 development package
+### 3.8.0 development package
+
+1. Open `/mrf consolidate overlap`. Search Auctionator, repair, and route, and compare each provider's state with its own settings. Review a case with one provider loaded but no supported setting, then a known disabled flag. Shift-only MRF prices should appear as conditional.
+2. Hover a partial stack with **MRF prices** set to Hover, Shift, and Off. Verify that Shift only shows MRF’s pricing when held, and that the client and other addons still show their own price lines. Verify the setting stays selected after reload. Check the cheapest-slot cue and `/bvp restack` separately.
+3. Open CPU and Memory and click Sample. Compare recent CPU and memory order with the installed addon usage widgets. Save a baseline, repeat the same activity after changing one option and sample again. Check Compare, reload persistence, an unloaded addon, and a client with CPU profiling disabled.
+4. Repeat the resource check while hovering items, opening bags and the merchant, following a route and quest, and fighting a similar encounter. See [the overlap review](docs/ADDON-REVIEW-3.8.md) for the providers and the order of feature checks.
+
+### 3.7.0 live package
 
 1. Open `/mrf navigation bookmarks` with TomTom loaded and note the active waypoint profile. Import its saved waypoints, compare names and coordinates, then import again to check for duplicates. Set a named MRF waypoint, bookmark it, and reload. Check a bookmark on another map, removal by right-click and recall with TomTom disabled.
 2. In the Waypoint tab, read an existing client map pin into MRF. Place a pin from MRF on a supported map and compare its position. Try an unsupported map and check that the previous pin stays in place. Check that reading a pin requires an explicit click and that an MRF destination can still use the HUD alone.
 3. Open Cutover and select TomTom. Check that it opens Bookmarks and reports partial coverage. Compare Journey and Mastercraft navigation before removing TomTom from any regular play profile. See [the replacement review](docs/ADDON-REVIEW-3.7.md).
 
-### 3.6.0 live package
+### 3.6.0 package
 
 1. Choose one character with standalone BetterVendorPrice enabled. With 3.6.0 installed, open `/mrf consolidate cutover`. Record the standalone tooltip lines for one stackable vendor item, its kept-item list and current settings. Click its Cutover row or run `/mrf vendor stage`. Check that the row says Staged.
 2. Disable BetterVendorPrice for that character in WoW’s AddOns list and reload. Check Cutover and open `/bvp config`. Compare the original settings and kept list. Open the default bags and check the cheapest-slot highlight and tooltip, including a kept item and a quest item. Repeat with the usual bag UI if it differs.

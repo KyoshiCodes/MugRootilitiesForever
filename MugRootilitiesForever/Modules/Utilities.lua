@@ -30,7 +30,7 @@ M.file("vendor",function()
     error("Item tooltip API unavailable")
   end
   tooltips.AddTooltipPostCall(item.Item,function(tt,data)
-    if tt~=GameTooltip or not data then return end
+    if tt~=GameTooltip or not data or not M.showTooltipPrices() then return end
     local id=visible(data.id)
     if type(id)~="number" or id<=0 then return end
     local ok,_,_,_,_,_,_,_,stack,_,_,price=pcall(C_Item.GetItemInfo,id)

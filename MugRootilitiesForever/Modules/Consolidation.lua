@@ -111,6 +111,11 @@ local function build(v)
   local rows={}
   local q=(search:GetText() or ""):lower():match("^%s*(.-)%s*$")
   if v.tab==4 then detail=nil;return cutover(all,q) end
+  if v.tab==5 then
+    return {{"Open Feature overlap","Compare duplicate features, CPU and memory.",function()
+      v.frame:Hide();M.overlapOpen()
+    end}},"Feature overlap","Review feature switches before retiring an addon."
+  end
   if detail then
     local root=type(detail)=="table" and detail or nil
     local name=root and root[1][1] or detail
@@ -184,7 +189,7 @@ end
 function M.consolidationOpen(tab)
   if R(InCombatLockdown) then return end
   if not view then
-    view=M.sheet("Consolidation","MRF   /   Addon consolidation",{"Enabled","All installed","Checked","Cutover"},build)
+    view=M.sheet("Consolidation","MRF   /   Addon consolidation",{"Enabled","All installed","Checked","Cutover","Overlap"},build)
     M.flat(view.frame,279,498,90,"GameFontHighlightSmall"):SetText("Find family")
     search=M.entry(view.frame,367,489,133,48)
     search:SetText("")

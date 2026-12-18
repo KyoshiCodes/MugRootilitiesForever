@@ -7272,3 +7272,62 @@ InCombatLockdown=function() return true end
 tap(bank,"RightButton");assert(#db.bookmarks==2)
 """)
 print("3.7.0 TomTom import, bookmark independence, map-pin handoffs and combat checks passed.")
+
+overlap380=boot("""
+local ids={"Auctionator","AuctionDB","ElvUI","Leatrix_Plus","OneForAll","UnlistedProvider"}
+for _,id in ipairs(ids) do enabled[id]=true end
+Auctionator={Config={Get=function(key) return key=="vendor_tooltips" or key=="auction_tooltips" end}}
+AuctionDB={db={tooltip=true}}
+ElvUI={{db={general={autoRepair="PLAYER"}}}}
+LeaPlusDB={AutoRepairGear="Off",AutoSellJunk="On"}
+OneForAllDB={qol={autoRepair=true,sellJunk=true}}
+C_AddOns={GetNumAddOns=function() return #ids end,GetAddOnInfo=function(i) return ids[i] end,IsAddOnLoaded=IsAddOnLoaded}
+Enum.AddOnProfilerMetric={RecentAverageTime=2}
+cpu=.5
+memory=100
+calls=0
+C_AddOnProfiler={
+ IsEnabled=function() return true end,
+ GetAddOnMetric=function(id,metric) assert(metric==2);return id=="Auctionator" and cpu or .1 end
+}
+UpdateAddOnMemoryUsage=function() calls=calls+1 end
+GetAddOnMemoryUsage=function() return memory end
+IsShiftKeyDown=function() return held end
+MRFCharacter={enabled={vendor=true}}
+""")
+overlap380.execute(ui7+"""
+local function visible(fragment)
+ for _,f in ipairs(frames) do
+   local t=rawget(f,"text")
+   if f:IsVisible() and t and t:find(fragment,1,true) then return true end
+ end
+end
+cmd("consolidate")
+tap("Overlap");tap("Open Feature overlap")
+assert(calls==0 and MRFPanelFeatureOverlap:IsShown())
+assert(visible("Confirmed overlap   •   3 on"))
+tap("Automatic repair")
+assert(visible("On   •   General") and visible("Off   •   Automation"))
+tap("MRF prices:")
+assert(not M.showTooltipPrices() and MRFCharacter.priceDisplay=="shift")
+held=true;assert(M.showTooltipPrices())
+vendorHook(GameTooltip,{id=1});assert(vendorLine)
+tap("MRF prices:")
+vendorLine=nil;vendorHook(GameTooltip,{id=1});assert(not vendorLine and not M.showTooltipPrices())
+tap("MRF prices:");assert(M.showTooltipPrices())
+tap("CPU");assert(calls==0 and visible("No sample yet"))
+tap("Sample");assert(calls==1 and visible("CPU 0.500 ms") and visible("UnlistedProvider"))
+tap("Save baseline");assert(MRFCharacter.overlapBaseline.rows.Auctionator.cpu==.5)
+cpu=.2;memory=115;enabled.UnlistedProvider=false
+tap("Sample");assert(calls==2 and visible("CPU -0.300 ms   •   Memory +15 KB"))
+assert(visible("Unloaded in current sample") and MRFCharacter.overlapBaseline.rows.Auctionator.cpu==.5)
+for _,f in ipairs(frames) do
+ if rawget(f,"text")=="Memory" and f.scripts.OnClick then f.scripts.OnClick(f);break end
+end
+assert(visible("Memory 115 KB"))
+C_AddOnProfiler.IsEnabled=function() return false end
+tap("Sample");assert(visible("CPU unavailable   •   Memory 115 KB"))
+InCombatLockdown=function() return true end
+tap("Sample");assert(calls==3)
+""")
+print("3.8.0 feature status, price display and on-demand addon resource comparisons passed.")

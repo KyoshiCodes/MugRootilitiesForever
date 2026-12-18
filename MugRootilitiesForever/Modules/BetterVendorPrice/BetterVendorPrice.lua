@@ -176,6 +176,7 @@ local function onItemTooltip(tt, data)
     tt:AddLine(L["Cheapest slot to throw away when bags are full"], 1, 0.3, 0.3)
     tt:AddLine(L["/bvp keep to never suggest it"], 0.6, 0.6, 0.6)
   end
+  if not M.showTooltipPrices() then return end
   -- only what the native line doesn't already show: it has the current stack's price
   local externalUnit=M.auctionDBVendorTooltip(itemID)
   if stackSize <= 1 then

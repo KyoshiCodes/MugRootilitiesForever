@@ -1,6 +1,12 @@
 # Mug Rootilities Forever (MRF)
 
-**3.7.0 · WoW Forever · interface 16001**
+**3.8.0 · WoW Forever · interface 16001**
+
+### New in 3.8.0
+
+- Use **/mrf consolidate overlap** to compare 20 feature groups. Search by feature or addon name, then open a group to see the detected settings and where to check other providers.
+- Cycle **MRF prices** between **Hover**, **Shift**, and **Off**. The setting applies to Vendor Lens and Better Vendor Tools. Bag highlighting and restacking use their existing settings.
+- Select **CPU** or **Memory** and click **Sample** for a resource snapshot of all loaded addons. Save one baseline per character, repeat the same activity after one change, and use **Compare** to see differences and newly loaded or unloaded addons.
 
 ### New in 3.7.0
 

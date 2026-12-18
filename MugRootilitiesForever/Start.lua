@@ -105,6 +105,7 @@ local function command(msg)
   if arg=="provider review" then M.updatesOpen(7); return end
   if arg=="updates" then M.updatesOpen(); return end
   if arg=="consolidate" or arg=="consolidate cutover" then M.consolidationOpen(arg=="consolidate cutover" and 4 or nil); return end
+  if arg=="consolidate overlap" then M.overlapOpen();return end
   if arg=="vendor stage" then
     if not M.stageVendorMigration() then M.say("Load BetterVendorPrice outside combat to import and stage the replacement.") end
     return
