@@ -1,6 +1,16 @@
 # Mug Rootilities Forever (MRF)
 
-**3.9.0 · WoW Forever · interface 16001**
+**4.1.0 · WoW Forever · interface 16001**
+
+### New in 4.1.0
+
+- **/mrf style** adds translucent tavern artwork for menus and HUDs. Set Fill to 45%, 60%, or 75%. Scene offers Still, Motion, and Off. Seasonal art clears during combat.
+- **/mrf trade desk** brings together Keep, Auction, Vendor and Review recommendations, optional bag tips, crafting tools, auction searches, and a personal ledger. The Providers sidebar keeps the current standalone tools accessible during migration.
+- **/mrf recruit** opens a pinnable recruiting panel after you enable Guild Recruiting in Modules. Click a nearby player's name to target them, then use **Invite target** to send one guild invitation. The client must expose the player as a target, focus, mouseover, or friendly nameplate.
+
+### 4.0.0
+
+- Frost-Forged Tavern introduced Signature, Profile Match and Classic skins, four seasonal Mug crests, and explicit opt-in interface cues.
 
 ### New in 3.9.0
 

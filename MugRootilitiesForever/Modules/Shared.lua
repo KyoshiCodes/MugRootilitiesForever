@@ -149,7 +149,10 @@ end
 function M.strip(name,saved,w,h,x,y,fold)
   local f=CreateFrame("Frame",name,UIParent)
   f:SetSize(w,h); M.drag(f,saved,x,y); M.styleFrame(f)
-  local bg=f:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(); M.paint(bg,.06,.06,.07,.94)
+  M.outline(f)
+  local bg=M.chrome(f,"frame","BORDER")
+  bg:SetPoint("TOPLEFT",1,-1); bg:SetPoint("BOTTOMRIGHT",-1,1)
+  if M.attachTavernScene then M.attachTavernScene(f,1,true) end
   local line=f:CreateTexture(nil,"ARTWORK"); line:SetPoint("TOPLEFT"); line:SetSize(w,2); M.paint(line,.9,.65,.25,1)
   f:Hide()
   local names={MRFPvPWarning="PvP warning",MRFTransitStrip="Departures",MRFSupplyWarning="Supplies",MRFRunMeter="Session meter",MRFLootReceipt="Loot receipt",MRFRewardPrompt="Quest reward prompt",MRFTripHUD="Itinerary HUD",MRFMerchantHUD="Merchant HUD",MRFNativeWaypoint="Navigation waypoint"}
@@ -173,7 +176,9 @@ local function initializeShell()
   shell:SetScript("OnDragStart",shell.StartMoving)
   shell:SetScript("OnDragStop",shell.StopMovingOrSizing)
   local background=M.chrome(shell,"header")
-  background:SetAllPoints()
+  background:SetPoint("TOPLEFT")
+  background:SetPoint("TOPRIGHT")
+  background:SetHeight(37)
   M.styleFrame(shell)
   table.insert(UISpecialFrames,"MRFWorkspace")
   for i,key in ipairs(groups) do
@@ -188,7 +193,7 @@ local function initializeShell()
   end
   shell:Hide()
 end
-function M.sheet(id,title,tabs,build)
+function M.sheet(id,title,tabs,build,sidebar)
   local f=M.panel(id,title,554)
   local v={frame=f,page=1,tab=1}
   local shared
@@ -214,7 +219,7 @@ function M.sheet(id,title,tabs,build)
     pages[id]=v
   end
   local buttons,rows,marks={},{},{}
-  local side=id=="Center"
+  local side=sidebar or id=="Center"
   local offset=side and 119 or 0
   local summary=M.flat(f,20,90,(id=="Planner" or id=="Meter" or id=="Pack") and 430 or 570,"GameFontNormal")
   local footer=M.flat(f,20,532,570,"GameFontHighlightSmall")

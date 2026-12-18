@@ -12,7 +12,7 @@ end
 local windows,fonts,fills,surfaces,flourishes={},{},{},{},{}
 M.flourishes=flourishes
 local defaultChrome={
-  frame={.078,.090,.110,.92}, header={.098,.114,.141,.96}, control={.110,.125,.157,.96},
+  frame={.078,.090,.110,.60}, header={.098,.114,.141,.96}, control={.110,.125,.157,.96},
   row={.094,.110,.137,.94}, edge={.612,.455,.267,1}, divider={.180,.208,.259,.85},
   hover={.431,.776,.902,.22},
 }
@@ -57,6 +57,17 @@ function M.chrome(parent,role,layer,sublevel)
   paintChrome(t,role)
   return t
 end
+function M.outline(parent)
+  for _,points in ipairs({
+    {"TOPLEFT","TOPRIGHT",true}, {"BOTTOMLEFT","BOTTOMRIGHT",true},
+    {"TOPLEFT","BOTTOMLEFT"}, {"TOPRIGHT","BOTTOMRIGHT"},
+  }) do
+    local border=M.chrome(parent,"edge","BACKGROUND")
+    border:SetPoint(points[1])
+    border:SetPoint(points[2])
+    if points[3] then border:SetHeight(1) else border:SetWidth(1) end
+  end
+end
 function M.selection(button)
   local mark=button:CreateTexture(nil,"ARTWORK")
   mark:SetPoint("BOTTOMLEFT",1,1); mark:SetPoint("BOTTOMRIGHT",-1,1); mark:SetHeight(2)
@@ -98,8 +109,8 @@ function M.label(f,x,y,w,value,style)
   return t
 end
 -- Use native button states so keyboard activation and disabled tabs stay legible.
-function M.control(parent,role)
-  local b=CreateFrame("Button",nil,parent)
+function M.control(parent,role,template)
+  local b=CreateFrame("Button",nil,parent,template)
   b:SetNormalFontObject("GameFontHighlightSmall")
   b:SetHighlightFontObject("GameFontNormalSmall")
   b:SetDisabledFontObject("GameFontDisableSmall")
@@ -134,7 +145,7 @@ function M.entry(f,x,y,w,n)
   e:SetScript("OnEnterPressed",e.ClearFocus)
   return e
 end
-function M.panel(id,title,h)
+function M.panel(id,title,h,protected)
   local name="MRFPanel"..id
   local f=CreateFrame("Frame",name,UIParent)
   f:SetSize(610,h)
@@ -144,13 +155,14 @@ function M.panel(id,title,h)
   f:EnableMouse(true)
   f:SetMovable(true)
   f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart",f.StartMoving)
-  f:SetScript("OnDragStop",f.StopMovingOrSizing)
+  local function locked() return protected and InCombatLockdown and InCombatLockdown() end
+  f:SetScript("OnDragStart",function() if not locked() then f:StartMoving() end end)
+  f:SetScript("OnDragStop",function() if not locked() then f:StopMovingOrSizing() end end)
   M.styleFrame(f)
-  local edge=M.chrome(f,"edge","BACKGROUND")
-  edge:SetAllPoints()
+  M.outline(f)
   local bg=M.chrome(f,"frame","BORDER")
   bg:SetPoint("TOPLEFT",1,-1); bg:SetPoint("BOTTOMRIGHT",-1,1)
+  if M.attachTavernScene then M.attachTavernScene(f,48,false) end
   local header=M.chrome(f,"header","BORDER",1)
   header:SetPoint("TOPLEFT",1,-1); header:SetPoint("TOPRIGHT",-1,-1); header:SetHeight(47)
   local divider=M.chrome(f,"divider","ARTWORK")
@@ -172,14 +184,14 @@ function M.panel(id,title,h)
   local close=M.control(f)
   close:SetSize(26,26); close:SetText("X")
   close:SetPoint("TOPRIGHT",-4,-6)
-  close:SetScript("OnClick",function() f:Hide() end)
-  M.btn(f,470,14,95,"Modules",function() f:Hide(); M.toggle() end)
-  table.insert(UISpecialFrames,name)
+  close:SetScript("OnClick",function() if not locked() then f:Hide() end end)
+  M.btn(f,470,14,95,"Modules",function() if not locked() then f:Hide(); M.toggle() end end)
+  if not protected then table.insert(UISpecialFrames,name) end
   return f,strip
 end
 
 function M.check()
-  M.say("4.0.0  •  module check")
+  M.say("4.1.0  •  module check")
   if M.loaded("HunterForever") then
     M.say("Standalone HunterForever owns /hf. Disable it and reload for the MRF bar.")
   elseif M.active.bar and M.hunter.fieldBar then

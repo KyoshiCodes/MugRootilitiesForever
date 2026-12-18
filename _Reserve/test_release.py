@@ -7446,15 +7446,111 @@ M.playInterfaceCue(); M.playCue("urgent")
 assert(#sounds==0)
 cmd("style"); tap("Preview"); assert(#sounds==0)
 local function checkBorder(frame)
-  assert(frame.layers[1][1]=="BACKGROUND")
-  assert(frame.layers[2][1]=="BORDER" and frame.layers[2][2]==0)
+  for i=1,4 do assert(frame.layers[i][1]=="BACKGROUND") end
+  assert(frame.layers[5][1]=="BORDER" and frame.layers[5][2]==0)
 end
 checkBorder(MRFFieldDock)
 checkBorder(MRFPanelStyle)
-assert(MRFPanelStyle.layers[3][1]=="BORDER" and MRFPanelStyle.layers[3][2]==1)
+assert(MRFPanelStyle.layers[7][1]=="BORDER" and MRFPanelStyle.layers[7][2]==1)
+tap("Scene: Still"); assert(settings.sceneMode=="motion")
+local moving
+for _,f in ipairs(frames) do
+  if f.parent==MRFPanelStyle and f.scripts.OnUpdate then moving=f end
+end
+assert(moving)
+fire("PLAYER_REGEN_DISABLED"); assert(not moving.scripts.OnUpdate)
+fire("PLAYER_REGEN_ENABLED"); assert(moving.scripts.OnUpdate)
+tap("Fill: 60%"); local _,_,_,alpha=M.chromeColor("frame"); assert(alpha==.75)
 tap("Sound: Off"); tap("Preview"); M.playInterfaceCue(); M.playInterfaceCue()
 assert(#sounds==2 and sounds[1]==852 and sounds[2]==852)
 M.playCue("urgent"); M.playCue("urgent"); assert(#sounds==3 and sounds[3]==8959)
 tap("Sound: On"); M.playCue("goal"); assert(#sounds==3)
 """)
 print("4.0.0 seasonal schedule, artwork, combat fallback and explicit sound opt-in passed.")
+
+market410=boot("""
+MRFCharacter={enabled={recruit=true}}
+units={nameplate1="Ada",nameplate2="Bo",nameplate3="Cy",target="Ada"}
+nearby={Ada=true,Bo=true}
+guilds={Bo="Existing Guild"}
+inviteNames={}
+combat=false
+function InCombatLockdown() return combat end
+function IsInGuild() return true end
+function CanGuildInvite() return true end
+function UnitIsPlayer(unit) return units[unit]~=nil end
+function UnitIsUnit(a,b) return a==b end
+function UnitCanCooperate(_,unit) return units[unit]~=nil end
+function CheckInteractDistance(unit,index) assert(index==4); return nearby[units[unit]] end
+function UnitFullName(unit) return units[unit],"Ghosts" end
+function UnitGUID(unit) return units[unit] and "Player-"..units[unit] end
+function GetGuildInfo(unit) return guilds[units[unit]] end
+GuildInvite=function(name) table.insert(inviteNames,name) end
+function RegisterStateDriver(frame,state,pattern) frame.mrfState=state..":"..pattern end
+C_NamePlate={GetNamePlates=function()
+ return {{namePlateUnitToken="nameplate1"},{namePlateUnitToken="nameplate2"},{namePlateUnitToken="nameplate3"}}
+end}
+local create=CreateFrame
+function CreateFrame(kind,name,parent,template)
+ local frame=create(kind,name,parent)
+ frame.template=template
+ function frame:SetAttribute(key,value)
+  local attrs=rawget(self,"attrs") or {}; self.attrs=attrs; attrs[key]=value
+ end
+ return frame
+end
+""")
+market410.execute(ui7+"""
+local function visible(text)
+ for _,f in ipairs(frames) do
+  local label=rawget(f,"text")
+  if f:IsVisible() and type(label)=="string" and label:find(text,1,true) then return true end
+ end
+end
+cmd("recruit")
+assert(MRFPanelRecruit:IsShown() and visible("1 nearby") and not visible("Bo-Ghosts"))
+tap("Pin on screen"); assert(MRFCharacter.recruit.pinned)
+tap("Invite target"); tap("Invite target")
+assert(#inviteNames==1 and inviteNames[1]=="Ada-Ghosts")
+local row
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.template=="SecureActionButtonTemplate" and f.attrs.unit=="target" then row=f end
+end
+assert(row)
+units.target="Bo"
+row.scripts.PreClick(row); assert(not row.attrs.type)
+tap("Invite target"); assert(#inviteNames==1)
+combat=true; cmd("recruit"); assert(MRFPanelRecruit:IsShown()); combat=false
+cmd("recruit"); assert(not MRFPanelRecruit:IsShown())
+
+M.scanPack=function() return {items={
+ [100]={id=100,name="Cloth",n=5,unbound=5,bindingUnknown=0,value=50,cached=true,quality=1},
+ [101]={id=101,name="Quest supply",n=1,unbound=1,bindingUnknown=0,value=1,cached=true,quest=true},
+ [102]={id=102,name="Bound shield",n=1,unbound=0,bindingUnknown=0,value=70,cached=true},
+ [103]={id=103,name="Uncached",n=1,unbound=0,bindingUnknown=1,value=0},
+}} end
+M.marketPrice=function(id) return id==100 and 40 or nil end
+cmd("trade desk")
+assert(visible("4 carried items") and visible("Auction|r") and visible("Vendor|r") and visible("Keep|r") and visible("Review|r"))
+tap("Cloth","RightButton");assert(M.packKept(100))
+tap("Cloth","RightButton");assert(not M.packKept(100))
+tap("Ledger"); assert(visible("No transactions logged"))
+local inputs={}
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.kind=="EditBox" and f.parent==MRFPanelTradeDesk then inputs[#inputs+1]=f end
+end
+assert(#inputs==2)
+inputs[1]:SetText("Cloth sold");inputs[2]:SetText("500");tap("Log")
+assert(visible("Cloth sold") and visible("Logged net"))
+tap("Auction"); assert(visible("Exact item search"))
+Auctionator={API={v1={MultiSearchExact=function(caller,terms) assert(caller=="MRF"); searched=terms[1] end}}}
+AuctionHouseFrame={IsShown=function() return true end}
+for _,f in ipairs(frames) do
+ if f:IsVisible() and f.kind=="EditBox" and f.parent==MRFPanelTradeDesk then f:SetText("Linen Cloth") end
+end
+tap("Search AH"); assert(searched=="Linen Cloth" and not MRFPanelTradeDesk:IsShown())
+SlashCmdList.TSM=function(arg) assert(arg==""); openedTSM=true end
+cmd("trade desk"); tap("Providers"); tap("TradeSkillMaster")
+assert(openedTSM and not MRFPanelTradeDesk:IsShown())
+""")
+print("4.1.0 guild range and permission guards, per-target invitations, trade recommendations and ledger passed.")

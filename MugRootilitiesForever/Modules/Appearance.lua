@@ -96,6 +96,7 @@ M.file("style",function()
       texture:SetSize(active and options.size or options.width,active and options.size or options.height)
       texture:SetShown(path~=nil)
     end
+    if M.refreshTavernScenes then M.refreshTavernScenes() end
   end
   function M.attachSeasonArt(texture,size,fallback,width,height)
     artwork[texture]={size=size,width=width or size,height=height or size,fallback=fallback,fullOnly=not fallback}
@@ -144,6 +145,12 @@ M.file("style",function()
       return r,g,b,.22
     end
     local pack=M.activeSeason()
+    if role=="frame" then
+      local m=media()
+      local color=prefs.theme=="classic" and classic.frame or (m and m.backdropfadecolor)
+        or (pack and pack.tint) or signature.frame
+      return color[1],color[2],color[3],(prefs.opacity or 60)/100
+    end
     if role=="edge" and pack and prefs.theme~="classic" then
       return unpack(pack.rim)
     end
@@ -155,7 +162,6 @@ M.file("style",function()
       local function channel(v) return math.max(0,math.min(1,v+offset)) end
       return channel(c[1]),channel(c[2]),channel(c[3]),alpha[role]
     end
-    if role=="frame" and pack then return unpack(pack.tint) end
     return unpack(signature[role])
   end
   function M.tint(t,r,g,b,a)
@@ -210,7 +216,7 @@ M.file("style",function()
     hooksecurefunc(e,"UpdateMedia",function() M.restyle() end)
   end
 
-  local seasonBtn,packBtn,artBtn,soundBtn,cueBtn
+  local seasonBtn,packBtn,artBtn,sceneBtn,soundBtn,cueBtn,opacityBtn
   local previewCueIdx=1
   local function refresh()
     M.restyle()
@@ -227,8 +233,11 @@ M.file("style",function()
       packBtn:SetText("Pack: "..M.seasons[pk].name)
       packBtn:SetEnabled(m=="manual")
       artBtn:SetText("Art: "..((prefs.artLevel or "full")=="full" and "Full" or "Subtle"))
+      local scene=prefs.sceneMode or "still"
+      sceneBtn:SetText("Scene: "..(scene=="motion" and "Motion" or scene=="off" and "Off" or "Still"))
       soundBtn:SetText(prefs.soundEnabled and "Sound: On" or "Sound: Off")
       cueBtn:SetText("Cue: "..cueDefs[cueOrder[previewCueIdx]].label)
+      opacityBtn:SetText("Fill: "..(prefs.opacity or 60).."%")
     end
   end
   M.actions.style=function()
@@ -267,7 +276,11 @@ M.file("style",function()
         prefs.artLevel=(prefs.artLevel or "full")=="full" and "subtle" or "full"
         refresh()
       end)
-      M.label(panel,451,158,137,"Static artwork","GameFontHighlightSmall")
+      sceneBtn=M.btn(panel,444,152,146,"",function()
+        local nextMode={still="motion",motion="off",off="still"}
+        prefs.sceneMode=nextMode[prefs.sceneMode or "still"]
+        refresh()
+      end)
       M.label(panel,20,190,562,"ElvUI DataText inherits host styling; MRF owns Launcher & seasonal accents. Class & warning colors stay distinct.")
       M.hudIdentityOptions(panel,224)
       soundBtn=M.btn(panel,20,458,132,"",function()
@@ -281,6 +294,11 @@ M.file("style",function()
       M.btn(panel,332,458,100,"Preview",function()
         if not prefs.soundEnabled then M.say("Sound is Off. Enable Sound to preview audio cues."); return end
         M.playCue(cueOrder[previewCueIdx],true)
+      end)
+      opacityBtn=M.btn(panel,440,458,132,"",function()
+        local nextOpacity={[45]=60,[60]=75,[75]=45}
+        prefs.opacity=nextOpacity[prefs.opacity or 60]
+        refresh()
       end)
     end
     box:SetText(prefs.hex or "")

@@ -98,6 +98,7 @@ local function build()
   window:SetScript("OnDragStop",window.StopMovingOrSizing)
   table.insert(UISpecialFrames,"MRFManager")
   M.chrome(window,"frame"):SetAllPoints()
+  if M.attachTavernScene then M.attachTavernScene(window,72,false) end
   local header=CreateFrame("Frame",nil,window)
   header:SetSize(680,70)
   header:SetPoint("TOP")

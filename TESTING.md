@@ -1,5 +1,14 @@
 # Test Mug Rootilities Forever (MRF)
 
+### 4.1.0 development package
+
+1. Open Appearance, Launcher, Modules, the expanded Dock, a shared utility panel, and a HUD strip. Try Fill at 45%, 60%, and 75%, and Scene in Still, Motion and Off. Check contrast and that the game world stays visible through the fill. Cycle each season. Enter combat and confirm art and motion clear, with status text still readable.
+2. Open `/mrf trade desk`. Test Keep, Auction, Vendor, and Review, including quest items, kept items, materials in a project, mixed binding, and a missing quote. Verify hover details and the opt-in bag recommendation. Check exact search at an open AH with Auctionator and log a sale, buy and fee.
+3. Enable Guild Recruiting in Modules and reload. Open `/mrf recruit`, enable friendly nameplates, and check range, paging, pinning after reload, and out-of-combat targeting. A willing guildless test player is required for the invite test. Clicking a name targets the unit, and the separate Invite target button handles the verified current target. Enter combat and check interaction lockout.
+4. Follow the [trade consolidation trial](docs/ADDON-REVIEW-4.1.md) before changing standalone settings.
+
+Recruiting enumerates the client’s visible nameplates plus your target, focus and mouseover. It uses the 28-yard follow range check and requires guild invite permission. [Visible nameplate API](https://warcraft.wiki.gg/wiki/API:C_NamePlate.GetNamePlates) · [Range check](https://warcraft.wiki.gg/wiki/API:CheckInteractDistance) · [Invite permissions](https://warcraft.wiki.gg/wiki/API:CanGuildInvite)
+
 ### 4.0.0 Frost-Forged Tavern
 
 1. Run `/mrf check`, then open `/mrf style` and try Signature, Profile Match and Classic. Choose Manual and cycle Halloween, Winter Veil, Spring and Midsummer. Full shows the large preview and corner accents. Subtle keeps the small launcher crests. Off restores the regular Mug mark.

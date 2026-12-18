@@ -57,6 +57,11 @@ local function command(msg)
   local deskTabs={today=1,upgrades=2,war=3,circuit=4,stock=5,market=6}
   if deskTabs[arg] and M.active.home then M.deskOpen(deskTabs[arg]); return end
   if arg=="character" and M.active.home then M.characterOpen(); return end
+  if arg=="trade desk" then
+    if M.active.trade then M.tradeDeskOpen() else M.say("Enable Mug Trade Desk in Modules and reload.") end
+    return
+  end
+  if arg=="recruit" and not M.active.recruit then M.say("Enable Guild Recruiting in Modules and reload."); return end
   if arg=="turnins" and M.active.plan then M.rewardOpen(4); return end
   if arg=="rewards" and M.active.plan then M.rewardOpen(); return end
   if arg=="matchcompare" and M.active.pvp then M.matchCompareOpen(); return end

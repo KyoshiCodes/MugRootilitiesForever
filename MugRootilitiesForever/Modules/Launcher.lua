@@ -43,6 +43,8 @@ local tools={
   consolidate={module="editor",title="Addon Consolidation",note="Review coverage and migration gaps",open=function() M.consolidationOpen() end},
   nativeNav={module="travel",title="MRF Navigation",note="Manage the local waypoint and HUD",open=function() M.nativeNavigationOpen() end},
   priceDesk={module="meter",title="Price Desk",note="Save independent item price estimates",open=function() M.priceDeskOpen() end},
+  tradeDesk={module="trade",note="Crafting, prices and a local trade ledger"},
+  recruit={note="Nearby guild candidates and manual invitations"},
   favoriteSet={module="editor",title="Favorite HUD Set",note="Preview your favorite saved group",open=function() M.previewFavoriteHudSet() end},
   dungeon={module="plan",title="Dungeon Preparation",note="Group finder, journal and gear targets",open=function() M.fieldGuide(3) end},
   gear={module="plan",title="Equipment Upgrades",note="Compare upgrades and their sources",open=function() M.gearOpen() end},

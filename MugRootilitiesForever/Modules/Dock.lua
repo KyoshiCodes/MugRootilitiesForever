@@ -13,10 +13,10 @@ M.file("hud",function()
     f:SetPoint("TOPLEFT",UIParent,"TOPLEFT",db.x or 18,db.y or -68)
   end
   place()
-  local edge=M.chrome(f,"edge","BACKGROUND")
-  edge:SetAllPoints()
+  M.outline(f)
   local bg=M.chrome(f,"frame","BORDER")
   bg:SetPoint("TOPLEFT",1,-1); bg:SetPoint("BOTTOMRIGHT",-1,1)
+  if M.attachTavernScene then M.attachTavernScene(f,32,true) end
   local line=f:CreateTexture(nil,"ARTWORK")
   line:SetPoint("TOPLEFT",1,-1); line:SetSize(308,2)
   M.paint(line,.851,.510,.169,.9)

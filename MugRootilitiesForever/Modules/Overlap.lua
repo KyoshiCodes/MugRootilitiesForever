@@ -160,6 +160,13 @@ local groups={
     {"Auctionator",nil,"Auction house tabs"}, {"TradeSkillMaster",nil,"Auctioning and shopping windows"},
     {"AuctionDB",nil,"Auction scans and history"}, {"Mastercraft",nil,"Market and crafting price tools"},
   }},
+  {"Item disposition advice","Compare keep, auction and vendor advice on the same carried items.",{
+    {"Mastercraft",flag("MastercraftDB","lootTooltip","settings"),"Settings → Item tooltips → Loot advice"},
+    {"MRF",function()
+      local db=MRFCharacter.tradeDesk
+      return M.active.trade==true and db and db.hover==true or false
+    end,"Mug Trade Desk → Items → Bag tips"},
+  }},
 }
 
 local function loaded(id)

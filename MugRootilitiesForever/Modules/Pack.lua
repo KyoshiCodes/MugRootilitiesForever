@@ -44,12 +44,14 @@ M.file("pack",function()
           if not entry then
             entry={}
             for field,value in pairs(info) do entry[field]=value end
-            entry.n,entry.value,entry.locations=0,0,{}
+            entry.n,entry.value,entry.locations,entry.unbound,entry.bindingUnknown=0,0,{},0,0
             data.items[id]=entry
             if not entry.cached then data.uncached=data.uncached+1 end
           end
           entry.icon=entry.icon or icon
           entry.n=entry.n+n
+          if bound==false then entry.unbound=entry.unbound+n
+          elseif bound==nil then entry.bindingUnknown=entry.bindingUnknown+n end
           entry.locations[#entry.locations+1]={bag=bag,slot=slot,count=n,locked=locked,link=link}
           local quest=R(api.GetContainerItemQuestInfo,bag,slot)
           local questID,active
@@ -114,8 +116,12 @@ M.file("pack",function()
     view.select(tab or 1)
   end
 
+  function M.togglePackKeep(id)
+    db.keep[id]=not db.keep[id] or nil
+    return db.keep[id]
+  end
   local function toggleKeep(entry)
-    db.keep[entry.id]=not db.keep[entry.id] or nil
+    M.togglePackKeep(entry.id)
   end
 
   local function carried()
@@ -158,6 +164,7 @@ M.file("pack",function()
   end
 
   M.packTargets=tracked
+  function M.packKept(id) return db.keep[id] end
 
   function M.packGoalRemaining(id,target)
     local count=R(C_Item and C_Item.GetItemCount or GetItemCount,id,false)
