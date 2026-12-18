@@ -51,8 +51,8 @@ local function paintChrome(t,role)
   if not r then r,g,b,a=unpack(defaultChrome[role]) end
   t:SetColorTexture(r,g,b,a)
 end
-function M.chrome(parent,role,layer)
-  local t=parent:CreateTexture(nil,layer or "BACKGROUND")
+function M.chrome(parent,role,layer,sublevel)
+  local t=parent:CreateTexture(nil,layer or "BACKGROUND",nil,sublevel or 0)
   surfaces[t]=role
   paintChrome(t,role)
   return t
@@ -149,9 +149,9 @@ function M.panel(id,title,h)
   M.styleFrame(f)
   local edge=M.chrome(f,"edge","BACKGROUND")
   edge:SetAllPoints()
-  local bg=M.chrome(f,"frame","BACKGROUND")
+  local bg=M.chrome(f,"frame","BORDER")
   bg:SetPoint("TOPLEFT",1,-1); bg:SetPoint("BOTTOMRIGHT",-1,1)
-  local header=M.chrome(f,"header","BORDER")
+  local header=M.chrome(f,"header","BORDER",1)
   header:SetPoint("TOPLEFT",1,-1); header:SetPoint("TOPRIGHT",-1,-1); header:SetHeight(47)
   local divider=M.chrome(f,"divider","ARTWORK")
   divider:SetPoint("TOPLEFT",12,-47); divider:SetPoint("TOPRIGHT",-12,-47); divider:SetHeight(1)

@@ -7,6 +7,8 @@
 3. On a profile with ElvUI, assign **MRF Launcher** under **DataTexts → Panels** to an open slot or use an existing assignment. Left-click to open MRF Launcher, right-click to open Modules, and Shift-click to edit shortcuts. Confirm host font and styling, the framed shortcuts, and the amber Auto hold text.
 4. Pick a Manual season and close the panel. Enter regular PvE combat and watch the Field Dock. Its usual Mug icon should replace the seasonal art while status text remains readable. Exit combat and confirm the seasonal art returns. Restore the character’s original settings after testing.
 
+On Kyoshi Ghosts, all four seasonal crests rendered in Appearance and the Field Dock. After correcting the texture draw order, switching from Halloween to Winter Veil retained the dark fill. The native launcher worked in ElvUI 16.04 with MerathilisUI 7.49. A temporary minimap slot opened Launcher on left-click and Modules on right-click. The slot was restored to Gold, the season to Auto and sound stayed Off.
+
 ### 3.9.0 rollback package
 
 1. Open `/mrf consolidate overlap`, choose a feature and click a loaded provider. Check Decisions and reload. Open the saved row and right-click its owner to clear the selection. Verify the external settings screens still show the actual provider choices.

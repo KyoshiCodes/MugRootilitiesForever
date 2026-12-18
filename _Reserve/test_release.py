@@ -7400,6 +7400,17 @@ clock,dateTable,sounds=50,{month=12,day=20},{}
 function date() return dateTable end
 function GetTime() return clock end
 function PlaySound(id) table.insert(sounds,id) end
+local create=CreateFrame
+function CreateFrame(...)
+  local frame=create(...)
+  function frame:CreateTexture(_,layer,_,sublevel)
+    local texture=create("Texture",nil,self)
+    self.layers=rawget(self,"layers") or {}
+    table.insert(self.layers,{layer,sublevel or 0})
+    return texture
+  end
+  return frame
+end
 """)
 visual400.execute(ui7+r"""
 local settings=MRFCharacter.appearance
@@ -7434,6 +7445,13 @@ settings.seasonMode="off"; M.refreshFlourishes(); assert(emblem.texture==M.logo)
 M.playInterfaceCue(); M.playCue("urgent")
 assert(#sounds==0)
 cmd("style"); tap("Preview"); assert(#sounds==0)
+local function checkBorder(frame)
+  assert(frame.layers[1][1]=="BACKGROUND")
+  assert(frame.layers[2][1]=="BORDER" and frame.layers[2][2]==0)
+end
+checkBorder(MRFFieldDock)
+checkBorder(MRFPanelStyle)
+assert(MRFPanelStyle.layers[3][1]=="BORDER" and MRFPanelStyle.layers[3][2]==1)
 tap("Sound: Off"); tap("Preview"); M.playInterfaceCue(); M.playInterfaceCue()
 assert(#sounds==2 and sounds[1]==852 and sounds[2]==852)
 M.playCue("urgent"); M.playCue("urgent"); assert(#sounds==3 and sounds[3]==8959)
